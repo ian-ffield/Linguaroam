@@ -1,0 +1,643 @@
+diff -ruN -x patches -x __pycache__ base_qa9/data/sv/exchanges.json work_qa10/data/sv/exchanges.json
+--- base_qa9/data/sv/exchanges.json	2026-12-12 19:14:08.000000000 +0000
++++ work_qa10/data/sv/exchanges.json	2026-12-12 20:54:22.119457924 +0000
+@@ -2032,6 +2032,106 @@
+         "nature",
+         "questions"
+       ]
++    },
++    {
++      "id": "elsa_gillar_musik_too",
++      "npc": "elsa",
++      "topic": "greetings",
++      "difficulty": 1,
++      "npc_line": "Jag gillar musik också!",
++      "npc_line_en": "I like music too!",
++      "pictures": [],
++      "intent_en": "Say yes: you like music too.",
++      "replies": [
++        "Ja, jag också!",
++        "Ja, jag gillar musik också.",
++        "Kul!",
++        "Ja!"
++      ],
++      "model_reply": "Ja, jag också!",
++      "model_reply_en": "Yes, me too!",
++      "followup": "Kul att höra!",
++      "followup_en": "Nice to hear!",
++      "skills": [
++        "social"
++      ],
++      "min_known": 58,
++      "after_greeting": true
++    },
++    {
++      "id": "fatima_har_familj",
++      "npc": "fatima",
++      "topic": "greetings",
++      "difficulty": 1,
++      "npc_line": "Jag har familj också!",
++      "npc_line_en": "I have family too!",
++      "pictures": [],
++      "intent_en": "Say: me too.",
++      "replies": [
++        "Ja, jag har familj också!",
++        "Ja, jag också!",
++        "Ja!",
++        "Nej."
++      ],
++      "model_reply": "Ja, jag har familj också!",
++      "model_reply_en": "Yes, I have family too!",
++      "followup": "Mm, det är viktigt!",
++      "followup_en": "Mm, that's important!",
++      "skills": [
++        "social"
++      ],
++      "min_known": 58,
++      "after_greeting": true
++    },
++    {
++      "id": "ingrid_hur_stan",
++      "npc": "ingrid",
++      "topic": "greetings",
++      "difficulty": 1,
++      "npc_line": "Hur är stan?",
++      "npc_line_en": "How is the town?",
++      "pictures": [],
++      "intent_en": "Say the town is good.",
++      "replies": [
++        "Stan är bra!",
++        "Den är bra!",
++        "Ja, stan är bra.",
++        "Bra, tack!"
++      ],
++      "model_reply": "Stan är bra!",
++      "model_reply_en": "The town is good!",
++      "followup": "Bra! Välkommen!",
++      "followup_en": "Good! Welcome!",
++      "skills": [
++        "social"
++      ],
++      "min_known": 58,
++      "after_greeting": true
++    },
++    {
++      "id": "leo_ar_du_har",
++      "npc": "leo",
++      "topic": "greetings",
++      "difficulty": 1,
++      "npc_line": "Är du här nu?",
++      "npc_line_en": "Are you here now?",
++      "pictures": [],
++      "intent_en": "Say yes, you are here.",
++      "replies": [
++        "Ja, jag är här nu!",
++        "Ja, jag är här.",
++        "Ja!",
++        "Nej, inte nu."
++      ],
++      "model_reply": "Ja, jag är här nu!",
++      "model_reply_en": "Yes, I'm here now!",
++      "followup": "Kul att du är här!",
++      "followup_en": "Good that you're here!",
++      "skills": [
++        "social"
++      ],
++      "min_known": 58,
++      "after_greeting": true
+     }
+   ]
+ }
+diff -ruN -x patches -x __pycache__ base_qa9/scripts/core/lesson_picker.gd work_qa10/scripts/core/lesson_picker.gd
+--- base_qa9/scripts/core/lesson_picker.gd	2026-12-12 19:14:08.000000000 +0000
++++ work_qa10/scripts/core/lesson_picker.gd	2026-12-12 20:55:51.023568489 +0000
+@@ -73,6 +73,11 @@
+ 		out.eligible = false
+ 		out.reason = "topic locked"
+ 		return out
++	# QA cycle 8: a line for learners who hold the starter set is not offered to a learner below it.
++	if int(ex.get("min_known", 0)) > int(ctx.get("known_count", 0)):
++		out.eligible = false
++		out.reason = "needs more known words"
++		return out
+ 	if int(ex.get("min_friendship", 0)) > int(ctx.friendship):
+ 		out.eligible = false
+ 		out.reason = "needs more friendship"
+@@ -124,6 +129,22 @@
+ 	return out
+ 
+ 
++## QA cycle 8: fresh-learner talks. A learner who holds the starter set (STARTER_KNOWN words) and has not passed the
++## second placement band (fewer than FRESH_BELOW known) introduces at most TALK_NEW_LIMIT distinct new words per talk.
++## Words met earlier in the same talk count as familiar for later picks (the caller adds them to knowledge), but the
++## learner's own record is not changed. Mirrors tools/learner_port.py and tools/lesson_picker_port.py.
++const TALK_NEW_LIMIT := 2
++const STARTER_KNOWN := 58
++const FRESH_BELOW := 117
++
++
++## How many more distinct new words this talk may introduce. 9999 when the per-talk limit does not apply.
++static func talk_new_left(known_count: int, introduced_in_talk: int) -> int:
++	if known_count < STARTER_KNOWN or known_count >= FRESH_BELOW:
++		return 9999
++	return maxi(0, TALK_NEW_LIMIT - introduced_in_talk)
++
++
+ ## Returns the best exchange from candidates, or {} if none is eligible.
+ ## People talk about their OWN topics first (their personality); general small
+ ## talk is only used when they have nothing suitable left to say.
+@@ -137,6 +158,9 @@
+ 		var r := score(ex, ctx)
+ 		if not r.eligible:
+ 			continue
++		# QA cycle 8: the per-talk limit is hard. A line that would go over it is not picked, whatever its score.
++		if r.new_words.size() > int(ctx.get("talk_left", 9999)):
++			continue
+ 		var is_own: bool = speaker != "" and ex.npc == speaker
+ 		if is_own:
+ 			# Their own lines may stretch a little further (pictures + context help).
+diff -ruN -x patches -x __pycache__ base_qa9/scripts/ui/conversation_panel.gd work_qa10/scripts/ui/conversation_panel.gd
+--- base_qa9/scripts/ui/conversation_panel.gd	2026-12-12 19:14:08.000000000 +0000
++++ work_qa10/scripts/ui/conversation_panel.gd	2026-12-12 20:55:51.024926530 +0000
+@@ -55,6 +55,8 @@
+ var _visit_used: Array = []       # ids of the lines said in this talk: none is offered twice
+ var _visit_lemmas: Array = []     # words of the NPC's lines said in this talk: a question is not asked twice
+ var _talk_new_ids: Array = []     # new words already introduced in this talk: a repeat is not new again (QA cycle 7)
++var _talk_budget_ids: Array = []  # QA cycle 8: words the picker counted as new in this talk (line and reply)
++var _talk_start_known: int = 0    # QA cycle 8: known words when this talk started (fixed for the whole talk)
+ var _exhausted := false           # nothing more fits this talk, so New topic is not offered (QA cycle 4)
+ var _goodbye_said := false        # the line on screen is a goodbye ("closing"): the talk ends after it (QA cycle 5)
+ var model := ""            # the example answer, with {me} filled in
+@@ -365,6 +367,8 @@
+ 	_visit_used = []
+ 	_visit_lemmas = []
+ 	_talk_new_ids = []
++	_talk_budget_ids = []
++	_talk_start_known = Learner.known_count()
+ 	_exhausted = false
+ 	_goodbye_said = false
+ 	_in_chat = false
+@@ -535,6 +539,8 @@
+ 			_say_feedback("%s has nothing more to ask right now. Say something of your own in Swedish, or come back later." % npc.get("name", ""), "info")
+ 			_refresh_suggestions()
+ 		return
++	# QA cycle 8: the words this line counts as new are charged to the talk's fresh-learner limit.
++	_talk_budget_ids.append_array(pick.new_words)
+ 	turns_this_visit += 1
+ 	_visit_used.append(String(pick.exchange.get("id", "")))
+ 	_visit_lemmas.append_array(Content.lemmas_in(String(pick.exchange.get("npc_line", ""))))
+@@ -576,8 +582,16 @@
+ 
+ 
+ func _context() -> Dictionary:
++	var knowledge: Dictionary = Learner.knowledge()
++	var talk_left: int = LessonPicker.talk_new_left(_talk_start_known, _talk_budget_ids.size())
++	# QA cycle 8: inside the fresh-learner limit, words already introduced in this talk count as familiar for the picker.
++	# The learner's record is not changed (see expose in learner.gd).
++	if talk_left < 9999:
++		for w in _talk_budget_ids:
++			knowledge[w] = true
+ 	return {
+-		"knowledge": Learner.knowledge(), "due": Learner.due_set(), "weak": Learner.weak_skills(),
++		"knowledge": knowledge, "due": Learner.due_set(), "weak": Learner.weak_skills(),
++		"known_count": _talk_start_known, "talk_left": talk_left,
+ 		"recent": Learner.data.history, "max_new": Learner.allowed_new_words(),
+ 		"friendship": Learner.friendship(npc.id), "unlocked_topics": Progress.unlocked_topics(),
+ 		"pictures_for": Content.pictures_for, "form_index": Content.form_index, "names": Content.names,
+diff -ruN -x patches -x __pycache__ base_qa9/scripts/ui/phone.gd work_qa10/scripts/ui/phone.gd
+--- base_qa9/scripts/ui/phone.gd	2026-12-12 19:14:08.000000000 +0000
++++ work_qa10/scripts/ui/phone.gd	2026-12-12 20:58:26.855288117 +0000
+@@ -15,6 +15,11 @@
+ const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+ const W := 300.0
+ const H := 560.0
++# QA cycle 8: the layout is 1280 units wide, so on a portrait window (a phone) everything is drawn about 3.4x smaller
++# and the phone's text is unreadable. In a portrait window the phone frame and its tabs are drawn PORTRAIT_SCALE times
++# larger. Landscape windows (aspect 0.75 and wider) use 1.0, so their layout is unchanged.
++const PORTRAIT_SCALE := 2.0
++const PORTRAIT_ASPECT := 0.75
+ const PEEK := 64.0
+ 
+ ## id, Swedish name, English name, tile colour, tooltip
+@@ -256,10 +261,18 @@
+ 		_layout(false, true)
+ 
+ 
++## The factor for the phone and its tabs: PORTRAIT_SCALE on a portrait window, 1.0 otherwise.
++## The viewport's visible rect keeps the window's aspect (stretch expand), so its shape decides.
++func _hud_scale() -> float:
++	var v := get_viewport_rect().size
++	return PORTRAIT_SCALE if v.x < v.y * PORTRAIT_ASPECT else 1.0
++
++
+ func _target() -> Vector2:
+ 	var screen := get_viewport_rect().size
+-	var y := screen.y - H - 44.0 if is_open else screen.y + 20.0
+-	return Vector2(screen.x - W - 14.0, y)
++	var k := _hud_scale()
++	var y := screen.y - H * k - 44.0 if is_open else screen.y + 20.0
++	return Vector2(screen.x - W * k - 14.0, y)
+ 
+ 
+ func _layout(open_it: bool, animate: bool) -> void:
+@@ -303,12 +316,17 @@
+ func _process(_delta: float) -> void:
+ 	_tick()
+ 	# Keep it in place when the window is resized (unless it is sliding).
++	var k := _hud_scale()
++	_frame.scale = Vector2(k, k)
+ 	if _tween == null or not _tween.is_running():
+ 		_frame.position = _target()
+ 	var screen := get_viewport_rect().size
+-	_tab.position = Vector2(screen.x - 164.0, screen.y - 36.0 - 40.0)
+-	_inv_tab.position = Vector2(screen.x - 324.0, screen.y - 36.0 - 40.0)
+-	_map_tab.position = Vector2(screen.x - 484.0, screen.y - 36.0 - 40.0)
++	# Tabs keep their right-hand spacing (14 units from the edge, 160 apart) and their bottom edge (76 up) at any scale.
++	var tab_top := screen.y - 76.0 - 34.0 * (k - 1.0)
++	for i in range(3):
++		var tab: Button = [_tab, _inv_tab, _map_tab][i]
++		tab.scale = Vector2(k, k)
++		tab.position = Vector2(screen.x - 14.0 - 160.0 * i * k - 150.0 * k, tab_top)
+ 
+ 
+ func _tick() -> void:
+diff -ruN -x patches -x __pycache__ base_qa9/tools/learner_port.py work_qa10/tools/learner_port.py
+--- base_qa9/tools/learner_port.py	2026-12-12 19:14:08.000000000 +0000
++++ work_qa10/tools/learner_port.py	2026-12-12 20:54:22.095668121 +0000
+@@ -189,6 +189,8 @@
+     said, turns = [], []
+     asked = set()   # lemmas of every line this person has said in this talk
+     introduced = set()  # new words already introduced in this talk (QA cycle 7, see _present in conversation_panel.gd)
++    budget_ids = set()  # QA cycle 8: words the picker counted as new in this talk (npc line and reply), for the per-talk limit
++    start_count = len(L.knowledge())  # QA cycle 8: fresh status is set when the talk starts, not as words are learned in it
+     knows_name = bool(L.names_told.get(npc_id))
+     for i in range(max_turns):
+         cands = []
+@@ -201,15 +203,26 @@
+                 continue
+             if e.get("opener") and said:
+                 continue
++            # QA cycle 8: a line marked after_greeting is offered only once the talk is under way (greeting first).
++            if e.get("after_greeting") and not said:
++                continue
+             # QA cycle 4: a question whose words were all said already in this talk is not asked again
+             # ("Läget?" after "Tjena! Läget?"). Same rule as _lesson_candidates() in conversation_panel.gd.
+             own = set(lemmas_of(data, e["npc_line"]))
+             if own and own <= asked:
+                 continue
+             cands.append(e)
+-        pk = lp.pick(data, cands, L.context(npc_id, data))
++        ctx = L.context(npc_id, data)
++        # QA cycle 8 (mirrors conversation_panel.gd _context): words met earlier in this talk are familiar for the
++        # picker, but the learner's record is not changed; the per-talk limit applies to fresh learners.
++        ctx["known_count"] = start_count
++        ctx["talk_left"] = lp.talk_new_left(start_count, len(budget_ids))
++        if ctx["talk_left"] < 9999:
++            ctx["knowledge"] = {**ctx["knowledge"], **{w: True for w in budget_ids}}
++        pk = lp.pick(data, cands, ctx)
+         if not pk or pk["score"] < lp.OVER_BUDGET_SCORE:
+             return turns, "nothing more to ask"
++        budget_ids |= set(pk["new_words"])
+         ex = pk["exchange"]
+         line_lemmas = lemmas_of(data, ex["npc_line"])
+         asked |= set(line_lemmas)
+diff -ruN -x patches -x __pycache__ base_qa9/tools/lesson_picker_port.py work_qa10/tools/lesson_picker_port.py
+--- base_qa9/tools/lesson_picker_port.py	2026-12-12 19:14:08.000000000 +0000
++++ work_qa10/tools/lesson_picker_port.py	2026-12-12 20:55:51.025945917 +0000
+@@ -15,6 +15,21 @@
+ # Threshold below which the UI treats the best pick as over the learner's new-word limit.
+ OVER_BUDGET_SCORE = -25.0
+ 
++# QA cycle 8: fresh-learner talks. A learner who holds the starter set (STARTER_KNOWN words) and has not passed the
++# second placement band (fewer than FRESH_BELOW known) introduces at most TALK_NEW_LIMIT distinct new words per talk.
++# Words met earlier in the same talk are familiar for later picks (the caller puts them in ctx knowledge), but they
++# are not marked known. Mirrors LessonPicker.talk_new_left in scripts/core/lesson_picker.gd.
++TALK_NEW_LIMIT = 2
++STARTER_KNOWN = 58
++FRESH_BELOW = 117
++
++
++def talk_new_left(known_count, introduced_in_talk):
++    """How many more distinct new words this talk may introduce. 9999 when the per-talk limit does not apply."""
++    if known_count < STARTER_KNOWN or known_count >= FRESH_BELOW:
++        return 9999
++    return max(0, TALK_NEW_LIMIT - introduced_in_talk)
++
+ 
+ def normalize(text):
+     t = text.lower()
+@@ -86,6 +101,10 @@
+     if ex["topic"] not in ctx["unlocked_topics"]:
+         out.update(eligible=False, reason="topic locked")
+         return out
++    # QA cycle 8: a line for learners who hold the starter set is not offered to a learner below it.
++    if int(ex.get("min_known", 0)) > int(ctx.get("known_count", 0)):
++        out.update(eligible=False, reason="needs more known words")
++        return out
+     if int(ex.get("min_friendship", 0)) > int(ctx["friendship"]):
+         out.update(eligible=False, reason="needs more friendship")
+         return out
+@@ -136,6 +155,9 @@
+         r = score(data, ex, ctx)
+         if not r["eligible"]:
+             continue
++        # QA cycle 8: the per-talk limit is hard. A line that would go over it is not picked, whatever its score.
++        if len(r["new_words"]) > ctx.get("talk_left", 9999):
++            continue
+         if speaker != "" and ex["npc"] == speaker:
+             if len(r["new_words"]) > ctx["max_new"] + 2:
+                 continue
+@@ -208,6 +230,14 @@
+         problems.append("lesson_picker.gd own-line threshold changed")
+     if "float(pick.get(\"score\", 0.0)) < -25.0" not in panel:
+         problems.append("conversation_panel.gd over-budget threshold is not -25.0")
++    for needle in ["const TALK_NEW_LIMIT := 2", "const STARTER_KNOWN := 58", "const FRESH_BELOW := 117",
++                   "static func talk_new_left(", "if int(ex.get(\"min_known\", 0)) > int(ctx.get(\"known_count\", 0)):",
++                   "if r.new_words.size() > int(ctx.get(\"talk_left\", 9999)):"]:
++        if needle not in picker:
++            problems.append("lesson_picker.gd no longer has: %s" % needle)
++    for needle in ["\"talk_left\": talk_left", "_talk_budget_ids.append_array(pick.new_words)", "_talk_start_known = Learner.known_count()"]:
++        if needle not in panel:
++            problems.append("conversation_panel.gd no longer has: %s" % needle)
+     if "_visit_used.has(String(e.get(\"id\", \"\")))" not in panel:
+         problems.append("conversation_panel.gd no longer leaves out lines already said in the talk")
+     return problems
+diff -ruN -x patches -x __pycache__ base_qa9/tools/test_fresh_talk.py work_qa10/tools/test_fresh_talk.py
+--- base_qa9/tools/test_fresh_talk.py	1970-01-01 00:00:00.000000000 +0000
++++ work_qa10/tools/test_fresh_talk.py	2026-12-12 20:56:50.835437049 +0000
+@@ -0,0 +1,142 @@
++#!/usr/bin/env python3
++# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
++# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""QA cycle 8: fresh-learner talks. Run from anywhere: python3 tools/test_fresh_talk.py
++
++Rule under test (from the QA brief): a fresh-learner conversation has at least four NPC lines and introduces at
++most two new words per talk.
++
++Scope, stated plainly:
++  * Applies to learners who hold the starter set (58 known words) and have not passed the second placement band
++    (fewer than 117 known). That is the band where talk_new_left() is not 9999.
++  * Does NOT apply to a learner with fewer than 58 known words (a zero-word save or a complete beginner). A talk for
++    them cannot have four lines with at most two new words and real content, so the old per-line budget is kept.
++    This is an explicit exception, recorded in the cycle 8 notes as an open decision for the owner.
++
++Uses learner_port.talk, which mirrors conversation_panel.gd turn by turn (not lesson_picker_port.talk_turns, which
++marks words known within a talk and so is not what the game does).
++"""
++import json
++import os
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++ROOT = os.path.dirname(HERE)
++sys.path.insert(0, HERE)
++
++import lesson_picker_port as lp  # noqa: E402
++import learner_port as lr  # noqa: E402
++
++FAILS = []
++COUNT = [0]
++
++
++def check(name, ok, detail=""):
++    COUNT[0] += 1
++    if not ok:
++        FAILS.append(name)
++        print("FAIL %s  -- %s" % (name, detail))
++
++
++data = lp.Data(ROOT)
++LEX = sorted(json.load(open(os.path.join(ROOT, "data", "sv", "lexicon.json"), encoding="utf-8"))["words"],
++             key=lambda w: w["rank"])
++NPCS = sorted(data.npc_ids)
++AUTHORED = {"elsa_gillar_musik_too", "fatima_har_familj", "ingrid_hur_stan", "leo_ar_du_har"}
++
++
++def learner_upto(max_rank):
++    """A learner who knows every lexicon word up to max_rank (rec 0.8, the same seeding as apply_placement)."""
++    base = {"words": {}, "history": [], "skills": {}, "recent_results": [], "friendship": {}}
++    L = lr.Learner(base, now=1_000_000.0)
++    for w in LEX:
++        if w["rank"] <= max_rank:
++            L.words[w["id"]] = {"rec": 0.8, "card": None, "seen": 2}
++    return L
++
++
++def distinct_new(turns):
++    out = set()
++    for t in turns:
++        out |= set(t["new_words"])
++    return out
++
++
++# --- 1. The limit function ---------------------------------------------------------------------------------
++check("limit: 57 known is below the starter set (no cap)", lp.talk_new_left(57, 0) == 9999)
++check("limit: 58 known starts with two new words", lp.talk_new_left(58, 0) == 2)
++check("limit: one introduced leaves one", lp.talk_new_left(58, 1) == 1)
++check("limit: two introduced leaves none", lp.talk_new_left(58, 2) == 0)
++check("limit: 116 known is still inside the fresh band", lp.talk_new_left(116, 0) == 2)
++check("limit: 117 known (second band passed) is not capped", lp.talk_new_left(117, 0) == 9999)
++check("limit: zero-word learner is the documented exception (not capped)", lp.talk_new_left(0, 0) == 9999)
++
++# --- 2. Starter set: every NPC gets at least four lines with at most two new words -------------------------
++for label, top in (("starter set (58 known)", 58), ("top of fresh band (116 known)", 116)):
++    lens, reasons = [], {}
++    for npc in NPCS:
++        L = learner_upto(top)
++        turns, reason = lr.talk(data, L, npc)
++        lens.append(len(turns))
++        reasons[reason] = reasons.get(reason, 0) + 1
++        ids = [t["id"] for t in turns]
++        check("%s: %s talk has at least 4 lines" % (label, npc), len(turns) >= 4,
++              "%d lines (%s) %s" % (len(turns), reason, ids))
++        check("%s: %s talk introduces at most 2 new words" % (label, npc), len(distinct_new(turns)) <= 2,
++              "new=%s" % sorted(distinct_new(turns)))
++        check("%s: %s talk repeats no line" % (label, npc), len(set(ids)) == len(ids), str(ids))
++        for i, t in enumerate(turns):
++            opener = next(e for e in data.exchanges if e["id"] == t["id"]).get("opener", False)
++            check("%s: %s line %d is not a greeting after the first" % (label, npc, i), not (opener and i > 0))
++    print("%s: %d of %d NPCs have >= 4 lines; min %d; reasons %s"
++          % (label, sum(1 for n in lens if n >= 4), len(NPCS), min(lens), reasons))
++
++# --- 3. The cap has teeth: without it, the same learners go over two new words --------------------------
++real = lp.talk_new_left
++try:
++    lp.talk_new_left = lambda known, introduced: 9999
++    over = 0
++    for npc in NPCS:
++        turns, _ = lr.talk(data, learner_upto(58), npc)
++        if len(distinct_new(turns)) > 2:
++            over += 1
++    check("teeth: with the cap removed, some starter-set talks exceed two new words", over > 0,
++          "no talk exceeded two new words without the cap, so the cap is not tested")
++finally:
++    lp.talk_new_left = real
++
++# --- 4. The four authored lines are only offered once the starter set is held ---------------------------
++for ex_id in sorted(AUTHORED):
++    ex = next(e for e in data.exchanges if e["id"] == ex_id)
++    check("%s needs the starter set (min_known 58)" % ex_id, ex.get("min_known") == 58, str(ex.get("min_known")))
++    check("%s is a follow-up to a greeting (after_greeting)" % ex_id, ex.get("after_greeting") is True)
++    L = learner_upto(0)
++    ctx = L.context(ex["npc"], data)
++    ctx["known_count"] = 0
++    r = lp.score(data, ex, ctx)
++    check("%s is not offered to a zero-word learner" % ex_id,
++          not r["eligible"] and r["reason"] == "needs more known words", "%s %s" % (r["eligible"], r["reason"]))
++
++# Zero-word learners never receive an authored line in a talk.
++for npc in NPCS:
++    turns, _ = lr.talk(data, learner_upto(0), npc)
++    got = AUTHORED.intersection(t["id"] for t in turns)
++    check("zero-word talk with %s holds no starter-set-only line" % npc, not got, str(sorted(got)))
++
++# --- 5. GDScript wiring (the drift check in lesson_picker_port covers the constants; these cover the calls) ----
++picker = open(os.path.join(ROOT, "scripts", "core", "lesson_picker.gd"), encoding="utf-8").read()
++panel = open(os.path.join(ROOT, "scripts", "ui", "conversation_panel.gd"), encoding="utf-8").read()
++check("gd: lesson_picker.gd defines talk_new_left", "static func talk_new_left(" in picker)
++check("gd: pick() skips a line over talk_left",
++      "if r.new_words.size() > int(ctx.get(\"talk_left\", 9999)):" in picker)
++check("gd: score() gates min_known", "int(ex.get(\"min_known\", 0)) > int(ctx.get(\"known_count\", 0))" in picker)
++check("gd: open() fixes the starting known count", "_talk_start_known = Learner.known_count()" in panel)
++check("gd: open() clears the talk's budget", "\t_talk_budget_ids = []\n" in panel)
++check("gd: _next_exchange() charges the picked new words to the talk",
++      "_talk_budget_ids.append_array(pick.new_words)" in panel)
++check("gd: _context() passes the limit and the starting count",
++      "\"known_count\": _talk_start_known, \"talk_left\": talk_left" in panel)
++
++print("Checks: %d, failed: %d" % (COUNT[0], len(FAILS)))
++sys.exit(1 if FAILS else 0)
+diff -ruN -x patches -x __pycache__ base_qa9/tools/test_opening.py work_qa10/tools/test_opening.py
+--- base_qa9/tools/test_opening.py	2026-12-12 19:14:08.000000000 +0000
++++ work_qa10/tools/test_opening.py	2026-12-12 20:59:01.577282235 +0000
+@@ -64,6 +64,9 @@
+ # MIN_TURNS was 5 (QA cycle 2, with "Hej, vän!" allowed mid-talk). The parity pass (learner_port, test_learner_parity)
+ # made "Hej, vän!" an opener, so talks are four turns. Five needs one more non-greeting line: a content decision,
+ # listed as an open item in patches/linguaroam-qa-cycle2-notes.md.
++# QA cycle 8: talk_turns is a zero-word model (words become known within the talk). It checks the opener, repeat
++# and budget rules, not the four-line rule for the game's fresh learners. That rule is in test_fresh_talk.py, which
++# runs learner_port.talk (turn for turn with the game) for a learner who holds the starter set.
+ MIN_TURNS = 4
+ for npc in D.npc_ids:
+     lines, why = LP.talk_turns(D, npc)
+diff -ruN -x patches -x __pycache__ base_qa9/tools/test_phone_layout.py work_qa10/tools/test_phone_layout.py
+--- base_qa9/tools/test_phone_layout.py	1970-01-01 00:00:00.000000000 +0000
++++ work_qa10/tools/test_phone_layout.py	2026-12-12 20:58:45.743441158 +0000
+@@ -0,0 +1,116 @@
++#!/usr/bin/env python3
++# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
++# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""QA cycle 8: phone layout at narrow and standard window sizes. Run: python3 tools/test_phone_layout.py
++
++This is GEOMETRY, computed from the same formulas as scripts/ui/phone.gd (and checked against that file's text).
++It is not a render. Godot is not installed in the QA environment, so nothing here shows what the screen looks like.
++"""
++import os
++import re
++import sys
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++PHONE = open(os.path.join(ROOT, "scripts", "ui", "phone.gd"), encoding="utf-8").read()
++MINIMAP = open(os.path.join(ROOT, "scripts", "ui", "minimap.gd"), encoding="utf-8").read()
++
++BASE_W, BASE_H = 1280.0, 800.0          # project window/size/viewport_width and height
++PHONE_W, PHONE_H = 300.0, 560.0         # phone.gd W and H
++PORTRAIT_SCALE, PORTRAIT_ASPECT = 2.0, 0.75
++MINIMAP_SIZE = float(re.search(r"var SIZE := ([\d.]+)", MINIMAP).group(1))  # 204
++
++FAILS, COUNT = [], [0]
++
++
++def check(name, ok, detail=""):
++    COUNT[0] += 1
++    if not ok:
++        FAILS.append(name)
++        print("FAIL %s  -- %s" % (name, detail))
++
++
++def visible_rect(win_w, win_h):
++    """stretch canvas_items + aspect expand: the width or height grows to the window's aspect; the base is kept."""
++    a = win_w / win_h
++    if a < BASE_W / BASE_H:
++        return BASE_W, BASE_W / a
++    return BASE_H * a, BASE_H
++
++
++def hud_scale(rect_w, rect_h):
++    return PORTRAIT_SCALE if rect_w < rect_h * PORTRAIT_ASPECT else 1.0
++
++
++def old_layout(sx, sy):
++    """The layout before QA cycle 8 (for the landscape regression)."""
++    return {
++        "frame_open": (sx - PHONE_W - 14.0, sy - PHONE_H - 44.0),
++        "tabs": [(sx - 164.0, sy - 76.0), (sx - 324.0, sy - 76.0), (sx - 484.0, sy - 76.0)],
++    }
++
++
++def new_layout(sx, sy, k):
++    tab_top = sy - 76.0 - 34.0 * (k - 1.0)
++    return {
++        "frame_open": (sx - PHONE_W * k - 14.0, sy - PHONE_H * k - 44.0),
++        "frame_size": (PHONE_W * k, PHONE_H * k),
++        "tabs": [(sx - 14.0 - 160.0 * i * k - 150.0 * k, tab_top) for i in range(3)],
++        "tab_size": (150.0 * k, 34.0 * k),
++    }
++
++
++# --- The source must say what this file models --------------------------------------------------------
++check("source: phone.gd has PORTRAIT_SCALE := 2.0", "const PORTRAIT_SCALE := 2.0" in PHONE)
++check("source: phone.gd has PORTRAIT_ASPECT := 0.75", "const PORTRAIT_ASPECT := 0.75" in PHONE)
++check("source: the frame scale is set every frame", "_frame.scale = Vector2(k, k)" in PHONE)
++check("source: the tabs use the same factor", "tab.scale = Vector2(k, k)" in PHONE)
++check("source: the tab spacing is 160 per tab, scaled",
++      "screen.x - 14.0 - 160.0 * i * k - 150.0 * k" in PHONE)
++check("source: the frame's target uses the factor", "var y := screen.y - H * k - 44.0" in PHONE)
++
++# --- Landscape: 800 and 1024 wide windows, and the base size, must be unchanged -----------------------
++for win_w, win_h in ((1280, 800), (1024, 640), (800, 528), (800, 600), (1920, 1080)):
++    rw, rh = visible_rect(win_w, win_h)
++    k = hud_scale(rw, rh)
++    check("landscape %dx%d uses factor 1.0" % (win_w, win_h), k == 1.0, "k=%s" % k)
++    old = old_layout(rw, rh)
++    new = new_layout(rw, rh, k)
++    check("landscape %dx%d: phone position unchanged" % (win_w, win_h),
++          new["frame_open"] == old["frame_open"], "old=%s new=%s" % (old["frame_open"], new["frame_open"]))
++    check("landscape %dx%d: tab positions unchanged" % (win_w, win_h), new["tabs"] == old["tabs"],
++          "old=%s new=%s" % (old["tabs"], new["tabs"]))
++
++# --- Portrait: phones at 375 and 390 wide: on screen, no collisions, readable text -------------------------
++for win_w, win_h in ((375, 812), (390, 844), (360, 740)):
++    rw, rh = visible_rect(win_w, win_h)
++    k = hud_scale(rw, rh)
++    check("portrait %dx%d uses the portrait factor" % (win_w, win_h), k == PORTRAIT_SCALE, "k=%s" % k)
++    lay = new_layout(rw, rh, k)
++    fx, fy = lay["frame_open"]
++    fw, fh = lay["frame_size"]
++    check("portrait %dx%d: phone is on screen when open" % (win_w, win_h),
++          fx >= 0 and fy >= 0 and fx + fw <= rw and fy + fh <= rh,
++          "frame=(%.0f,%.0f) size=(%.0f,%.0f) screen=(%.0f,%.0f)" % (fx, fy, fw, fh, rw, rh))
++    mm_right = 14.0 + MINIMAP_SIZE
++    check("portrait %dx%d: phone does not cover the minimap" % (win_w, win_h), fx > mm_right,
++          "phone left %.0f, minimap right %.0f" % (fx, mm_right))
++    tw, th = lay["tab_size"]
++    for i, (tx, ty) in enumerate(lay["tabs"]):
++        check("portrait %dx%d: tab %d is on screen" % (win_w, win_h, i),
++              tx >= 0 and ty >= 0 and tx + tw <= rw and ty + th <= rh, "tab=(%.0f,%.0f)" % (tx, ty))
++    xs = sorted(x for x, _ in lay["tabs"])
++    check("portrait %dx%d: tabs do not overlap" % (win_w, win_h),
++          all(b - a >= tw for a, b in zip(xs, xs[1:])), str(xs))
++    # Readability: the phone's smallest label, in CSS pixels, before and after.
++    css_per_unit = win_w / rw
++    px = sorted(int(m) for m in re.findall(r"_label\([^\n]*?, (\d+), ", PHONE))
++    smallest = px[0] if px else 12
++    before, after = smallest * css_per_unit, smallest * k * css_per_unit
++    check("portrait %dx%d: phone text is at least %.1fx larger than before" % (win_w, win_h, PORTRAIT_SCALE),
++          after >= before * PORTRAIT_SCALE - 1e-9, "before %.1f css px, after %.1f" % (before, after))
++    print("portrait %dx%d: phone frame %.0fx%.0f css px; smallest phone label %d units = %.1f -> %.1f css px"
++          % (win_w, win_h, fw * css_per_unit, fh * css_per_unit, smallest, before, after))
++
++print("Checks: %d, failed: %d" % (COUNT[0], len(FAILS)))
++sys.exit(1 if FAILS else 0)

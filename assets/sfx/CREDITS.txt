@@ -1,0 +1,1 @@
+All sounds synthesised by tools/make_sfx.py for LinguaRoam. Original, CC0 1.0.

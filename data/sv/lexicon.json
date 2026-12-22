@@ -1,0 +1,3693 @@
+{
+  "language": "sv",
+  "note": "Ranks are approximate everyday-frequency order for this starter slice. Replace with a corpus-based top-500 list in milestone 2.",
+  "names": [
+    "astrid",
+    "erik",
+    "linnea",
+    "omar",
+    "sanna",
+    "viktor",
+    "maja",
+    "bosse",
+    "karin",
+    "solberga",
+    "uppsala",
+    "sverige",
+    "livs",
+    "hm",
+    "va",
+    "wow",
+    "eva",
+    "göran",
+    "elsa",
+    "nils",
+    "fatima",
+    "leo",
+    "ingrid",
+    "mohammed",
+    "stockholm",
+    "ah",
+    "kalle",
+    "annika",
+    "sven"
+  ],
+  "words": [
+    {
+      "id": "och",
+      "sv": "och",
+      "forms": [
+        "och"
+      ],
+      "en": "and",
+      "pos": "conj",
+      "gender": "",
+      "pic": "",
+      "rank": 1
+    },
+    {
+      "id": "i",
+      "sv": "i",
+      "forms": [
+        "i"
+      ],
+      "en": "in",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 2
+    },
+    {
+      "id": "att",
+      "sv": "att",
+      "forms": [
+        "att"
+      ],
+      "en": "to; that",
+      "pos": "part",
+      "gender": "",
+      "pic": "",
+      "rank": 3
+    },
+    {
+      "id": "det",
+      "sv": "det",
+      "forms": [
+        "det"
+      ],
+      "en": "it; that",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 4
+    },
+    {
+      "id": "som",
+      "sv": "som",
+      "forms": [
+        "som"
+      ],
+      "en": "who; that; like",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 5
+    },
+    {
+      "id": "en",
+      "sv": "en",
+      "forms": [
+        "en"
+      ],
+      "en": "a, one (for en-words)",
+      "pos": "art",
+      "gender": "",
+      "pic": "",
+      "rank": 6
+    },
+    {
+      "id": "på",
+      "sv": "på",
+      "forms": [
+        "på"
+      ],
+      "en": "on; at; in (a language)",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 7
+    },
+    {
+      "id": "vara",
+      "sv": "vara",
+      "forms": [
+        "är",
+        "var",
+        "vara",
+        "varit"
+      ],
+      "en": "to be (är = is/am/are)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 8
+    },
+    {
+      "id": "av",
+      "sv": "av",
+      "forms": [
+        "av"
+      ],
+      "en": "of; by",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 9
+    },
+    {
+      "id": "för",
+      "sv": "för",
+      "forms": [
+        "för"
+      ],
+      "en": "for",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 10
+    },
+    {
+      "id": "med",
+      "sv": "med",
+      "forms": [
+        "med"
+      ],
+      "en": "with",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 11
+    },
+    {
+      "id": "till",
+      "sv": "till",
+      "forms": [
+        "till"
+      ],
+      "en": "to; more (tio till = ten more)",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 12
+    },
+    {
+      "id": "den",
+      "sv": "den",
+      "forms": [
+        "den"
+      ],
+      "en": "it; that (for en-words)",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 13
+    },
+    {
+      "id": "ha",
+      "sv": "ha",
+      "forms": [
+        "har",
+        "ha",
+        "hade",
+        "haft"
+      ],
+      "en": "to have",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 14
+    },
+    {
+      "id": "de",
+      "sv": "de",
+      "forms": [
+        "de",
+        "dem"
+      ],
+      "en": "they; them",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 15
+    },
+    {
+      "id": "inte",
+      "sv": "inte",
+      "forms": [
+        "inte"
+      ],
+      "en": "not",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 16
+    },
+    {
+      "id": "om",
+      "sv": "om",
+      "forms": [
+        "om"
+      ],
+      "en": "about; if (tycka om = to like)",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 17
+    },
+    {
+      "id": "ett",
+      "sv": "ett",
+      "forms": [
+        "ett"
+      ],
+      "en": "a, one (for ett-words)",
+      "pos": "art",
+      "gender": "",
+      "pic": "",
+      "rank": 18
+    },
+    {
+      "id": "han",
+      "sv": "han",
+      "forms": [
+        "han"
+      ],
+      "en": "he",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 19
+    },
+    {
+      "id": "men",
+      "sv": "men",
+      "forms": [
+        "men"
+      ],
+      "en": "but",
+      "pos": "conj",
+      "gender": "",
+      "pic": "",
+      "rank": 20
+    },
+    {
+      "id": "jag",
+      "sv": "jag",
+      "forms": [
+        "jag",
+        "mig"
+      ],
+      "en": "I; me",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 21
+    },
+    {
+      "id": "du",
+      "sv": "du",
+      "forms": [
+        "du",
+        "dig"
+      ],
+      "en": "you",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 22
+    },
+    {
+      "id": "vi",
+      "sv": "vi",
+      "forms": [
+        "vi",
+        "oss"
+      ],
+      "en": "we; us",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 23
+    },
+    {
+      "id": "hon",
+      "sv": "hon",
+      "forms": [
+        "hon",
+        "henne"
+      ],
+      "en": "she; her",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 24
+    },
+    {
+      "id": "vad",
+      "sv": "vad",
+      "forms": [
+        "vad"
+      ],
+      "en": "what",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 25
+    },
+    {
+      "id": "så",
+      "sv": "så",
+      "forms": [
+        "så"
+      ],
+      "en": "so; such",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 26
+    },
+    {
+      "id": "kunna",
+      "sv": "kunna",
+      "forms": [
+        "kan",
+        "kunna",
+        "kunde"
+      ],
+      "en": "can, be able to",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 27
+    },
+    {
+      "id": "skola",
+      "sv": "skola",
+      "forms": [
+        "ska",
+        "skulle"
+      ],
+      "en": "will, going to, shall",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 28
+    },
+    {
+      "id": "här",
+      "sv": "här",
+      "forms": [
+        "här"
+      ],
+      "en": "here",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 29
+    },
+    {
+      "id": "där",
+      "sv": "där",
+      "forms": [
+        "där"
+      ],
+      "en": "there",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 30
+    },
+    {
+      "id": "ja",
+      "sv": "ja",
+      "forms": [
+        "ja"
+      ],
+      "en": "yes",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 31
+    },
+    {
+      "id": "nej",
+      "sv": "nej",
+      "forms": [
+        "nej"
+      ],
+      "en": "no",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 32
+    },
+    {
+      "id": "tack",
+      "sv": "tack",
+      "forms": [
+        "tack"
+      ],
+      "en": "thanks; please (when asking for something)",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 33
+    },
+    {
+      "id": "hej",
+      "sv": "hej",
+      "forms": [
+        "hej"
+      ],
+      "en": "hi, hello",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 34
+    },
+    {
+      "id": "var_adv",
+      "sv": "var",
+      "forms": [
+        "var"
+      ],
+      "en": "where",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 35
+    },
+    {
+      "id": "hur",
+      "sv": "hur",
+      "forms": [
+        "hur"
+      ],
+      "en": "how",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 36
+    },
+    {
+      "id": "när",
+      "sv": "när",
+      "forms": [
+        "när"
+      ],
+      "en": "when",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 37
+    },
+    {
+      "id": "vilja",
+      "sv": "vilja",
+      "forms": [
+        "vill",
+        "vilja",
+        "ville"
+      ],
+      "en": "to want",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 38
+    },
+    {
+      "id": "få",
+      "sv": "få",
+      "forms": [
+        "får",
+        "få",
+        "fick"
+      ],
+      "en": "may; to get",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 39
+    },
+    {
+      "id": "gå",
+      "sv": "gå",
+      "forms": [
+        "gå",
+        "går",
+        "gick",
+        "gått"
+      ],
+      "en": "to go, walk; to leave (trains)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 40
+    },
+    {
+      "id": "mycket",
+      "sv": "mycket",
+      "forms": [
+        "mycket"
+      ],
+      "en": "much, a lot; very",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 41
+    },
+    {
+      "id": "bra",
+      "sv": "bra",
+      "forms": [
+        "bra"
+      ],
+      "en": "good; well",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 42
+    },
+    {
+      "id": "nu",
+      "sv": "nu",
+      "forms": [
+        "nu"
+      ],
+      "en": "now",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 43
+    },
+    {
+      "id": "också",
+      "sv": "också",
+      "forms": [
+        "också"
+      ],
+      "en": "also",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 44
+    },
+    {
+      "id": "min",
+      "sv": "min",
+      "forms": [
+        "min",
+        "mitt",
+        "mina"
+      ],
+      "en": "my",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 45
+    },
+    {
+      "id": "din",
+      "sv": "din",
+      "forms": [
+        "din",
+        "ditt",
+        "dina"
+      ],
+      "en": "your",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 46
+    },
+    {
+      "id": "heta",
+      "sv": "heta",
+      "forms": [
+        "heter",
+        "heta",
+        "hette"
+      ],
+      "en": "to be called (jag heter = my name is)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 47
+    },
+    {
+      "id": "må",
+      "sv": "må",
+      "forms": [
+        "mår",
+        "må"
+      ],
+      "en": "to feel (hur mår du = how are you)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 48
+    },
+    {
+      "id": "komma",
+      "sv": "komma",
+      "forms": [
+        "kommer",
+        "komma",
+        "kom"
+      ],
+      "en": "to come",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 49
+    },
+    {
+      "id": "då",
+      "sv": "då",
+      "forms": [
+        "då"
+      ],
+      "en": "then (hej då = goodbye)",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 50
+    },
+    {
+      "id": "god",
+      "sv": "god",
+      "forms": [
+        "god",
+        "gott",
+        "goda"
+      ],
+      "en": "good",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 51
+    },
+    {
+      "id": "morgon",
+      "sv": "morgon",
+      "forms": [
+        "morgon",
+        "morgonen"
+      ],
+      "en": "morning",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 52
+    },
+    {
+      "id": "dag",
+      "sv": "dag",
+      "forms": [
+        "dag",
+        "dagen",
+        "dagar"
+      ],
+      "en": "day",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 53
+    },
+    {
+      "id": "ursäkta",
+      "sv": "ursäkta",
+      "forms": [
+        "ursäkta"
+      ],
+      "en": "excuse me",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 54
+    },
+    {
+      "id": "förlåt",
+      "sv": "förlåt",
+      "forms": [
+        "förlåt"
+      ],
+      "en": "sorry",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 55
+    },
+    {
+      "id": "välkommen",
+      "sv": "välkommen",
+      "forms": [
+        "välkommen",
+        "välkomna"
+      ],
+      "en": "welcome",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 56
+    },
+    {
+      "id": "finnas",
+      "sv": "finnas",
+      "forms": [
+        "finns",
+        "finnas"
+      ],
+      "en": "to be (somewhere), to exist",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 57
+    },
+    {
+      "id": "kosta",
+      "sv": "kosta",
+      "forms": [
+        "kostar",
+        "kosta",
+        "kostade"
+      ],
+      "en": "to cost",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 58
+    },
+    {
+      "id": "krona",
+      "sv": "krona",
+      "forms": [
+        "krona",
+        "kronor",
+        "kronan"
+      ],
+      "en": "krona (Swedish money)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "krona",
+      "rank": 59
+    },
+    {
+      "id": "vilken",
+      "sv": "vilken",
+      "forms": [
+        "vilken",
+        "vilket",
+        "vilka"
+      ],
+      "en": "which",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 60
+    },
+    {
+      "id": "något",
+      "sv": "något",
+      "forms": [
+        "något",
+        "någon",
+        "några",
+        "nåt"
+      ],
+      "en": "something; anything; some",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 61
+    },
+    {
+      "id": "äta",
+      "sv": "äta",
+      "forms": [
+        "äta",
+        "äter",
+        "åt",
+        "ät"
+      ],
+      "en": "to eat",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 62
+    },
+    {
+      "id": "dricka",
+      "sv": "dricka",
+      "forms": [
+        "dricka",
+        "dricker"
+      ],
+      "en": "to drink",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 63
+    },
+    {
+      "id": "köpa",
+      "sv": "köpa",
+      "forms": [
+        "köpa",
+        "köper"
+      ],
+      "en": "to buy",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 64
+    },
+    {
+      "id": "kaffe",
+      "sv": "kaffe",
+      "forms": [
+        "kaffe",
+        "kaffet"
+      ],
+      "en": "coffee",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "kaffe",
+      "rank": 65
+    },
+    {
+      "id": "te",
+      "sv": "te",
+      "forms": [
+        "te",
+        "teet"
+      ],
+      "en": "tea",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "te",
+      "rank": 66
+    },
+    {
+      "id": "vatten",
+      "sv": "vatten",
+      "forms": [
+        "vatten",
+        "vattnet"
+      ],
+      "en": "water",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "vatten",
+      "rank": 67
+    },
+    {
+      "id": "mjölk",
+      "sv": "mjölk",
+      "forms": [
+        "mjölk",
+        "mjölken"
+      ],
+      "en": "milk",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "mjolk",
+      "rank": 68
+    },
+    {
+      "id": "bröd",
+      "sv": "bröd",
+      "forms": [
+        "bröd",
+        "brödet"
+      ],
+      "en": "bread",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "brod",
+      "rank": 69
+    },
+    {
+      "id": "ost",
+      "sv": "ost",
+      "forms": [
+        "ost",
+        "osten"
+      ],
+      "en": "cheese",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "ost",
+      "rank": 70
+    },
+    {
+      "id": "äpple",
+      "sv": "äpple",
+      "forms": [
+        "äpple",
+        "äpplet",
+        "äpplen",
+        "äpplena"
+      ],
+      "en": "apple",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "apple",
+      "rank": 71
+    },
+    {
+      "id": "banan",
+      "sv": "banan",
+      "forms": [
+        "banan",
+        "bananen",
+        "bananer",
+        "bananerna"
+      ],
+      "en": "banana",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "banan",
+      "rank": 72
+    },
+    {
+      "id": "kanelbulle",
+      "sv": "kanelbulle",
+      "forms": [
+        "kanelbulle",
+        "kanelbullen",
+        "kanelbullar"
+      ],
+      "en": "cinnamon bun",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "kanelbulle",
+      "rank": 73
+    },
+    {
+      "id": "fika",
+      "sv": "fika",
+      "forms": [
+        "fika",
+        "fikar"
+      ],
+      "en": "fika: a coffee break with something sweet (very Swedish!)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 74
+    },
+    {
+      "id": "varsågod",
+      "sv": "varsågod",
+      "forms": [
+        "varsågod"
+      ],
+      "en": "here you go",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 75
+    },
+    {
+      "id": "gärna",
+      "sv": "gärna",
+      "forms": [
+        "gärna"
+      ],
+      "en": "gladly, I'd love to",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 76
+    },
+    {
+      "id": "lite",
+      "sv": "lite",
+      "forms": [
+        "lite"
+      ],
+      "en": "a little",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 77
+    },
+    {
+      "id": "svenska",
+      "sv": "svenska",
+      "forms": [
+        "svenska"
+      ],
+      "en": "Swedish (the language)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 78
+    },
+    {
+      "id": "engelska",
+      "sv": "engelska",
+      "forms": [
+        "engelska"
+      ],
+      "en": "English (the language)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 79
+    },
+    {
+      "id": "prata",
+      "sv": "prata",
+      "forms": [
+        "prata",
+        "pratar"
+      ],
+      "en": "to talk, speak",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 80
+    },
+    {
+      "id": "förstå",
+      "sv": "förstå",
+      "forms": [
+        "förstå",
+        "förstår"
+      ],
+      "en": "to understand",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 81
+    },
+    {
+      "id": "säga",
+      "sv": "säga",
+      "forms": [
+        "säga",
+        "säger",
+        "sa",
+        "säg"
+      ],
+      "en": "to say",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 82
+    },
+    {
+      "id": "igen",
+      "sv": "igen",
+      "forms": [
+        "igen"
+      ],
+      "en": "again",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 83
+    },
+    {
+      "id": "problem",
+      "sv": "problem",
+      "forms": [
+        "problem",
+        "problemet"
+      ],
+      "en": "problem",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "",
+      "rank": 84
+    },
+    {
+      "id": "ingen",
+      "sv": "ingen",
+      "forms": [
+        "ingen",
+        "inget",
+        "inga"
+      ],
+      "en": "no, none, nothing",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 85
+    },
+    {
+      "id": "detsamma",
+      "sv": "detsamma",
+      "forms": [
+        "detsamma"
+      ],
+      "en": "the same to you",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 86
+    },
+    {
+      "id": "betala",
+      "sv": "betala",
+      "forms": [
+        "betala",
+        "betalar"
+      ],
+      "en": "to pay",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 87
+    },
+    {
+      "id": "kort",
+      "sv": "kort",
+      "forms": [
+        "kort",
+        "kortet",
+        "kortare"
+      ],
+      "en": "card; short (kortare = shorter)",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "kort",
+      "rank": 88
+    },
+    {
+      "id": "visst",
+      "sv": "visst",
+      "forms": [
+        "visst",
+        "javisst"
+      ],
+      "en": "sure, of course",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 89
+    },
+    {
+      "id": "viktig",
+      "sv": "viktig",
+      "forms": [
+        "viktig",
+        "viktigt",
+        "viktiga"
+      ],
+      "en": "important",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 90
+    },
+    {
+      "id": "jobba",
+      "sv": "jobba",
+      "forms": [
+        "jobba",
+        "jobbar",
+        "jobbat"
+      ],
+      "en": "to work",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 91
+    },
+    {
+      "id": "jobb",
+      "sv": "jobb",
+      "forms": [
+        "jobb",
+        "jobbet"
+      ],
+      "en": "job",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "",
+      "rank": 92
+    },
+    {
+      "id": "måndag",
+      "sv": "måndag",
+      "forms": [
+        "måndag"
+      ],
+      "en": "Monday",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 93
+    },
+    {
+      "id": "toppen",
+      "sv": "toppen",
+      "forms": [
+        "toppen"
+      ],
+      "en": "great!",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 94
+    },
+    {
+      "id": "klocka",
+      "sv": "klocka",
+      "forms": [
+        "klocka",
+        "klockan"
+      ],
+      "en": "clock (klockan åtta = at eight o'clock)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 95
+    },
+    {
+      "id": "hjälpa",
+      "sv": "hjälpa",
+      "forms": [
+        "hjälpa",
+        "hjälper"
+      ],
+      "en": "to help",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 96
+    },
+    {
+      "id": "leta",
+      "sv": "leta",
+      "forms": [
+        "leta",
+        "letar"
+      ],
+      "en": "to look (leta efter = look for)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 97
+    },
+    {
+      "id": "efter",
+      "sv": "efter",
+      "forms": [
+        "efter"
+      ],
+      "en": "after; for (leta efter = look for)",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 98
+    },
+    {
+      "id": "vänster",
+      "sv": "vänster",
+      "forms": [
+        "vänster"
+      ],
+      "en": "left",
+      "pos": "adv",
+      "gender": "",
+      "pic": "vanster",
+      "rank": 99
+    },
+    {
+      "id": "höger",
+      "sv": "höger",
+      "forms": [
+        "höger"
+      ],
+      "en": "right",
+      "pos": "adv",
+      "gender": "",
+      "pic": "hoger",
+      "rank": 100
+    },
+    {
+      "id": "påse",
+      "sv": "påse",
+      "forms": [
+        "påse",
+        "påsen"
+      ],
+      "en": "bag",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "pase",
+      "rank": 101
+    },
+    {
+      "id": "kvitto",
+      "sv": "kvitto",
+      "forms": [
+        "kvitto",
+        "kvittot"
+      ],
+      "en": "receipt",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "kvitto",
+      "rank": 102
+    },
+    {
+      "id": "behöva",
+      "sv": "behöva",
+      "forms": [
+        "behöva",
+        "behöver",
+        "behövs"
+      ],
+      "en": "to need (det behövs inte = not needed)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 103
+    },
+    {
+      "id": "ny",
+      "sv": "ny",
+      "forms": [
+        "ny",
+        "nytt",
+        "nya"
+      ],
+      "en": "new",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 104
+    },
+    {
+      "id": "två",
+      "sv": "två",
+      "forms": [
+        "två"
+      ],
+      "en": "two",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 105
+    },
+    {
+      "id": "tre",
+      "sv": "tre",
+      "forms": [
+        "tre"
+      ],
+      "en": "three",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 106
+    },
+    {
+      "id": "fyra",
+      "sv": "fyra",
+      "forms": [
+        "fyra"
+      ],
+      "en": "four",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 107
+    },
+    {
+      "id": "fem",
+      "sv": "fem",
+      "forms": [
+        "fem"
+      ],
+      "en": "five",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 108
+    },
+    {
+      "id": "sex",
+      "sv": "sex",
+      "forms": [
+        "sex"
+      ],
+      "en": "six",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 109
+    },
+    {
+      "id": "sju",
+      "sv": "sju",
+      "forms": [
+        "sju"
+      ],
+      "en": "seven",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 110
+    },
+    {
+      "id": "åtta",
+      "sv": "åtta",
+      "forms": [
+        "åtta"
+      ],
+      "en": "eight",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 111
+    },
+    {
+      "id": "nio",
+      "sv": "nio",
+      "forms": [
+        "nio"
+      ],
+      "en": "nine",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 112
+    },
+    {
+      "id": "tio",
+      "sv": "tio",
+      "forms": [
+        "tio"
+      ],
+      "en": "ten",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 113
+    },
+    {
+      "id": "femton",
+      "sv": "femton",
+      "forms": [
+        "femton"
+      ],
+      "en": "fifteen",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 114
+    },
+    {
+      "id": "tjugo",
+      "sv": "tjugo",
+      "forms": [
+        "tjugo"
+      ],
+      "en": "twenty",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 115
+    },
+    {
+      "id": "trettio",
+      "sv": "trettio",
+      "forms": [
+        "trettio"
+      ],
+      "en": "thirty",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 116
+    },
+    {
+      "id": "hundra",
+      "sv": "hundra",
+      "forms": [
+        "hundra"
+      ],
+      "en": "hundred",
+      "pos": "num",
+      "gender": "",
+      "pic": "",
+      "rank": 117
+    },
+    {
+      "id": "bli",
+      "sv": "bli",
+      "forms": [
+        "bli",
+        "blir",
+        "blev"
+      ],
+      "en": "to become (det blir = that will be)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 118
+    },
+    {
+      "id": "varm",
+      "sv": "varm",
+      "forms": [
+        "varm",
+        "varmt",
+        "varma"
+      ],
+      "en": "warm",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 119
+    },
+    {
+      "id": "långsam",
+      "sv": "långsam",
+      "forms": [
+        "långsam",
+        "långsamt"
+      ],
+      "en": "slow; slowly",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 120
+    },
+    {
+      "id": "biljett",
+      "sv": "biljett",
+      "forms": [
+        "biljett",
+        "biljetten"
+      ],
+      "en": "ticket",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "biljett",
+      "rank": 121
+    },
+    {
+      "id": "tåg",
+      "sv": "tåg",
+      "forms": [
+        "tåg",
+        "tåget"
+      ],
+      "en": "train",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "tag",
+      "rank": 122
+    },
+    {
+      "id": "buss",
+      "sv": "buss",
+      "forms": [
+        "buss",
+        "bussen"
+      ],
+      "en": "bus",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "buss",
+      "rank": 123
+    },
+    {
+      "id": "spår",
+      "sv": "spår",
+      "forms": [
+        "spår",
+        "spåret"
+      ],
+      "en": "track, platform (at the station)",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "",
+      "rank": 124
+    },
+    {
+      "id": "nästa",
+      "sv": "nästa",
+      "forms": [
+        "nästa"
+      ],
+      "en": "next",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 125
+    },
+    {
+      "id": "stå",
+      "sv": "stå",
+      "forms": [
+        "stå",
+        "står"
+      ],
+      "en": "to stand (det står = it says)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 126
+    },
+    {
+      "id": "skylt",
+      "sv": "skylt",
+      "forms": [
+        "skylt",
+        "skylten"
+      ],
+      "en": "sign",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 127
+    },
+    {
+      "id": "ta",
+      "sv": "ta",
+      "forms": [
+        "ta",
+        "tar",
+        "tog"
+      ],
+      "en": "to take",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 128
+    },
+    {
+      "id": "okej",
+      "sv": "okej",
+      "forms": [
+        "okej"
+      ],
+      "en": "okay",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 129
+    },
+    {
+      "id": "vart",
+      "sv": "vart",
+      "forms": [
+        "vart"
+      ],
+      "en": "where (to)",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 130
+    },
+    {
+      "id": "idag",
+      "sv": "idag",
+      "forms": [
+        "idag"
+      ],
+      "en": "today",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 131
+    },
+    {
+      "id": "hem",
+      "sv": "hem",
+      "forms": [
+        "hem",
+        "hemma"
+      ],
+      "en": "home",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 132
+    },
+    {
+      "id": "titta",
+      "sv": "titta",
+      "forms": [
+        "titta",
+        "tittar"
+      ],
+      "en": "to look",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 133
+    },
+    {
+      "id": "morot",
+      "sv": "morot",
+      "forms": [
+        "morot",
+        "moroten",
+        "morötter"
+      ],
+      "en": "carrot",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "morot",
+      "rank": 134
+    },
+    {
+      "id": "potatis",
+      "sv": "potatis",
+      "forms": [
+        "potatis",
+        "potatisen"
+      ],
+      "en": "potato",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "potatis",
+      "rank": 135
+    },
+    {
+      "id": "jordgubbe",
+      "sv": "jordgubbe",
+      "forms": [
+        "jordgubbe",
+        "jordgubbar",
+        "jordgubbarna"
+      ],
+      "en": "strawberry",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "jordgubbe",
+      "rank": 136
+    },
+    {
+      "id": "söt",
+      "sv": "söt",
+      "forms": [
+        "söt",
+        "sött",
+        "söta"
+      ],
+      "en": "sweet; cute",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 137
+    },
+    {
+      "id": "från",
+      "sv": "från",
+      "forms": [
+        "från"
+      ],
+      "en": "from",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 138
+    },
+    {
+      "id": "trädgård",
+      "sv": "trädgård",
+      "forms": [
+        "trädgård",
+        "trädgården"
+      ],
+      "en": "garden",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 139
+    },
+    {
+      "id": "vattna",
+      "sv": "vattna",
+      "forms": [
+        "vattna",
+        "vattnar"
+      ],
+      "en": "to water (plants)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 140
+    },
+    {
+      "id": "snäll",
+      "sv": "snäll",
+      "forms": [
+        "snäll",
+        "snällt",
+        "snälla"
+      ],
+      "en": "kind, nice",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 141
+    },
+    {
+      "id": "bok",
+      "sv": "bok",
+      "forms": [
+        "bok",
+        "boken",
+        "böcker"
+      ],
+      "en": "book",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "bok",
+      "rank": 142
+    },
+    {
+      "id": "låna",
+      "sv": "låna",
+      "forms": [
+        "låna",
+        "lånar"
+      ],
+      "en": "to borrow",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 143
+    },
+    {
+      "id": "läsa",
+      "sv": "läsa",
+      "forms": [
+        "läsa",
+        "läser"
+      ],
+      "en": "to read",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 144
+    },
+    {
+      "id": "vecka",
+      "sv": "vecka",
+      "forms": [
+        "vecka",
+        "veckan",
+        "veckor"
+      ],
+      "en": "week",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 145
+    },
+    {
+      "id": "eller",
+      "sv": "eller",
+      "forms": [
+        "eller"
+      ],
+      "en": "or",
+      "pos": "conj",
+      "gender": "",
+      "pic": "",
+      "rank": 146
+    },
+    {
+      "id": "lätt",
+      "sv": "lätt",
+      "forms": [
+        "lätt",
+        "lätta"
+      ],
+      "en": "easy",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 147
+    },
+    {
+      "id": "bokklubb",
+      "sv": "bokklubb",
+      "forms": [
+        "bokklubb"
+      ],
+      "en": "book club",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 148
+    },
+    {
+      "id": "torsdag",
+      "sv": "torsdag",
+      "forms": [
+        "torsdag"
+      ],
+      "en": "Thursday",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 149
+    },
+    {
+      "id": "klippa",
+      "sv": "klippa",
+      "forms": [
+        "klippa",
+        "klipper"
+      ],
+      "en": "to cut",
+      "pos": "verb",
+      "gender": "",
+      "pic": "har",
+      "rank": 150
+    },
+    {
+      "id": "hår",
+      "sv": "hår",
+      "forms": [
+        "hår",
+        "håret"
+      ],
+      "en": "hair",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "har",
+      "rank": 151
+    },
+    {
+      "id": "lång",
+      "sv": "lång",
+      "forms": [
+        "lång",
+        "långt",
+        "långa"
+      ],
+      "en": "long",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 152
+    },
+    {
+      "id": "veta",
+      "sv": "veta",
+      "forms": [
+        "veta",
+        "vet",
+        "visste"
+      ],
+      "en": "to know",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 153
+    },
+    {
+      "id": "tycka",
+      "sv": "tycka",
+      "forms": [
+        "tycka",
+        "tycker"
+      ],
+      "en": "to think (tycka om = to like)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 154
+    },
+    {
+      "id": "verkligen",
+      "sv": "verkligen",
+      "forms": [
+        "verkligen"
+      ],
+      "en": "really",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 155
+    },
+    {
+      "id": "sann",
+      "sv": "sann",
+      "forms": [
+        "sann",
+        "sant"
+      ],
+      "en": "true",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 156
+    },
+    {
+      "id": "träna",
+      "sv": "träna",
+      "forms": [
+        "träna",
+        "tränar",
+        "tränat"
+      ],
+      "en": "to work out, train",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 157
+    },
+    {
+      "id": "förut",
+      "sv": "förut",
+      "forms": [
+        "förut"
+      ],
+      "en": "before",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 158
+    },
+    {
+      "id": "se",
+      "sv": "se",
+      "forms": [
+        "se",
+        "ser",
+        "såg",
+        "sett"
+      ],
+      "en": "to see",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 159
+    },
+    {
+      "id": "orka",
+      "sv": "orka",
+      "forms": [
+        "orka",
+        "orkar"
+      ],
+      "en": "to have the energy to",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 160
+    },
+    {
+      "id": "trött",
+      "sv": "trött",
+      "forms": [
+        "trött",
+        "trötta"
+      ],
+      "en": "tired",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 161
+    },
+    {
+      "id": "dansa",
+      "sv": "dansa",
+      "forms": [
+        "dansa",
+        "dansar"
+      ],
+      "en": "to dance",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 162
+    },
+    {
+      "id": "musik",
+      "sv": "musik",
+      "forms": [
+        "musik",
+        "musiken"
+      ],
+      "en": "music",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 163
+    },
+    {
+      "id": "ikväll",
+      "sv": "ikväll",
+      "forms": [
+        "ikväll"
+      ],
+      "en": "tonight",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 164
+    },
+    {
+      "id": "saft",
+      "sv": "saft",
+      "forms": [
+        "saft",
+        "saften"
+      ],
+      "en": "saft: a fruit drink",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "saft",
+      "rank": 165
+    },
+    {
+      "id": "bara",
+      "sv": "bara",
+      "forms": [
+        "bara"
+      ],
+      "en": "just, only",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 166
+    },
+    {
+      "id": "namn",
+      "sv": "namn",
+      "forms": [
+        "namn",
+        "namnet"
+      ],
+      "en": "name",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "",
+      "rank": 167
+    },
+    {
+      "id": "usch",
+      "sv": "usch",
+      "forms": [
+        "usch"
+      ],
+      "en": "ugh!",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 168
+    },
+    {
+      "id": "regna",
+      "sv": "regna",
+      "forms": [
+        "regna",
+        "regnar"
+      ],
+      "en": "to rain",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 169
+    },
+    {
+      "id": "kall",
+      "sv": "kall",
+      "forms": [
+        "kall",
+        "kallt",
+        "kalla"
+      ],
+      "en": "cold",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 170
+    },
+    {
+      "id": "väder",
+      "sv": "väder",
+      "forms": [
+        "väder",
+        "vädret"
+      ],
+      "en": "weather",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 171
+    },
+    {
+      "id": "typisk",
+      "sv": "typisk",
+      "forms": [
+        "typisk",
+        "typiskt"
+      ],
+      "en": "typical",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 172
+    },
+    {
+      "id": "svensk",
+      "sv": "svensk",
+      "forms": [
+        "svensk",
+        "svenskt",
+        "svenskar"
+      ],
+      "en": "Swedish (adjective)",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 173
+    },
+    {
+      "id": "sol",
+      "sv": "sol",
+      "forms": [
+        "sol",
+        "solen"
+      ],
+      "en": "sun",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 174
+    },
+    {
+      "id": "skina",
+      "sv": "skina",
+      "forms": [
+        "skina",
+        "skiner"
+      ],
+      "en": "to shine",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 175
+    },
+    {
+      "id": "äntligen",
+      "sv": "äntligen",
+      "forms": [
+        "äntligen"
+      ],
+      "en": "finally",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 176
+    },
+    {
+      "id": "skön",
+      "sv": "skön",
+      "forms": [
+        "skön",
+        "skönt"
+      ],
+      "en": "lovely, nice (feeling)",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 177
+    },
+    {
+      "id": "gilla",
+      "sv": "gilla",
+      "forms": [
+        "gilla",
+        "gillar"
+      ],
+      "en": "to like",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 178
+    },
+    {
+      "id": "spela",
+      "sv": "spela",
+      "forms": [
+        "spela",
+        "spelar"
+      ],
+      "en": "to play",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 179
+    },
+    {
+      "id": "gitarr",
+      "sv": "gitarr",
+      "forms": [
+        "gitarr",
+        "gitarren"
+      ],
+      "en": "guitar",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 180
+    },
+    {
+      "id": "lördag",
+      "sv": "lördag",
+      "forms": [
+        "lördag"
+      ],
+      "en": "Saturday",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 181
+    },
+    {
+      "id": "plugga",
+      "sv": "plugga",
+      "forms": [
+        "plugga",
+        "pluggar"
+      ],
+      "en": "to study (informal)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 182
+    },
+    {
+      "id": "svår",
+      "sv": "svår",
+      "forms": [
+        "svår",
+        "svårt"
+      ],
+      "en": "hard, difficult",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 183
+    },
+    {
+      "id": "öva",
+      "sv": "öva",
+      "forms": [
+        "öva",
+        "övar"
+      ],
+      "en": "to practise",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 184
+    },
+    {
+      "id": "tillsammans",
+      "sv": "tillsammans",
+      "forms": [
+        "tillsammans"
+      ],
+      "en": "together",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 185
+    },
+    {
+      "id": "ligga",
+      "sv": "ligga",
+      "forms": [
+        "ligga",
+        "ligger"
+      ],
+      "en": "to lie; to be located",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 186
+    },
+    {
+      "id": "bibliotek",
+      "sv": "bibliotek",
+      "forms": [
+        "bibliotek",
+        "biblioteket"
+      ],
+      "en": "library",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 187
+    },
+    {
+      "id": "borta",
+      "sv": "borta",
+      "forms": [
+        "borta"
+      ],
+      "en": "away; over there (där borta)",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 188
+    },
+    {
+      "id": "rakt",
+      "sv": "rakt",
+      "forms": [
+        "rakt"
+      ],
+      "en": "straight (rakt fram = straight ahead)",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 189
+    },
+    {
+      "id": "fram",
+      "sv": "fram",
+      "forms": [
+        "fram"
+      ],
+      "en": "forward (rakt fram = straight ahead)",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 190
+    },
+    {
+      "id": "vilse",
+      "sv": "vilse",
+      "forms": [
+        "vilse"
+      ],
+      "en": "lost (jag är vilse = I'm lost)",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 191
+    },
+    {
+      "id": "älska",
+      "sv": "älska",
+      "forms": [
+        "älska",
+        "älskar"
+      ],
+      "en": "to love",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 192
+    },
+    {
+      "id": "bäst",
+      "sv": "bäst",
+      "forms": [
+        "bäst",
+        "bästa"
+      ],
+      "en": "best",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 193
+    },
+    {
+      "id": "konditori",
+      "sv": "konditori",
+      "forms": [
+        "konditori",
+        "konditoriet"
+      ],
+      "en": "café-bakery",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 194
+    },
+    {
+      "id": "baka",
+      "sv": "baka",
+      "forms": [
+        "baka",
+        "bakar"
+      ],
+      "en": "to bake",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 195
+    },
+    {
+      "id": "tjena",
+      "sv": "tjena",
+      "forms": [
+        "tjena"
+      ],
+      "en": "hey! (informal hello)",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 196
+    },
+    {
+      "id": "läge",
+      "sv": "läge",
+      "forms": [
+        "läge",
+        "läget"
+      ],
+      "en": "situation (läget? = what's up?)",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 197
+    },
+    {
+      "id": "lugn",
+      "sv": "lugn",
+      "forms": [
+        "lugn",
+        "lugnt"
+      ],
+      "en": "calm; chill",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 198
+    },
+    {
+      "id": "åka",
+      "sv": "åka",
+      "forms": [
+        "åka",
+        "åker"
+      ],
+      "en": "to go, ride",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 199
+    },
+    {
+      "id": "skateboard",
+      "sv": "skateboard",
+      "forms": [
+        "skateboard"
+      ],
+      "en": "skateboard",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 200
+    },
+    {
+      "id": "lära",
+      "sv": "lära",
+      "forms": [
+        "lära",
+        "lär"
+      ],
+      "en": "to teach, learn",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 201
+    },
+    {
+      "id": "alls",
+      "sv": "alls",
+      "forms": [
+        "alls"
+      ],
+      "en": "at all",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 202
+    },
+    {
+      "id": "stad",
+      "sv": "stad",
+      "forms": [
+        "stad",
+        "stan",
+        "staden"
+      ],
+      "en": "town, city (stan = the town)",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 203
+    },
+    {
+      "id": "bo",
+      "sv": "bo",
+      "forms": [
+        "bo",
+        "bor"
+      ],
+      "en": "to live (somewhere)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 204
+    },
+    {
+      "id": "nära",
+      "sv": "nära",
+      "forms": [
+        "nära"
+      ],
+      "en": "near",
+      "pos": "prep",
+      "gender": "",
+      "pic": "",
+      "rank": 205
+    },
+    {
+      "id": "station",
+      "sv": "station",
+      "forms": [
+        "station",
+        "stationen"
+      ],
+      "en": "station",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 206
+    },
+    {
+      "id": "trevlig",
+      "sv": "trevlig",
+      "forms": [
+        "trevlig",
+        "trevligt"
+      ],
+      "en": "nice, pleasant",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 207
+    },
+    {
+      "id": "granne",
+      "sv": "granne",
+      "forms": [
+        "granne",
+        "grannar"
+      ],
+      "en": "neighbour",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 208
+    },
+    {
+      "id": "minut",
+      "sv": "minut",
+      "forms": [
+        "minut",
+        "minuter"
+      ],
+      "en": "minute",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 209
+    },
+    {
+      "id": "hoppa",
+      "sv": "hoppa",
+      "forms": [
+        "hoppa"
+      ],
+      "en": "to jump, hop",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 210
+    },
+    {
+      "id": "varför",
+      "sv": "varför",
+      "forms": [
+        "varför"
+      ],
+      "en": "why",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 211
+    },
+    {
+      "id": "glad",
+      "sv": "glad",
+      "forms": [
+        "glad"
+      ],
+      "en": "happy",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 212
+    },
+    {
+      "id": "full",
+      "sv": "full",
+      "forms": [
+        "full"
+      ],
+      "en": "full",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 213
+    },
+    {
+      "id": "vän",
+      "sv": "vän",
+      "forms": [
+        "vän",
+        "vänner"
+      ],
+      "en": "friend",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 214
+    },
+    {
+      "id": "dansbana",
+      "sv": "dansbana",
+      "forms": [
+        "dansbana",
+        "dansbanan"
+      ],
+      "en": "dance pavilion",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 215
+    },
+    {
+      "id": "nog",
+      "sv": "nog",
+      "forms": [
+        "nog"
+      ],
+      "en": "probably; enough",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 216
+    },
+    {
+      "id": "regn",
+      "sv": "regn",
+      "forms": [
+        "regn",
+        "regnet"
+      ],
+      "en": "rain",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 217
+    },
+    {
+      "id": "snart",
+      "sv": "snart",
+      "forms": [
+        "snart"
+      ],
+      "en": "soon",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 218
+    },
+    {
+      "id": "kanske",
+      "sv": "kanske",
+      "forms": [
+        "kanske"
+      ],
+      "en": "maybe",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 219
+    },
+    {
+      "id": "alltid",
+      "sv": "alltid",
+      "forms": [
+        "alltid"
+      ],
+      "en": "always",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 220
+    },
+    {
+      "id": "paraply",
+      "sv": "paraply",
+      "forms": [
+        "paraply"
+      ],
+      "en": "umbrella",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 221
+    },
+    {
+      "id": "ung",
+      "sv": "ung",
+      "forms": [
+        "ung",
+        "unga"
+      ],
+      "en": "young",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 222
+    },
+    {
+      "id": "allt",
+      "sv": "allt",
+      "forms": [
+        "allt"
+      ],
+      "en": "everything",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 223
+    },
+    {
+      "id": "bättre",
+      "sv": "bättre",
+      "forms": [
+        "bättre"
+      ],
+      "en": "better",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 224
+    },
+    {
+      "id": "jaså",
+      "sv": "jaså",
+      "forms": [
+        "jaså"
+      ],
+      "en": "oh really?",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 225
+    },
+    {
+      "id": "konsert",
+      "sv": "konsert",
+      "forms": [
+        "konsert"
+      ],
+      "en": "concert",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 226
+    },
+    {
+      "id": "favoritmat",
+      "sv": "favoritmat",
+      "forms": [
+        "favoritmat"
+      ],
+      "en": "favourite food",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 227
+    },
+    {
+      "id": "pizza",
+      "sv": "pizza",
+      "forms": [
+        "pizza"
+      ],
+      "en": "pizza",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 228
+    },
+    {
+      "id": "mm",
+      "sv": "mm",
+      "forms": [
+        "mm"
+      ],
+      "en": "mm! (yum / yes)",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 229
+    },
+    {
+      "id": "hungrig",
+      "sv": "hungrig",
+      "forms": [
+        "hungrig"
+      ],
+      "en": "hungry",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 230
+    },
+    {
+      "id": "Norge",
+      "sv": "norge",
+      "forms": [
+        "norge"
+      ],
+      "en": "Norway",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 231
+    },
+    {
+      "id": "kul",
+      "sv": "kul",
+      "forms": [
+        "kul"
+      ],
+      "en": "fun, cool",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 232
+    },
+    {
+      "id": "Kanada",
+      "sv": "kanada",
+      "forms": [
+        "kanada"
+      ],
+      "en": "Canada",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 233
+    },
+    {
+      "id": "varje",
+      "sv": "varje",
+      "forms": [
+        "varje"
+      ],
+      "en": "every",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 234
+    },
+    {
+      "id": "wow",
+      "sv": "wow",
+      "forms": [
+        "wow"
+      ],
+      "en": "wow",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 235
+    },
+    {
+      "id": "smaka",
+      "sv": "smaka",
+      "forms": [
+        "smaka"
+      ],
+      "en": "to taste",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 236
+    },
+    {
+      "id": "gång",
+      "sv": "gång",
+      "forms": [
+        "gång",
+        "gången"
+      ],
+      "en": "time (one time)",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 237
+    },
+    {
+      "id": "familj",
+      "sv": "familj",
+      "forms": [
+        "familj"
+      ],
+      "en": "family",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 238
+    },
+    {
+      "id": "ringa",
+      "sv": "ringa",
+      "forms": [
+        "ringa",
+        "ring",
+        "ringer"
+      ],
+      "en": "to call (phone)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 239
+    },
+    {
+      "id": "ofta",
+      "sv": "ofta",
+      "forms": [
+        "ofta"
+      ],
+      "en": "often",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 240
+    },
+    {
+      "id": "lyssna",
+      "sv": "lyssna",
+      "forms": [
+        "lyssna",
+        "lyssnar"
+      ],
+      "en": "to listen",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 241
+    },
+    {
+      "id": "samma",
+      "sv": "samma",
+      "forms": [
+        "samma"
+      ],
+      "en": "same",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 242
+    },
+    {
+      "id": "liv",
+      "sv": "liv",
+      "forms": [
+        "liv",
+        "livet"
+      ],
+      "en": "life",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 243
+    },
+    {
+      "id": "tyvärr",
+      "sv": "tyvärr",
+      "forms": [
+        "tyvärr"
+      ],
+      "en": "unfortunately, sorry",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 244
+    },
+    {
+      "id": "mat",
+      "sv": "mat",
+      "forms": [
+        "mat",
+        "maten"
+      ],
+      "en": "food",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 245
+    },
+    {
+      "id": "träffa",
+      "sv": "träffa",
+      "forms": [
+        "träffa",
+        "träffat"
+      ],
+      "en": "to meet",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 246
+    },
+    {
+      "id": "än",
+      "sv": "än",
+      "forms": [
+        "än"
+      ],
+      "en": "yet; than",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 247
+    },
+    {
+      "id": "hennes",
+      "sv": "hennes",
+      "forms": [
+        "hennes"
+      ],
+      "en": "her (possessive)",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 248
+    },
+    {
+      "id": "stark",
+      "sv": "stark",
+      "forms": [
+        "stark",
+        "starkt"
+      ],
+      "en": "strong",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 249
+    },
+    {
+      "id": "fin",
+      "sv": "fin",
+      "forms": [
+        "fin",
+        "fint"
+      ],
+      "en": "nice, lovely",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 250
+    },
+    {
+      "id": "man",
+      "sv": "man",
+      "forms": [
+        "man"
+      ],
+      "en": "one, you (people in general)",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 251
+    },
+    {
+      "id": "ute",
+      "sv": "ute",
+      "forms": [
+        "ute"
+      ],
+      "en": "outside",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 252
+    },
+    {
+      "id": "köra",
+      "sv": "köra",
+      "forms": [
+        "köra",
+        "kör"
+      ],
+      "en": "to drive",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 253
+    },
+    {
+      "id": "tur",
+      "sv": "tur",
+      "forms": [
+        "tur"
+      ],
+      "en": "luck",
+      "pos": "noun",
+      "gender": "",
+      "pic": "",
+      "rank": 254
+    },
+    {
+      "id": "torr",
+      "sv": "torr",
+      "forms": [
+        "torr",
+        "torrt"
+      ],
+      "en": "dry",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 255
+    },
+    {
+      "id": "haha",
+      "sv": "haha",
+      "forms": [
+        "haha"
+      ],
+      "en": "haha",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 256
+    },
+    {
+      "id": "kanel",
+      "sv": "kanel",
+      "forms": [
+        "kanel"
+      ],
+      "en": "cinnamon",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 257
+    },
+    {
+      "id": "träd",
+      "sv": "träd",
+      "forms": [
+        "träd",
+        "trädet"
+      ],
+      "en": "tree",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "trad",
+      "rank": 258
+    },
+    {
+      "id": "gran",
+      "sv": "gran",
+      "forms": [
+        "gran",
+        "granen"
+      ],
+      "en": "spruce (tree)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 259
+    },
+    {
+      "id": "blomma",
+      "sv": "blomma",
+      "forms": [
+        "blomma",
+        "blomman",
+        "blommor"
+      ],
+      "en": "flower",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "blomma",
+      "rank": 260
+    },
+    {
+      "id": "blåklocka",
+      "sv": "blåklocka",
+      "forms": [
+        "blåklocka"
+      ],
+      "en": "bluebell",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 261
+    },
+    {
+      "id": "akta",
+      "sv": "akta",
+      "forms": [
+        "akta"
+      ],
+      "en": "to watch out (akta dig = watch out)",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 262
+    },
+    {
+      "id": "sten",
+      "sv": "sten",
+      "forms": [
+        "sten",
+        "stenen"
+      ],
+      "en": "rock, stone",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "sten",
+      "rank": 263
+    },
+    {
+      "id": "stor",
+      "sv": "stor",
+      "forms": [
+        "stor",
+        "stort",
+        "stora"
+      ],
+      "en": "big",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 264
+    },
+    {
+      "id": "oj",
+      "sv": "oj",
+      "forms": [
+        "oj"
+      ],
+      "en": "oh! / whoa",
+      "pos": "interj",
+      "gender": "",
+      "pic": "",
+      "rank": 265
+    },
+    {
+      "id": "jättegammal",
+      "sv": "jättegammal",
+      "forms": [
+        "jättegammal"
+      ],
+      "en": "really old",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 266
+    },
+    {
+      "id": "svamp",
+      "sv": "svamp",
+      "forms": [
+        "svamp",
+        "svampen"
+      ],
+      "en": "mushroom",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "svamp",
+      "rank": 267
+    },
+    {
+      "id": "giftig",
+      "sv": "giftig",
+      "forms": [
+        "giftig"
+      ],
+      "en": "poisonous",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 268
+    },
+    {
+      "id": "aldrig",
+      "sv": "aldrig",
+      "forms": [
+        "aldrig"
+      ],
+      "en": "never",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 269
+    },
+    {
+      "id": "kantarell",
+      "sv": "kantareller",
+      "forms": [
+        "kantareller"
+      ],
+      "en": "chanterelle (a tasty mushroom)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 270
+    },
+    {
+      "id": "sjö",
+      "sv": "sjö",
+      "forms": [
+        "sjö",
+        "sjön"
+      ],
+      "en": "lake",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "sjo",
+      "rank": 271
+    },
+    {
+      "id": "bada",
+      "sv": "bada",
+      "forms": [
+        "bada",
+        "badar"
+      ],
+      "en": "to swim, bathe",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 272
+    },
+    {
+      "id": "ändå",
+      "sv": "ändå",
+      "forms": [
+        "ändå"
+      ],
+      "en": "anyway",
+      "pos": "adv",
+      "gender": "",
+      "pic": "",
+      "rank": 273
+    },
+    {
+      "id": "höra",
+      "sv": "hör",
+      "forms": [
+        "hör",
+        "höra"
+      ],
+      "en": "to hear",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 274
+    },
+    {
+      "id": "fågel",
+      "sv": "fågel",
+      "forms": [
+        "fågel",
+        "fågeln"
+      ],
+      "en": "bird",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "fagel",
+      "rank": 275
+    },
+    {
+      "id": "sjunga",
+      "sv": "sjunger",
+      "forms": [
+        "sjunger",
+        "sjunga"
+      ],
+      "en": "to sing",
+      "pos": "verb",
+      "gender": "",
+      "pic": "",
+      "rank": 276
+    },
+    {
+      "id": "talgoxe",
+      "sv": "talgoxe",
+      "forms": [
+        "talgoxe"
+      ],
+      "en": "great tit (a small bird)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 277
+    },
+    {
+      "id": "favoritfågel",
+      "sv": "favoritfågel",
+      "forms": [
+        "favoritfågel"
+      ],
+      "en": "favourite bird",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 278
+    },
+    {
+      "id": "blåbär",
+      "sv": "blåbär",
+      "forms": [
+        "blåbär"
+      ],
+      "en": "blueberry, blueberries",
+      "pos": "noun",
+      "gender": "ett",
+      "pic": "bar",
+      "rank": 279
+    },
+    {
+      "id": "älg",
+      "sv": "älg",
+      "forms": [
+        "älg",
+        "älgar"
+      ],
+      "en": "moose",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "alg",
+      "rank": 280
+    },
+    {
+      "id": "jättestor",
+      "sv": "jättestora",
+      "forms": [
+        "jättestora",
+        "jättestor"
+      ],
+      "en": "huge",
+      "pos": "adj",
+      "gender": "",
+      "pic": "",
+      "rank": 281
+    },
+    {
+      "id": "alla",
+      "sv": "alla",
+      "forms": [
+        "alla"
+      ],
+      "en": "everyone, all",
+      "pos": "pron",
+      "gender": "",
+      "pic": "",
+      "rank": 282
+    },
+    {
+      "id": "skog",
+      "sv": "skog",
+      "forms": [
+        "skog",
+        "skogen"
+      ],
+      "en": "forest",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 283
+    },
+    {
+      "id": "allemansrätten",
+      "sv": "allemansrätten",
+      "forms": [
+        "allemansrätten"
+      ],
+      "en": "the right of public access (everyone may walk in nature)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 284
+    },
+    {
+      "id": "hand",
+      "sv": "hand",
+      "forms": [
+        "hand"
+      ],
+      "en": "hand (ta hand om = take care of)",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 285
+    },
+    {
+      "id": "natur",
+      "sv": "natur",
+      "forms": [
+        "natur",
+        "naturen"
+      ],
+      "en": "nature",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 286
+    },
+    {
+      "id": "kopp",
+      "sv": "kopp",
+      "forms": [
+        "kopp",
+        "koppen",
+        "koppar",
+        "kopparna"
+      ],
+      "en": "cup",
+      "pos": "noun",
+      "gender": "en",
+      "pic": "",
+      "rank": 900
+    }
+  ]
+}

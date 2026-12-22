@@ -1,0 +1,1002 @@
+{
+  "_about": "Prices, food, clothes, furniture, gym, jobs and the bike. Money is kronor (kr). Needs go from 0 to 100; higher is better for hunger, thirst and energy. For talking with the people: 'words' are the forms you can say, 'say' is how the people say it (with en/ett), 'pl' is the plural, 'def' the definite form. 'section' is the shelf in the grocery store; 'kiosk' means the station kiosk sells it too. 'health' is the health meter change (0.9.38): food matters most; fruit and vegetables raise it, sweets, fizzy drinks and fast food lower it. Pharmacy goods are bought into the cupboard at home and used from there.",
+  "start_kronor": 3000,
+  "rent_per_week": 1300,
+  "rent_every_nights": 7,
+  "decay_per_minute": {
+    "hunger": 1.0,
+    "thirst": 1.5,
+    "energy": 0.5,
+    "toilet": 2.0
+  },
+  "shift_cooldown_seconds": 90,
+  "membership_price_per_week": 100,
+  "membership_days_per_purchase": 7,
+  "bike_price": 3500,
+  "sections": {
+    "kyl": {
+      "name": "Kyl",
+      "name_en": "cooler",
+      "sv": "i kylen, längst in",
+      "en": "in the cooler, at the back"
+    },
+    "brod": {
+      "name": "Bröd",
+      "name_en": "bread",
+      "sv": "på brödhyllan, till vänster",
+      "en": "on the bread shelf, on the left"
+    },
+    "dryck": {
+      "name": "Dryck",
+      "name_en": "drinks",
+      "sv": "på hyllan med dryck, i mitten",
+      "en": "on the drinks shelf, in the middle"
+    },
+    "frukt": {
+      "name": "Frukt",
+      "name_en": "fruit",
+      "sv": "i fruktlådorna, till höger vid dörren",
+      "en": "in the fruit crates, on the right by the door"
+    },
+    "apotek": {
+      "name": "Apotek",
+      "name_en": "pharmacy",
+      "sv": "på hyllan till höger",
+      "en": "on the shelf on the right"
+    }
+  },
+  "food": [
+    {
+      "id": "mjolk",
+      "drink": true,
+      "name": "Mjölk",
+      "name_en": "milk",
+      "price": 18,
+      "hunger": 5,
+      "thirst": 25,
+      "energy": 2,
+      "words": [
+        "mjölk",
+        "mjölken"
+      ],
+      "say": "en liter mjölk",
+      "pl": "liter mjölk",
+      "def": "mjölken",
+      "section": "kyl",
+      "health": 3
+    },
+    {
+      "id": "yoghurt",
+      "name": "Yoghurt",
+      "name_en": "yoghurt",
+      "price": 25,
+      "hunger": 10,
+      "thirst": 8,
+      "energy": 2,
+      "words": [
+        "yoghurt",
+        "yoghurten",
+        "yogurt"
+      ],
+      "say": "en yoghurt",
+      "pl": "yoghurt",
+      "def": "yoghurten",
+      "section": "kyl",
+      "health": 3
+    },
+    {
+      "id": "ost",
+      "name": "Ost",
+      "name_en": "cheese",
+      "price": 55,
+      "hunger": 20,
+      "thirst": 0,
+      "energy": 3,
+      "words": [
+        "ost",
+        "osten"
+      ],
+      "say": "en ost",
+      "pl": "ostar",
+      "def": "osten",
+      "section": "kyl",
+      "health": 0
+    },
+    {
+      "id": "agg",
+      "name": "Ägg",
+      "name_en": "eggs (pack of six)",
+      "price": 40,
+      "hunger": 25,
+      "thirst": 0,
+      "energy": 4,
+      "words": [
+        "ägg",
+        "äggen"
+      ],
+      "say": "ett paket ägg",
+      "pl": "paket ägg",
+      "def": "äggen",
+      "section": "kyl",
+      "health": 2
+    },
+    {
+      "id": "pasta",
+      "name": "Pastasallad",
+      "name_en": "pasta salad",
+      "price": 65,
+      "hunger": 40,
+      "thirst": 0,
+      "energy": 6,
+      "words": [
+        "pastasallad",
+        "pastasalladen",
+        "pasta",
+        "sallad",
+        "salladen"
+      ],
+      "say": "en pastasallad",
+      "pl": "pastasallader",
+      "def": "pastasalladen",
+      "section": "kyl",
+      "health": 2
+    },
+    {
+      "id": "brod",
+      "name": "Bröd",
+      "name_en": "loaf of bread",
+      "price": 40,
+      "hunger": 22,
+      "thirst": 0,
+      "energy": 3,
+      "words": [
+        "bröd",
+        "brödet",
+        "limpa",
+        "limpan"
+      ],
+      "say": "ett bröd",
+      "pl": "bröd",
+      "def": "brödet",
+      "section": "brod",
+      "health": 1
+    },
+    {
+      "id": "smorgas",
+      "name": "Smörgås",
+      "name_en": "open sandwich",
+      "price": 55,
+      "hunger": 25,
+      "thirst": 0,
+      "energy": 4,
+      "words": [
+        "smörgås",
+        "smörgåsen",
+        "smörgåsar",
+        "smörgåsarna",
+        "macka",
+        "mackan"
+      ],
+      "say": "en smörgås",
+      "pl": "smörgåsar",
+      "def": "smörgåsarna",
+      "section": "brod",
+      "kiosk": true,
+      "health": 1
+    },
+    {
+      "id": "ragbrod",
+      "name": "Rågbröd",
+      "name_en": "rye bread",
+      "price": 40,
+      "hunger": 22,
+      "thirst": 0,
+      "energy": 3,
+      "words": [
+        "rågbröd",
+        "rågbrödet",
+        "rågbröden"
+      ],
+      "say": "ett rågbröd",
+      "pl": "rågbröd",
+      "def": "rågbrödet",
+      "section": "brod",
+      "health": 4
+    },
+    {
+      "id": "wienerbrod",
+      "name": "Wienerbröd",
+      "name_en": "pastry (wienerbröd)",
+      "price": 35,
+      "hunger": 18,
+      "thirst": 0,
+      "energy": 6,
+      "words": [
+        "wienerbröd",
+        "wienerbrödet"
+      ],
+      "say": "ett wienerbröd",
+      "pl": "wienerbröd",
+      "def": "wienerbrödet",
+      "section": "brod",
+      "health": -6
+    },
+    {
+      "id": "vatten",
+      "drink": true,
+      "name": "Flaskvatten",
+      "name_en": "bottle of water",
+      "price": 20,
+      "hunger": 0,
+      "thirst": 35,
+      "energy": 0,
+      "words": [
+        "vatten",
+        "vattnet",
+        "flaskvatten",
+        "vattenflaska"
+      ],
+      "say": "en flaska vatten",
+      "pl": "flaskor vatten",
+      "def": "vattnet",
+      "section": "dryck",
+      "kiosk": true,
+      "health": 3
+    },
+    {
+      "id": "juice",
+      "drink": true,
+      "name": "Juice",
+      "name_en": "juice",
+      "price": 28,
+      "hunger": 0,
+      "thirst": 25,
+      "energy": 4,
+      "words": [
+        "juice",
+        "juicen",
+        "apelsinjuice"
+      ],
+      "say": "en juice",
+      "pl": "juice",
+      "def": "juicen",
+      "section": "dryck",
+      "kiosk": true,
+      "health": -3
+    },
+    {
+      "id": "apple",
+      "name": "Äpplen",
+      "name_en": "apples (one kilo)",
+      "price": 30,
+      "hunger": 15,
+      "thirst": 6,
+      "energy": 2,
+      "words": [
+        "äpple",
+        "äpplet",
+        "äpplen",
+        "äpplena"
+      ],
+      "say": "ett kilo äpplen",
+      "pl": "kilo äpplen",
+      "def": "äpplena",
+      "section": "frukt",
+      "health": 8
+    },
+    {
+      "id": "banan",
+      "name": "Bananer",
+      "name_en": "bananas (one kilo)",
+      "price": 25,
+      "hunger": 18,
+      "thirst": 0,
+      "energy": 4,
+      "words": [
+        "banan",
+        "bananen",
+        "bananer",
+        "bananerna"
+      ],
+      "say": "ett kilo bananer",
+      "pl": "kilo bananer",
+      "def": "bananerna",
+      "section": "frukt",
+      "kiosk": true,
+      "health": 7
+    }
+  ],
+  "cafe": [
+    {
+      "id": "kaffe",
+      "name": "Kaffe",
+      "name_en": "coffee",
+      "price": 40,
+      "hunger": 0,
+      "thirst": 30,
+      "energy": 12,
+      "words": [
+        "kaffe",
+        "kaffet",
+        "kopp kaffe",
+        "bryggkaffe"
+      ],
+      "say": "en kaffe",
+      "pl": "kaffe",
+      "def": "kaffet",
+      "health": 0
+    },
+    {
+      "id": "te",
+      "name": "Te",
+      "name_en": "tea",
+      "price": 35,
+      "hunger": 0,
+      "thirst": 28,
+      "energy": 6,
+      "words": [
+        "te",
+        "teet",
+        "tet",
+        "kopp te"
+      ],
+      "say": "en kopp te",
+      "pl": "te",
+      "def": "teet",
+      "health": 1
+    },
+    {
+      "id": "kanelbulle",
+      "name": "Kanelbulle",
+      "name_en": "cinnamon bun (kanelbulle)",
+      "price": 45,
+      "hunger": 30,
+      "thirst": 0,
+      "energy": 6,
+      "words": [
+        "bulle",
+        "bullen",
+        "bullar",
+        "kanelbulle",
+        "kanelbullen",
+        "kanelbullar"
+      ],
+      "say": "en kanelbulle",
+      "pl": "kanelbullar",
+      "def": "kanelbullen",
+      "health": -6
+    },
+    {
+      "id": "fika",
+      "name": "Fika (kaffe och bulle)",
+      "name_en": "fika: coffee and a bun",
+      "price": 80,
+      "hunger": 30,
+      "thirst": 30,
+      "energy": 16,
+      "words": [
+        "fika",
+        "fikat"
+      ],
+      "say": "en fika",
+      "pl": "fika",
+      "def": "fikat",
+      "health": -5
+    },
+    {
+      "id": "pizza",
+      "name": "Pizza",
+      "name_en": "pizza",
+      "price": 140,
+      "hunger": 40,
+      "thirst": 0,
+      "energy": 4,
+      "health": -10,
+      "words": [
+        "pizza",
+        "pizzan",
+        "pizzor"
+      ],
+      "say": "en pizza",
+      "pl": "pizzor",
+      "def": "pizzan",
+      "restaurant": true
+    },
+    {
+      "id": "hamburgare",
+      "name": "Hamburgare",
+      "name_en": "hamburger",
+      "price": 150,
+      "hunger": 40,
+      "thirst": 0,
+      "energy": 4,
+      "health": -12,
+      "words": [
+        "hamburgare",
+        "hamburgaren",
+        "burgare"
+      ],
+      "say": "en hamburgare",
+      "pl": "hamburgare",
+      "def": "hamburgaren",
+      "restaurant": true
+    },
+    {
+      "id": "lask",
+      "name": "Läsk",
+      "name_en": "fizzy drink",
+      "price": 35,
+      "hunger": 0,
+      "thirst": 25,
+      "energy": 0,
+      "health": -6,
+      "words": [
+        "läsk",
+        "läsken",
+        "cola"
+      ],
+      "say": "en läsk",
+      "pl": "läsk",
+      "def": "läsken",
+      "restaurant": true
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "name_en": "ice cream",
+      "price": 40,
+      "hunger": 10,
+      "thirst": 5,
+      "energy": 6,
+      "health": -5,
+      "words": [
+        "glass",
+        "glassen"
+      ],
+      "say": "en glass",
+      "pl": "glass",
+      "def": "glassen",
+      "restaurant": true
+    },
+    {
+      "id": "gronsallad",
+      "name": "Grönsallad",
+      "name_en": "green salad",
+      "price": 110,
+      "hunger": 30,
+      "thirst": 6,
+      "energy": 3,
+      "health": 9,
+      "words": [
+        "grönsallad",
+        "grönsalladen"
+      ],
+      "say": "en grönsallad",
+      "pl": "grönsallader",
+      "def": "grönsalladen",
+      "restaurant": true
+    }
+  ],
+  "clothes": [
+    {
+      "id": "tshirt_red",
+      "name": "Röd t-shirt",
+      "name_en": "red t-shirt",
+      "price": 179,
+      "slot": "shirt",
+      "color": "#C0392B",
+      "words": [
+        "t-shirt",
+        "tshirt",
+        "röd t-shirt",
+        "röd",
+        "röda"
+      ],
+      "say": "en röd t-shirt",
+      "pl": "röda t-shirtar"
+    },
+    {
+      "id": "tshirt_blue",
+      "name": "Blå t-shirt",
+      "name_en": "blue t-shirt",
+      "price": 179,
+      "slot": "shirt",
+      "color": "#2E86DE",
+      "words": [
+        "t-shirt",
+        "tshirt",
+        "blå t-shirt",
+        "blå",
+        "blåa"
+      ],
+      "say": "en blå t-shirt",
+      "pl": "blå t-shirtar"
+    },
+    {
+      "id": "tshirt_yellow",
+      "name": "Gul t-shirt",
+      "name_en": "yellow t-shirt",
+      "price": 179,
+      "slot": "shirt",
+      "color": "#F6C453",
+      "words": [
+        "t-shirt",
+        "tshirt",
+        "gul t-shirt",
+        "gul",
+        "gula"
+      ],
+      "say": "en gul t-shirt",
+      "pl": "gula t-shirtar"
+    },
+    {
+      "id": "skjorta_vit",
+      "name": "Vit skjorta",
+      "name_en": "white shirt",
+      "price": 349,
+      "slot": "shirt",
+      "color": "#F5F5F0",
+      "words": [
+        "skjorta",
+        "skjortan",
+        "vit skjorta",
+        "vit"
+      ],
+      "say": "en vit skjorta",
+      "pl": "vita skjortor"
+    },
+    {
+      "id": "byxor_jeans",
+      "name": "Jeans",
+      "name_en": "jeans",
+      "price": 499,
+      "slot": "trousers",
+      "color": "#3B5B8C",
+      "words": [
+        "jeans",
+        "byxor",
+        "byxorna"
+      ],
+      "say": "ett par jeans",
+      "pl": "par jeans"
+    },
+    {
+      "id": "kepsen",
+      "name": "Keps",
+      "name_en": "cap",
+      "price": 149,
+      "slot": "hat",
+      "color": "#2F7D4F",
+      "words": [
+        "keps",
+        "kepsen"
+      ],
+      "say": "en keps",
+      "pl": "kepsar"
+    },
+    {
+      "id": "sneakers",
+      "name": "Sneakers",
+      "name_en": "sneakers",
+      "price": 699,
+      "slot": "shoes",
+      "color": "#F4F4F4",
+      "words": [
+        "sneakers",
+        "skor",
+        "skorna"
+      ],
+      "say": "ett par sneakers",
+      "pl": "par sneakers"
+    },
+    {
+      "id": "troja_gra",
+      "name": "Grå tröja",
+      "name_en": "grey jumper",
+      "price": 329,
+      "slot": "shirt",
+      "color": "#8A8F98",
+      "words": ["tröja", "tröjan", "grå tröja", "grå", "gråa", "stickad tröja"],
+      "say": "en grå tröja",
+      "pl": "gråa tröjor"
+    },
+    {
+      "id": "jacka_gron",
+      "name": "Grön jacka",
+      "name_en": "green jacket",
+      "price": 599,
+      "slot": "shirt",
+      "color": "#2F7D4F",
+      "words": ["jacka", "jackan", "grön jacka", "grön", "gröna"],
+      "say": "en grön jacka",
+      "pl": "gröna jackor"
+    }
+  ],
+  "furniture": [
+    {
+      "id": "vaxt",
+      "name": "Krukväxt",
+      "name_en": "houseplant",
+      "price": 149,
+      "words": [
+        "krukväxt",
+        "krukväxten",
+        "växt",
+        "växten"
+      ],
+      "say": "en krukväxt",
+      "pl": "krukväxter"
+    },
+    {
+      "id": "tavla",
+      "name": "Tavla",
+      "name_en": "painting",
+      "price": 299,
+      "words": [
+        "tavla",
+        "tavlan"
+      ],
+      "say": "en tavla",
+      "pl": "tavlor"
+    },
+    {
+      "id": "matta",
+      "name": "Matta",
+      "name_en": "rug",
+      "price": 499,
+      "words": [
+        "matta",
+        "mattan"
+      ],
+      "say": "en matta",
+      "pl": "mattor"
+    },
+    {
+      "id": "lampa",
+      "name": "Golvlampa",
+      "name_en": "floor lamp",
+      "price": 399,
+      "words": [
+        "golvlampa",
+        "golvlampan",
+        "lampa",
+        "lampan"
+      ],
+      "say": "en golvlampa",
+      "pl": "golvlampor"
+    },
+    {
+      "id": "bokhylla",
+      "name": "Bokhylla",
+      "name_en": "bookshelf",
+      "price": 799,
+      "words": [
+        "bokhylla",
+        "bokhyllan"
+      ],
+      "say": "en bokhylla",
+      "pl": "bokhyllor"
+    }
+  ],
+  "ticket": [
+    {
+      "id": "enkel",
+      "name": "Enkelbiljett till Uppsala C",
+      "name_en": "single ticket to Uppsala C",
+      "price": 43,
+      "words": [
+        "biljett",
+        "biljetten",
+        "biljetter",
+        "tågbiljett",
+        "enkelbiljett",
+        "enkel",
+        "uppsala"
+      ],
+      "say": "en enkelbiljett till Uppsala C",
+      "pl": "enkelbiljetter till Uppsala C",
+      "def": "enkelbiljetten"
+    },
+    {
+      "id": "dagkort",
+      "name": "Dagkort (alla resor idag)",
+      "name_en": "day ticket (all trips today)",
+      "price": 180,
+      "words": [
+        "biljett",
+        "biljetten",
+        "biljetter",
+        "tågbiljett",
+        "dagkort",
+        "dagkortet",
+        "dagbiljett"
+      ],
+      "say": "ett dagkort",
+      "pl": "dagkort",
+      "def": "dagkortet"
+    }
+  ],
+  "gym": [
+    {
+      "id": "treadmill",
+      "name": "Löpband",
+      "name_en": "treadmill",
+      "energy": 12,
+      "fitness": 2.0,
+      "hunger": 6,
+      "thirst": 10,
+      "health": 1
+    },
+    {
+      "id": "weights",
+      "name": "Hantlar",
+      "name_en": "dumbbells",
+      "energy": 10,
+      "fitness": 1.6,
+      "hunger": 4,
+      "thirst": 6,
+      "health": 1
+    },
+    {
+      "id": "bench",
+      "name": "Bänkpress",
+      "name_en": "bench press",
+      "energy": 12,
+      "fitness": 2.0,
+      "hunger": 4,
+      "thirst": 6,
+      "health": 1
+    },
+    {
+      "id": "bike",
+      "name": "Motionscykel",
+      "name_en": "exercise bike",
+      "energy": 10,
+      "fitness": 1.7,
+      "hunger": 5,
+      "thirst": 8,
+      "health": 1
+    }
+  ],
+  "dance": {
+    "name": "Dansa",
+    "name_en": "dance",
+    "energy": 8,
+    "fitness": 0.8,
+    "hunger": 3,
+    "thirst": 6,
+    "health": 2
+  },
+  "jobs": [
+    {
+      "id": "diskare",
+      "name": "Diskare",
+      "name_en": "dishwasher",
+      "service": "cafe",
+      "pay": 1000,
+      "energy": 14,
+      "min_level": 1
+    },
+    {
+      "id": "butik",
+      "name": "Butiksbiträde",
+      "name_en": "shop assistant",
+      "service": "food",
+      "pay": 1050,
+      "energy": 14,
+      "min_level": 1
+    },
+    {
+      "id": "kladbutik",
+      "name": "Butiksbiträde (kläder)",
+      "name_en": "clothes shop assistant",
+      "service": "clothes",
+      "pay": 1050,
+      "energy": 14,
+      "min_level": 1
+    },
+    {
+      "id": "bibliotek",
+      "name": "Bibliotekshjälp",
+      "name_en": "library helper",
+      "service": "library",
+      "pay": 1150,
+      "energy": 12,
+      "min_level": 2
+    },
+    {
+      "id": "station",
+      "name": "Stationsvärd",
+      "name_en": "station host",
+      "service": "ticket",
+      "pay": 1100,
+      "energy": 12,
+      "min_level": 2
+    },
+    {
+      "id": "gymvard",
+      "name": "Gymvärd",
+      "name_en": "gym host",
+      "service": "gym",
+      "pay": 1200,
+      "energy": 14,
+      "min_level": 3
+    },
+    {
+      "id": "sfi_assistent",
+      "name": "Språkassistent",
+      "name_en": "language assistant",
+      "service": "sfi",
+      "pay": 1300,
+      "energy": 12,
+      "min_level": 3
+    },
+    {
+      "id": "tradgard",
+      "name": "Trädgårdsarbete",
+      "name_en": "garden work",
+      "service": "shed",
+      "pay": 950,
+      "energy": 16,
+      "min_level": 1
+    }
+  ],
+  "emergency": {
+    "hospital_after": 90,
+    "accident_after": 45,
+    "passout_after": 60,
+    "passout_seconds": 10,
+    "wake_energy": 25,
+    "treat_hunger": 55,
+    "treat_thirst": 55,
+    "treat_energy": 35
+  },
+  "garden_cooldown_seconds": 240,
+  "gift_cooldown_seconds": 600,
+  "fountain_thirst": 35,
+  "garden_produce": [
+    {
+      "id": "morot",
+      "name": "Morötter",
+      "name_en": "carrots",
+      "hunger": 12,
+      "thirst": 6,
+      "energy": 2,
+      "health": 8
+    },
+    {
+      "id": "potatis",
+      "name": "Potatis",
+      "name_en": "potatoes",
+      "hunger": 22,
+      "thirst": 0,
+      "energy": 3,
+      "health": 4
+    },
+    {
+      "id": "jordgubbar",
+      "name": "Jordgubbar",
+      "name_en": "strawberries",
+      "hunger": 6,
+      "thirst": 10,
+      "energy": 3,
+      "health": 7
+    }
+  ],
+  "pharmacy": [
+    {
+      "id": "tandkram",
+      "name": "Tandkräm",
+      "name_en": "toothpaste",
+      "done_en": "You brushed your teeth with the toothpaste.",
+      "price": 49,
+      "health": 4,
+      "words": [
+        "tandkräm",
+        "tandkrämen"
+      ],
+      "say": "en tandkräm",
+      "pl": "tandkrämer",
+      "def": "tandkrämen",
+      "section": "apotek"
+    },
+    {
+      "id": "tandborste",
+      "name": "Tandborste",
+      "name_en": "toothbrush",
+      "done_en": "You cleaned your teeth with the toothbrush.",
+      "price": 39,
+      "health": 4,
+      "words": [
+        "tandborste",
+        "tandborsten",
+        "tandborstar"
+      ],
+      "say": "en tandborste",
+      "pl": "tandborstar",
+      "def": "tandborsten",
+      "section": "apotek"
+    },
+    {
+      "id": "kosttillskott",
+      "name": "Kosttillskott",
+      "name_en": "supplements (vitamin tablets)",
+      "done_en": "You took your vitamin tablet.",
+      "price": 149,
+      "health": 6,
+      "words": [
+        "kosttillskott",
+        "kosttillskottet",
+        "vitamin",
+        "vitaminer",
+        "vitamintabletter"
+      ],
+      "say": "ett kosttillskott",
+      "pl": "kosttillskott",
+      "def": "kosttillskottet",
+      "section": "apotek"
+    },
+    {
+      "id": "varktabletter",
+      "name": "Värktabletter",
+      "name_en": "pain tablets",
+      "done_en": "You took a pain tablet.",
+      "price": 69,
+      "health": 4,
+      "energy": 4,
+      "words": [
+        "värktabletter",
+        "värktabletterna",
+        "värktablett"
+      ],
+      "say": "en förpackning värktabletter",
+      "pl": "värktabletter",
+      "def": "värktabletterna",
+      "section": "apotek"
+    },
+    {
+      "id": "hostmedicin",
+      "name": "Hostmedicin",
+      "name_en": "cough medicine",
+      "done_en": "You took a spoonful of cough medicine.",
+      "price": 79,
+      "health": 3,
+      "words": [
+        "hostmedicin",
+        "hostmedicinen",
+        "hostsirap"
+      ],
+      "say": "en flaska hostmedicin",
+      "pl": "hostmedicin",
+      "def": "hostmedicinen",
+      "section": "apotek"
+    }
+  ],
+  "shop_words": {
+    "clothes": {
+      "category": ["kläder", "kläderna", "plagg", "klädesplagg"],
+      "category_sv": "Vi har t-shirts, skjortor, tröjor, jackor, jeans, kepsar och sneakers.",
+      "category_en": "We have T-shirts, shirts, jumpers, jackets, jeans, caps and sneakers.",
+      "absent": ["klänning", "klänningar", "kjol", "kjolar", "kavaj", "kostym", "strumpor", "underkläder"]
+    },
+    "food": {
+      "category": ["mat", "matvaror", "livsmedel", "varor"],
+      "category_sv": "Vi har mjölk, yoghurt, ost, ägg, pasta, bröd, smörgås, vatten, juice, äpplen och bananer.",
+      "category_en": "We have milk, yoghurt, cheese, eggs, pasta, bread, sandwiches, water, juice, apples and bananas.",
+      "absent": []
+    },
+    "cafe": {
+      "category": ["mat"],
+      "category_sv": "Vi har kaffe, te, kanelbullar och fika.",
+      "category_en": "We have coffee, tea, cinnamon buns and fika.",
+      "absent": []
+    },
+    "furniture": {
+      "category": ["möbler", "möbel"],
+      "category_sv": "Vi har en växt, en tavla, en matta, en lampa och en bokhylla.",
+      "category_en": "We have a plant, a picture, a rug, a lamp and a bookcase.",
+      "absent": ["soffa", "säng", "bord", "stol", "stolar"]
+    }
+  },
+  "haircut_price": 550
+}

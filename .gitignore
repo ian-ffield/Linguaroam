@@ -1,0 +1,8 @@
+.godot/
+build/
+export_credentials.cfg
+# Generated voice recordings: rebuild with tools/build_voice_pack.py (CREDITS.txt stays in git)
+assets/voice/*/*.wav
+assets/voice/*/*.wav.import
+assets/voice/*/*.ogg
+assets/voice/*/*.ogg.import

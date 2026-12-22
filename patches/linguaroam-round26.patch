@@ -1,0 +1,578 @@
+diff -ruN lr-round25/scripts/core/answer_checker.gd lr-round26/scripts/core/answer_checker.gd
+--- lr-round25/scripts/core/answer_checker.gd	2026-12-10 03:46:06.983596432 +0000
++++ lr-round26/scripts/core/answer_checker.gd	2026-12-10 03:46:07.019626659 +0000
+@@ -42,6 +42,16 @@
+ const EDGE_PUNCT := ".,!?;:\"«»()[]…–—"
+ ## What the person in the talk says when the meaning is unclear (0.9.81). In Swedish, in character.
+ const CLARIFY_SV := "Hmm, jag förstår inte riktigt. Kan du säga det igen?"
++## Question words (round 26): a yes/no question has no question word first ("Vill du ...?" yes, "Vad vill du?" no).
++const WH_WORDS := ["vad", "var", "när", "vem", "vilken", "vilket", "vilka", "hur", "varför", "vart", "varifrån"]
++## Subject words that follow the verb in a yes/no question ("Vill du", "Ska vi", "Kan jag").
++const SUBJECT_WORDS := ["du", "ni", "vi", "jag", "man", "han", "hon", "den", "det", "de"]
++## Words that open a follow-up rather than a yes/no question ("Och du?", "Men du?", "Ja du?").
++const CONNECTIVE_WORDS := ["och", "men", "eller", "så", "ju", "alltså", "ja", "nej", "jo", "hm"]
++## Words a plain decline may use beside its "nej" (round 26): "Nej, tyvärr." and "Nej, någon annan gång." A word outside
++## the polite, linking, yes and no words and this list means the line says more than the talk models, so it is not a
++## decline. "Nej, katten sjunger." is not one.
++const DECLINE_WORDS := ["tyvärr", "inte", "idag", "ikväll", "imorgon", "just", "nu", "tid", "har", "vill", "orkar", "kan", "ska", "någon", "annan", "gång", "dag", "förlåt", "ursäkta", "nix", "nä"]
+ 
+ 
+ ## vocab: optional set of known words (surface forms). Extra words are accepted as "another valid way" if
+@@ -197,7 +207,8 @@
+ 	# A conversation, not a grammar drill (0.9.81): the meaning of a short answer counts, not one expected sentence
+ 	var meant := {"kind": "", "place": "", "reply": best_plain}
+ 	if not bool(opts.get("strict", false)):
+-		meant = _meaning(user_text, ut, accepted, best_plain, vocab, TextUtil.tokens(String(opts.get("npc_line", ""))))
++		var npc_line: String = String(opts.get("npc_line", ""))
++		meant = _meaning(user_text, ut, accepted, best_plain, vocab, TextUtil.tokens(npc_line), is_yes_no_question(npc_line))
+ 	if meant.kind == "unclear":
+ 		res.verdict = "unclear"
+ 		var asked := String(opts.get("npc_line", ""))
+@@ -479,6 +490,40 @@
+ 	return false
+ 
+ 
++## True if the line ends on a yes/no question: its last sentence starts with a verb and then its subject ("Vill du ...?",
++## "Ska vi ...?"). "Vad vill du?" and "Hej! Hur mår du?" are not, and nor is a line that ends on a statement (round 26).
++static func is_yes_no_question(line: String) -> bool:
++	var s := line.strip_edges()
++	if not s.ends_with("?"):
++		return false
++	var head := s.substr(0, s.length() - 1)
++	var cut := maxi(head.rfind("."), maxi(head.rfind("!"), head.rfind("?")))
++	var seg := head.substr(cut + 1) if cut >= 0 else head
++	var f := TextUtil.tokens(seg)
++	# "Och du?" ("And you?") and "Vill du A eller B?" (a choice) do not ask for a yes or a no
++	return f.size() >= 2 and not WH_WORDS.has(f[0]) and not CONNECTIVE_WORDS.has(f[0]) and not f.has("eller") and SUBJECT_WORDS.has(f[1])
++
++
++## "yes" or "no" when the reply is only that (no other yes or no in it), else "" (round 26). The lesson uses it to answer
++## a refusal: "Nej, tyvärr." is "no", and "Ja, nej" is not one side.
++static func yes_no_of(user_text: String) -> String:
++	var p := _polarity(TextUtil.tokens(user_text))
++	return p if (p == "yes" or p == "no") else ""
++
++
++## True if the learner's words are a plain "no" and nothing that the talk does not model: a no with polite, linking,
++## yes, no and decline words only (DECLINE_WORDS) (round 26). "Nej, tyvärr." and "Nej tack." pass; "Nej, katten sjunger."
++## does not.
++static func _plain_no(ut: PackedStringArray) -> bool:
++	var has_no := false
++	for t in ut:
++		if NO_WORDS.has(t):
++			has_no = true
++		elif not (FILLERS.has(t) or LINKING_WORDS.has(t) or YES_WORDS.has(t) or DECLINE_WORDS.has(t)):
++			return false
++	return has_no
++
++
+ ## The first accepted reply with the same yes or no as `p`, else `fallback` (0.9.81).
+ static func _same_side_reply(p: String, accepted: Array, fallback: String) -> String:
+ 	for a in accepted:
+@@ -520,9 +565,10 @@
+ ## Reads the meaning of a short answer in a talk (0.9.81). Returns {kind, place, reply}:
+ ##   "yes" / "no": the same yes or no as an accepted reply, with any extra words (a place, a follow-up);
+ ##   "slot":       the same sentence with one part swapped for a name or place the lesson does not list;
++##   "no":         a plain no to a yes/no question, where no accepted reply says no (round 26; see _plain_no);
+ ##   "unclear":    not sure, a yes and a no together, or nothing shared with the reply and no yes or no to go on.
+ ## kind "" means neither reading applies, and the usual checks decide.
+-static func _meaning(user_text: String, ut: PackedStringArray, accepted: Array, best_plain: String, vocab: Dictionary, asked: PackedStringArray) -> Dictionary:
++static func _meaning(user_text: String, ut: PackedStringArray, accepted: Array, best_plain: String, vocab: Dictionary, asked: PackedStringArray, asks_yes_no: bool = false) -> Dictionary:
+ 	var out := {"kind": "", "place": "", "reply": best_plain}
+ 	var bt := TextUtil.tokens(best_plain)
+ 	var uc := _core(ut)
+@@ -531,6 +577,12 @@
+ 	if _unsure(ut) or p_user == "mixed":
+ 		out.kind = "unclear"
+ 		return out
++	# Round 26: a plain "nej" to a yes/no question is understood, even where no accepted reply says no. The lesson's
++	# replies are all yes, so a refusal used to be judged wrong and answered with the yes ("Ja, gärna!"). Only a plain
++	# decline counts (_plain_no): a no with other words in it is not taken.
++	if asks_yes_no and p_user == "no" and _plain_no(ut) and not _same_side(p_user, accepted):
++		out.kind = "no"
++		return out
+ 	if p_user != "" and _same_side(p_user, accepted) and _missing(bc, uc).size() <= MAX_EXTRA_WORDS:
+ 		out.place = _place(user_text, ut, bc, asked)
+ 		# "Ja, i Arizona" to "Har du familj här i Sverige?" contradicts the question, so it is asked about. "Ja från Arizona"
+diff -ruN lr-round25/scripts/core/dialogue.gd lr-round26/scripts/core/dialogue.gd
+--- lr-round25/scripts/core/dialogue.gd	2026-12-10 03:46:06.983271353 +0000
++++ lr-round26/scripts/core/dialogue.gd	2026-12-10 03:46:07.019666750 +0000
+@@ -1659,6 +1659,31 @@
+ 	_say(r, "Bra, då ses vi " + phrase + "!", "Good, see you then!")
+ 
+ 
++## What the talk says to a plain "no" that answers its own yes/no question, in a lesson (round 26). A turn with anything
++## besides the refusal ("Nej, tack. Kommer du hem till mig?", or a plan refusal "Nej, inte idag") is answered as a whole by
++## respond, so no question in it is dropped. A bare refusal, with words the talk does not model ("Nej, jag har inte tid."),
++## is declined here: with a plan open, the plan is declined and the time is asked, as for a plain "no" to a plan; with no
++## plan, a short "Okej." leaves the next line to the learner, with no new question. The pending question is set the way
++## respond sets it.
++static func decline(moves: Array, st: Dictionary, ctx: Dictionary) -> Dictionary:
++	var has_side: bool = false
++	for m in moves:
++		var k: String = str(m["k"])
++		if k != "no" and k != "unknown":
++			has_side = true
++	if has_side:
++		return respond(moves, st, ctx)
++	var r: Dictionary = _new_reply()
++	st["n"] = int(st["n"]) + 1
++	st["pending"] = {}
++	var proposal: Dictionary = st.get("proposal", {})
++	if str(proposal.get("act", "")) != "":
++		_plan_no({"act": "", "phrase": ""}, st, r)
++	else:
++		_say(r, "Okej.", "Okay.")
++	return _finish(st, ctx, r)
++
++
+ ## The person turns a plan down: "Nej, inte idag". The NPC does not confirm a time. It says so and asks again (0.9.79).
+ static func _plan_no(m: Dictionary, st: Dictionary, r: Dictionary) -> void:
+ 	r["answered"] = true
+diff -ruN lr-round25/scripts/ui/conversation_panel.gd lr-round26/scripts/ui/conversation_panel.gd
+--- lr-round25/scripts/ui/conversation_panel.gd	2026-12-10 03:46:06.980030503 +0000
++++ lr-round26/scripts/ui/conversation_panel.gd	2026-12-10 03:46:07.016723715 +0000
+@@ -424,14 +424,15 @@
+ ## The help line and the answer box for free talk.
+ func _free_hints() -> void:
+ 	var who: String = String(npc.get("name", ""))
++	# Round 26: the help line names what you can do, not sentences to say. «Show ideas» gives words when you ask for them.
+ 	if _at_work and not _products.is_empty():
+-		_task.text = "Say what you want in Swedish: order something, ask a price («Vad kostar …?»), ask for work, or just chat. Press «Show ideas» if you want a hint."
++		_task.text = "Say what you want in Swedish: order something, ask a price, ask for work, or just chat. Press «Show ideas» if you want words for it."
+ 	elif _at_work and _service == "gym":
+-		_task.text = "Say what you want in Swedish: buy a gym card («gymkort»), ask for work, or just chat. Press «Show ideas» if you want a hint."
++		_task.text = "Say what you want in Swedish: buy a gym card, ask for work, or just chat. Press «Show ideas» if you want words for it."
+ 	elif _at_work:
+-		_task.text = "Talk freely in Swedish: ask %s something, ask for work («Kan jag jobba här?»), or say «Hej då!». Press «Show ideas» if you want a hint." % who
++		_task.text = "Talk freely in Swedish: ask %s something, ask for work, or say goodbye. Press «Show ideas» if you want words for it." % who
+ 	else:
+-		_task.text = "Talk freely in Swedish: answer %s, ask something, or say «Hej då!». Press «Show ideas» if you want a hint." % who
++		_task.text = "Talk freely in Swedish: answer %s, ask something, or say goodbye. Press «Show ideas» if you want words for it." % who
+ 	_typed.placeholder_text = "Type what you want to say and press Enter"
+ 	_reply_row.visible = true
+ 	_idk_btn.visible = false
+@@ -570,7 +571,10 @@
+ 	_english.visible = _english_btn.button_pressed
+ 	_word_info.text = ("New word%s highlighted in red: point at %s to see the meaning." % [
+ 		"s" if new_words.size() > 1 else "", "them" if new_words.size() > 1 else "it"]) if (new_words.size() > 0 and Settings.get_value("word_hints")) else ""
+-	_task.text = ("What to do: " + ex.intent_en) if Settings.get_value("show_task_hints") else "Reply in Swedish."
++	# Round 26: a drill names the answer it wants (when the setting shows it). A conversation does not: the line is your own
++	# answer, and «I don't know: show me» gives one way to say it when you ask for it.
++	var drill_line: bool = bool(_check_opts(ex).get("strict", false))
++	_task.text = ("What to do: " + ex.intent_en) if (drill_line and Settings.get_value("show_task_hints")) else "Answer in your own words, in Swedish."
+ 	_show_pictures(ex.get("pictures", []))
+ 	_say_feedback("", "")
+ 	_typed.text = ""
+@@ -842,7 +846,12 @@
+ 		var reaction: Dictionary = _detail_reaction(result)
+ 		if reaction.is_empty():
+ 			reaction = {"sv": _line(ex.followup), "en": _line(ex.followup_en)}
+-		if not side.is_empty():
++		# Round 26: a plain "no" to their question is understood (answer_checker.gd). The talk answers the refusal
++		# (a plan declined, the time asked, or "Okej."), not the yes that the lesson's followup is.
++		var declined: bool = result.verdict == "understood" and AnswerChecker.yes_no_of(answer) == "no"
++		if declined:
++			side_reply = Dialogue.decline(all_moves, _st, ctx)
++		elif not side.is_empty():
+ 			# Their answer first, then the reaction after it and any question of theirs (0.9.79)
+ 			side_reply = Dialogue.respond(side, _st, ctx, reaction)
+ 		elif Dialogue.is_order(all_moves, ctx):
+@@ -863,12 +872,17 @@
+ 		# Teach the reply's words now that the learner has tried (output first).
+ 		Learner.expose(Content.lemmas_in(result.best), [])
+ 		var goal: String = _drill_goal()
+-		_say_feedback("%s[color=%s][b]%s[/b][/color]%s" % [heard, WARN_FG, _fill(result.message), ("\n" + goal) if goal != "" else ""], "warn")
++		# Round 26: in a conversation a miss does not hand over the answer. The talk waits in the learner's own words.
++		# The one way to say it is shown and spoken in a drill, or when the learner asks ("I don't know: show me").
++		var drill_miss: bool = bool(_check_opts(ex).get("strict", false))
++		var miss_text: String = _fill(result.message) if drill_miss else "I didn't quite follow that. Say it in your own words, or press «I don't know: show me» for one way to say it."
++		_say_feedback("%s[color=%s][b]%s[/b][/color]%s" % [heard, WARN_FG, miss_text, ("\n" + goal) if goal != "" else ""], "warn")
+ 		_set_phase("wrong")
+ 		# Ready for another go at once: your words are selected, so typing replaces them (0.9.51)
+ 		_typed.select_all()
+ 		_typed.grab_focus()
+-		Voice.speak(_fill(result.best), _speed.value)
++		if drill_miss:
++			Voice.speak(_fill(result.best), _speed.value)
+ 		if attempts == 1 and not any_heard:
+ 			# Nothing in the line was understood, so the person in the talk asks, in character, what is meant.
+ 			# It used to ask "Do you understand?" after any answer the checker did not accept, even when they had
+diff -ruN lr-round25/tools/checker_port.py lr-round26/tools/checker_port.py
+--- lr-round25/tools/checker_port.py	2026-12-10 03:46:06.984773731 +0000
++++ lr-round26/tools/checker_port.py	2026-12-10 03:46:07.022404820 +0000
+@@ -32,6 +32,11 @@
+ MAX_EXTRA_WORDS = 8
+ EDGE_PUNCT = ".,!?;:\"«»()[]…–—"
+ CLARIFY_SV = "Hmm, jag förstår inte riktigt. Kan du säga det igen?"
++# Round 26: a yes/no question and a plain decline (answer_checker.gd WH_WORDS, SUBJECT_WORDS, DECLINE_WORDS)
++WH_WORDS = ["vad", "var", "när", "vem", "vilken", "vilket", "vilka", "hur", "varför", "vart", "varifrån"]
++SUBJECT_WORDS = ["du", "ni", "vi", "jag", "man", "han", "hon", "den", "det", "de"]
++CONNECTIVE_WORDS = ["och", "men", "eller", "så", "ju", "alltså", "ja", "nej", "jo", "hm"]
++DECLINE_WORDS = ["tyvärr", "inte", "idag", "ikväll", "imorgon", "just", "nu", "tid", "har", "vill", "orkar", "kan", "ska", "någon", "annan", "gång", "dag", "förlåt", "ursäkta", "nix", "nä"]
+ # Words a * in a reply cannot start with (text_util.gd pattern_regex). Shared with the drift guard.
+ WILDCARD_EXCLUDED = ["du", "jag", "ar", "kommer", "vad", "var", "har", "kan", "vill", "nej", "ja", "vet", "inte", "kanske", "ingen"]
+ 
+@@ -223,7 +228,8 @@
+     # A conversation, not a grammar drill (0.9.81): the meaning of a short answer counts, not one expected sentence
+     meant = {"kind": "", "place": "", "reply": best_plain}
+     if not opts.get("strict", False):
+-        meant = _meaning(user_text, ut, accepted, best_plain, vocab, tokens(opts.get("npc_line", "")))
++        npc_line = opts.get("npc_line", "")
++        meant = _meaning(user_text, ut, accepted, best_plain, vocab, tokens(npc_line), is_yes_no_question(npc_line))
+     if meant["kind"] == "unclear":
+         asked = opts.get("npc_line", "")
+         res.update(verdict="unclear",
+@@ -446,11 +452,40 @@
+     return fallback
+ 
+ 
++def is_yes_no_question(line):
++    """True if the line ends on a yes/no question: its last sentence starts with a verb and then its subject (round 26)."""
++    s = line.strip()
++    if not s.endswith("?"):
++        return False
++    head = s[:-1]
++    cut = max(head.rfind("."), head.rfind("!"), head.rfind("?"))
++    seg = head[cut + 1:] if cut >= 0 else head
++    f = tokens(seg)
++    return len(f) >= 2 and f[0] not in WH_WORDS and f[0] not in CONNECTIVE_WORDS and "eller" not in f and f[1] in SUBJECT_WORDS
++
++
++def yes_no_of(user_text):
++    """"yes" or "no" when the reply is only that, else "" (round 26)."""
++    p = _polarity(tokens(user_text))
++    return p if p in ("yes", "no") else ""
++
++
++def _plain_no(ut):
++    """True if the words are a plain "no" with polite, linking, yes, no and decline words only (round 26)."""
++    has_no = False
++    for t in ut:
++        if t in NO_WORDS:
++            has_no = True
++        elif not (t in FILLERS or t in LINKING_WORDS or t in YES_WORDS or t in DECLINE_WORDS):
++            return False
++    return has_no
++
++
+ def _shares(a, b):
+     return any(t in b for t in a)
+ 
+ 
+-def _meaning(user_text, ut, accepted, best_plain, vocab, asked):
++def _meaning(user_text, ut, accepted, best_plain, vocab, asked, asks_yes_no=False):
+     """Reads the meaning of a short answer in a talk (0.9.81). Returns {kind, place, reply}; see the GDScript."""
+     out = {"kind": "", "place": "", "reply": best_plain}
+     bt = tokens(best_plain)
+@@ -460,6 +495,10 @@
+     if _unsure(ut) or p_user == "mixed":
+         out["kind"] = "unclear"
+         return out
++    # Round 26: a plain "nej" to a yes/no question is understood, even where no accepted reply says no (see the GDScript)
++    if asks_yes_no and p_user == "no" and _plain_no(ut) and not _same_side(p_user, accepted):
++        out["kind"] = "no"
++        return out
+     if p_user != "" and _same_side(p_user, accepted) and len(_missing(bc, uc)) <= MAX_EXTRA_WORDS:
+         out["place"] = _place(user_text, ut, bc, asked)
+         # "Ja, i Arizona" contradicts "Har du familj här i Sverige?": asked about. "Ja från Arizona" is understood (0.9.84)
+@@ -646,7 +685,10 @@
+ 
+     # Word lists and numbers read by the meaning check (0.9.81)
+     lists = {"YES_WORDS": YES_WORDS, "NO_WORDS": NO_WORDS, "UNSURE_WORDS": UNSURE_WORDS,
+-             "PLACE_WORDS": PLACE_WORDS, "LINKING_WORDS": LINKING_WORDS}
++             "PLACE_WORDS": PLACE_WORDS, "LINKING_WORDS": LINKING_WORDS,
++             # round 26: the yes/no question and the plain decline
++             "WH_WORDS": WH_WORDS, "SUBJECT_WORDS": SUBJECT_WORDS, "CONNECTIVE_WORDS": CONNECTIVE_WORDS,
++             "DECLINE_WORDS": DECLINE_WORDS}
+     for name, mine in lists.items():
+         gd_list = re.findall(r'"([^"]*)"', _gd_constant(checker, name) or "")
+         if gd_list != mine:
+@@ -669,7 +711,8 @@
+               "_extras_if_subsequence", "_missing", "_all_in", "_typo_match", "_praise", "_no_dots",
+               "_absent", "_polarity", "_unsure", "_same_side", "_same_side_reply", "_shares", "_meaning",
+               "_slot", "_place", "_place_at", "_place_is_location", "_shared_words", "_same_words", "_raw_word", "_bare",
+-              "_polite_set", "_name_cue", "_new_name_words", "_other_word", "_drill_extras"}
++              "_polite_set", "_name_cue", "_new_name_words", "_other_word", "_drill_extras",
++              "is_yes_no_question", "yes_no_of", "_plain_no"}
+     gd_funcs = set(re.findall(r"^static func (\w+)\(", checker, re.M))
+     # _sorted is inlined as sorted() in the port
+     for name in sorted(gd_funcs - ported - {"_sorted"}):
+diff -ruN lr-round25/tools/test_declines.py lr-round26/tools/test_declines.py
+--- lr-round25/tools/test_declines.py	1970-01-01 00:00:00.000000000 +0000
++++ lr-round26/tools/test_declines.py	2026-12-10 03:46:07.022207518 +0000
+@@ -0,0 +1,197 @@
++#!/usr/bin/env python3
++"""Regression suite for plain declines and ordinary exchanges (round 26).
++
++The brief: a conversation should not tell the learner what to say. In the lesson path, an NPC's yes/no question
++("Ska vi fika någon dag?") had only yes replies, so a plain "nej" was judged wrong and the game answered with the yes
++("Här är ett sätt att säga det: «Ja, gärna!»"). Now a plain "no" to a yes/no question is understood, and the talk answers
++the refusal. Nonsense that merely contains a "no" is still a miss, and a grammar drill (strict) is unchanged.
++
++What is run here: the checker port (checker_port.py, checked against answer_checker.gd by check_port_drift), the lesson path
++the way conversation_panel.gd _lesson_turn does it (test_visits.lesson), and the dialogue engine for the follow-up turns.
++The panel's own text (what is shown after a miss, the task line) is only checked as text here: Godot is not run.
++
++Run:  python3 tools/test_declines.py        (add -v to print the replies)
++"""
++import json, os, re, sys
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import test_visits as tv     # the lesson mirror, the engine, the exchanges and the lexicon vocabulary
++import checker_port as cp    # the answer checker, ported
++
++ENG = tv.ENG
++EX = tv.EX
++VOCAB = tv.VOCAB
++ROOT = tv.ROOT
++FAILS = []
++REPORT = []
++VERBOSE = "-v" in sys.argv
++
++# The yes/no questions of the exchanges that a plain "no" now answers (round 26)
++YES_NO_EXCHANGES = ["cafe_fika", "shop_help", "hair_cut", "fatima_buns", "fatima_fika", "ingrid_new", "elsa_concert", "nature_berries"]
++# Yes/no questions of grammar drills whose replies are all yes: a plain "nej" stays wrong there. (lib_club is not one of
++# them: its replies include "Nej tack.", so a "nej" is right there already.)
++DRILLS_WITH_YES_NO = ["cafe_job", "shop_new", "lib_borrow"]
++# Plain declines (the checker understands them as a no) and lines that only contain a no (not understood)
++PLAIN_NO = ["nej", "Nej, tyvärr.", "Nej tack.", "Nej, inte idag.", "Nej, någon annan gång.", "Nej, jag har inte tid."]
++NOT_PLAIN_NO = ["Nej, katten sjunger.", "Blåbär sjunger nej.", "Nej, kaffe.", "Kanske.", "Ja, nej.", "Blåbär sjunger mig."]
++
++
++def check(name, cond, detail=""):
++    REPORT.append(("PASS" if cond else "FAIL", name, detail))
++    if not cond:
++        FAILS.append(name)
++
++
++def show(label, text):
++    if VERBOSE:
++        print("%-62s %s" % (label, text))
++
++
++def opts_for(exchange):
++    strict = bool(exchange.get("strict", False)) or any(str(s).startswith("grammar_") for s in exchange.get("skills", []))
++    return {"strict": strict, "npc_line": exchange.get("npc_line", "")}
++
++
++def section_question_shape():
++    """Which NPC lines end on a yes/no question (answer_checker.gd is_yes_no_question)."""
++    yes = ["Ska vi fika någon dag?", "Vill du ha mjölk i kaffet?", "Hej! Vill du dansa?",
++           "Vi har bokklubb på torsdag. Vill du komma?", "Pratar du svenska?", "Kan du åka skateboard?"]
++    no = ["Vad heter du?", "Hej! Hur mår du?", "Vet du vad? Maja tycker om dig!", "Ja? Vad vill du?",
++          "Och du?", "Vill du läsa på svenska eller engelska?", "Bussen eller tåget?", "Var ligger biblioteket?",
++          "Jag har morötter. Vad vill du ha?", "Kan du hjälpa mig? Vattna jordgubbarna, tack."]
++    for line in yes:
++        check("question shape: yes/no question: %s" % line, cp.is_yes_no_question(line))
++    for line in no:
++        check("question shape: not a yes/no question: %s" % line, not cp.is_yes_no_question(line))
++    # Every exchange that the change applies to is a yes/no question, and every drill that stays strict is one too
++    for eid in YES_NO_EXCHANGES + DRILLS_WITH_YES_NO:
++        check("question shape: exchange %s asks a yes/no question" % eid, cp.is_yes_no_question(EX[eid]["npc_line"]),
++              EX[eid]["npc_line"])
++
++
++def section_gate():
++    """The checker: a plain no is understood to a yes/no question; anything else with a no is not (answer_checker.gd)."""
++    e = EX["fatima_fika"]
++    opts = {"strict": False, "npc_line": e["npc_line"]}
++    for t in PLAIN_NO:
++        r = cp.check(t, e["replies"], e["model_reply"], VOCAB, opts)
++        show("gate: plain no: %s" % t, r["verdict"])
++        check("gate: a plain no is understood: %s" % t, r["verdict"] == "understood", r["verdict"])
++    for t in NOT_PLAIN_NO:
++        r = cp.check(t, e["replies"], e["model_reply"], VOCAB, opts)
++        show("gate: not a plain no: %s" % t, r["verdict"])
++        check("gate: not understood as a no: %s" % t, r["verdict"] != "understood", r["verdict"])
++    # The same plain no is not understood where the line is not a yes/no question
++    open_line = {"strict": False, "npc_line": "Var ligger biblioteket?"}
++    r = cp.check("nej", e["replies"], e["model_reply"], VOCAB, open_line)
++    check("gate: a no to an open question is not understood", r["verdict"] != "understood", r["verdict"])
++    check("gate: yes_no_of reads a plain no as no", cp.yes_no_of("Nej, tyvärr.") == "no")
++    check("gate: yes_no_of reads a yes and a no together as neither", cp.yes_no_of("Ja, nej.") == "")
++
++
++def section_lesson():
++    """The lesson path (test_visits.lesson, the mirror of _lesson_turn): the reply to a refusal."""
++    e = EX["fatima_fika"]
++    for t in PLAIN_NO:
++        r = tv.lesson(t, "fatima_fika")
++        show("lesson fika: %s" % t, "%s | %s" % (r["path"], r["npc"]))
++        check("lesson fika: a plain no is answered, not judged wrong: %s" % t, r["path"] == "ok", r["path"])
++        check("lesson fika: the refusal is not answered with the yes followup: %s" % t,
++              e["followup"] not in r["npc"], r["npc"])
++        check("lesson fika: the refusal asks when, not whether: %s" % t,
++              "När passar det dig" in r["npc"], r["npc"])
++        check("lesson fika: no question about the learner's meaning: %s" % t, "menar du" not in r["npc"], r["npc"])
++    r = tv.lesson("Nej, inte idag.", "fatima_fika")
++    check("lesson fika: a plan refusal keeps its phrase", "inte idag då" in r["npc"], r["npc"])
++    r = tv.lesson("Ja, gärna!", "fatima_fika")
++    check("lesson fika: a yes is unchanged (the followup)", r["path"] == "ok" and r["npc"] == e["followup"], r["npc"])
++    for eid in YES_NO_EXCHANGES:
++        ex = EX[eid]
++        r = tv.lesson("nej", eid)
++        show("lesson %s: nej" % eid, "%s | %s" % (r["path"], r["npc"]))
++        check("lesson %s: a plain nej is answered" % eid, r["path"] == "ok", r["path"])
++        check("lesson %s: the refusal is not the yes followup" % eid, ex["followup"] not in r["npc"], r["npc"])
++        check("lesson %s: the refusal gets a reply" % eid, r["npc"].strip() != "", r["npc"])
++    for eid in DRILLS_WITH_YES_NO:
++        r = tv.lesson("nej", eid)
++        show("drill %s: nej" % eid, "%s | %s" % (r["path"], r["npc"]))
++        check("drill %s: a plain nej is still wrong in a grammar drill" % eid, r["path"] == "wrong", r["path"])
++    r = tv.lesson("Nej, tack. Kommer du hem till mig?", "fatima_fika")
++    check("lesson fika: a refusal with a visit question still answers the visit",
++          tv.FATIMA_VISIT in r["npc"] and r["path"] in ("ok", "drop"), "%s | %s" % (r["path"], r["npc"]))
++    for t in NOT_PLAIN_NO:
++        r = tv.lesson(t, "fatima_fika")
++        show("lesson fika (not plain): %s" % t, "%s | %s" % (r["path"], r["npc"]))
++        check("lesson fika: not a plain no is not understood: %s" % t, r["path"] != "ok" or "Okej" not in r["npc"], r["path"])
++
++
++def section_multi_turn():
++    """A talk that continues from the refusal: the NPC's question stays open for the next line (the same state)."""
++    st = ENG["new_state"]()
++    ENG["propose"](st, "fika")
++    r1 = tv.lesson("nej", "fatima_fika", st=st)
++    check("multi-turn: the refusal asks when, and the question stays open",
++          r1["path"] == "ok" and st["pending"].get("t") == "plan_when", "%s | %r" % (r1["npc"], st["pending"]))
++    ctx = tv.npc_ctx("fatima")
++    r2 = ENG["turn"]("På fredag.", st, ctx)
++    show("multi-turn: På fredag", r2["sv"])
++    check("multi-turn: the time is answered with the day the learner said", "fredag" in r2["sv"], r2["sv"])
++    check("multi-turn: the answer is understood", bool(r2["understood"]), r2["sv"])
++    check("multi-turn: no meaning question about a day the learner said", "menar du" not in r2["sv"], r2["sv"])
++
++    st2 = ENG["new_state"]()
++    r1 = tv.lesson("nej", "fatima_buns", st=st2)
++    show("multi-turn (no plan): nej", r1["npc"])
++    check("multi-turn (no plan): a plain nej gets a short Okej", r1["path"] == "ok" and r1["npc"].startswith("Okej"),
++          "%s | %s" % (r1["path"], r1["npc"]))
++    r2 = ENG["turn"]("Jag gillar kaffe.", st2, ctx)
++    show("multi-turn (no plan): Jag gillar kaffe", r2["sv"])
++    check("multi-turn (no plan): the talk goes on with what the learner says", bool(r2["understood"]) and "menar du" not in r2["sv"],
++          r2["sv"])
++
++
++def section_nonsense():
++    """Nonsense and unrelated lines stay misses, even with a no or a topic word in them."""
++    for t in ["Blåbär sjunger mig.", "Nej, katten sjunger.", "Blåbär sjunger nej."]:
++        r = tv.lesson(t, "fatima_fika")
++        show("nonsense: %s" % t, "%s | %s" % (r["path"], r["npc"]))
++        check("nonsense: not rewarded: %s" % t, r["path"] == "wrong", r["path"])
++
++
++def section_wiring():
++    """The panel's text and calls (conversation_panel.gd, dialogue.gd, answer_checker.gd). Text checks only."""
++    panel = open(os.path.join(ROOT, "scripts", "ui", "conversation_panel.gd"), encoding="utf-8").read()
++    dialogue = open(os.path.join(ROOT, "scripts", "core", "dialogue.gd"), encoding="utf-8").read()
++    checker = open(os.path.join(ROOT, "scripts", "core", "answer_checker.gd"), encoding="utf-8").read()
++    check("wiring: the task line in a conversation does not give the answer", "Answer in your own words, in Swedish." in panel)
++    check("wiring: the task line names the answer only in a drill", "(drill_line and Settings.get_value(\"show_task_hints\"))" in panel)
++    check("wiring: a miss in a conversation does not speak the model",
++          "if drill_miss:\n\t\t\tVoice.speak(_fill(result.best), _speed.value)" in panel)
++    check("wiring: a miss in a conversation says it did not follow",
++          "I didn't quite follow that. Say it in your own words" in panel)
++    check("wiring: a plain no is answered by the engine's decline",
++          "Dialogue.decline(all_moves, _st, ctx)" in panel and "AnswerChecker.yes_no_of(answer) == \"no\"" in panel)
++    check("wiring: the free-talk help line gives no example sentence", "«Vad kostar" not in panel and "«Kan jag jobba här?»" not in panel)
++    check("wiring: dialogue.gd has decline", "static func decline(" in dialogue)
++    check("wiring: answer_checker.gd has the question test, the no reader and the plain-no gate",
++          "static func is_yes_no_question(" in checker and "static func yes_no_of(" in checker and "static func _plain_no(" in checker)
++    check("wiring: the grammar drill still shows its answer when the setting is on", "What to do: \" + ex.intent_en" in panel)
++
++
++def main():
++    section_question_shape()
++    section_gate()
++    section_lesson()
++    section_multi_turn()
++    section_nonsense()
++    section_wiring()
++    for status, name, detail in REPORT:
++        if status == "FAIL" or VERBOSE:
++            print("%s %s%s" % (status, name, (" | " + str(detail)) if detail and status == "FAIL" else ""))
++    print("Checks: %d, failed: %d" % (len(REPORT), len(FAILS)))
++    print("Answer checker: checker_port.py (Python port). Godot not run.")
++    return 1 if FAILS else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff -ruN lr-round25/tools/test_plans.py lr-round26/tools/test_plans.py
+--- lr-round25/tools/test_plans.py	2026-12-10 03:46:06.985859629 +0000
++++ lr-round26/tools/test_plans.py	2026-12-10 03:46:07.020454668 +0000
+@@ -74,12 +74,19 @@
+         npc = ENG["respond"](side, st, ctx)["sv"] if side else ""
+         return {"path": "side_only", "ok": False, "npc": npc, "st": st}
+     judged = str(sp["ok_clause"]) if sp["answer_ok"] else answer
+-    ok = cp.is_success(cp.check(judged, e["replies"], e["model_reply"], VOCAB, opts))
++    res = cp.check(judged, e["replies"], e["model_reply"], VOCAB, opts)
++    ok = cp.is_success(res)
+     if not ok and side:
+         r = ENG["turn"](text, st, ctx)              # the person went on to something else: their line is dropped
+         return {"path": "drop", "ok": False, "npc": r["sv"], "st": st}
+     if not ok:
+         return {"path": "wrong", "ok": False, "npc": "", "st": st}
++    # Round 26 (conversation_panel _lesson_turn): a plain "no" to their question is understood, and the talk answers
++    # the refusal (Dialogue.decline), not the yes that the followup is
++    if res["verdict"] == "understood" and cp.yes_no_of(answer) == "no":
++        all_moves = [m for ms in moves for m in ms]
++        r = ENG["decline"](all_moves, st, ctx)
++        return {"path": "ok", "ok": True, "npc": str(r["sv"]), "st": st, "declined": True}
+     followup = str(e["followup"])
+     npc = followup
+     if side:
+diff -ruN lr-round25/tools/test_visits.py lr-round26/tools/test_visits.py
+--- lr-round25/tools/test_visits.py	2026-12-10 03:46:06.985710091 +0000
++++ lr-round26/tools/test_visits.py	2026-12-10 03:46:07.020435877 +0000
+@@ -63,13 +63,15 @@
+     return c
+ 
+ 
+-def lesson(text, exid="fatima_fika", at_work=False, mood=None):
+-    """_lesson_turn for an exchange. Returns the path ("ok", "drop", "wrong") and the NPC's line."""
++def lesson(text, exid="fatima_fika", at_work=False, mood=None, st=None):
++    """_lesson_turn for an exchange. Returns the path ("ok", "drop", "wrong") and the NPC's line. Pass st to continue
++    a talk (round 26: the state the exchange left open is used by the next line)."""
+     e = EX[exid]
+     ctx = npc_ctx(e["npc"], at_work, mood)
+-    st = ENG["new_state"]()
+-    if e.get("plan"):
+-        ENG["propose"](st, str(e["plan"]))          # conversation_panel _present: the plan is open
++    if st is None:
++        st = ENG["new_state"]()
++        if e.get("plan"):
++            ENG["propose"](st, str(e["plan"]))      # conversation_panel _present: the plan is open
+     opts = opts_for(e)
+     texts, moves, verdicts = [], [], []
+     for c in ENG["clauses"](text):
+@@ -83,12 +85,17 @@
+         npc = ENG["respond"](side, st, ctx)["sv"] if side else ""
+         return {"path": "side_only", "npc": npc}
+     judged = str(sp["ok_clause"]) if sp["answer_ok"] else answer
+-    ok = cp.is_success(cp.check(judged, e["replies"], e["model_reply"], VOCAB, opts))
++    res = cp.check(judged, e["replies"], e["model_reply"], VOCAB, opts)
++    ok = cp.is_success(res)
+     if not ok and side:
+         r = ENG["turn"](text, st, ctx)              # the person went on to something else: their line is dropped
+         return {"path": "drop", "npc": str(r["sv"])}
+     if not ok:
+         return {"path": "wrong", "npc": ""}
++    # Round 26 (conversation_panel _lesson_turn): a plain "no" to their question is understood; the talk answers the refusal
++    if res["verdict"] == "understood" and cp.yes_no_of(answer) == "no":
++        all_moves = [m for ms in moves for m in ms]
++        return {"path": "ok", "npc": str(ENG["decline"](all_moves, st, ctx)["sv"])}
+     npc = str(e["followup"])
+     if side:
+         r = ENG["respond"](side, st, ctx, {"sv": str(e["followup"]), "en": str(e["followup_en"])})
+@@ -262,7 +269,8 @@
+     check("comma-joined: the answer is accepted and the visit answered", r["path"] == "ok" and FATIMA_VISIT in r["npc"], r["npc"])
+     r = lesson("Nej, tack. Kommer du hem till mig?")
+     show("refusal then a visit", r["npc"])
+-    check("refusal then a visit: the visit is still answered, not as a yes", FATIMA_VISIT in r["npc"] and r["path"] == "drop", "%s | %s" % (r["path"], r["npc"]))
++    # Round 26: "Nej, tack" is now understood (path ok), and the turn is answered as a whole, so the visit is still answered
++    check("refusal then a visit: the visit is still answered, not as a yes", FATIMA_VISIT in r["npc"] and r["path"] in ("ok", "drop"), "%s | %s" % (r["path"], r["npc"]))
+ 
+ 
+ def every_talk_exchange():

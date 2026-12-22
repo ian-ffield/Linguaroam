@@ -1,0 +1,1050 @@
+diff -ruN lr-round26/scripts/autoload/content.gd lr-round27/scripts/autoload/content.gd
+--- lr-round26/scripts/autoload/content.gd	2026-12-10 15:41:20.243887655 +0000
++++ lr-round27/scripts/autoload/content.gd	2026-12-10 15:41:20.295309969 +0000
+@@ -13,6 +13,7 @@
+ var word_by_id: Dictionary = {}
+ var glosses: Dictionary = {}     # English meanings of NPC words that are not in the lexicon
+ var form_index: Dictionary = {}     # surface form -> Array of lemma ids
++var verb_forms: Dictionary = {}     # surface form of a lexicon verb -> true (round 27: a limit is never a verb)
+ var names: Dictionary = {}          # proper names: never counted as new words
+ var pictures_for: Dictionary = {}   # lemma id -> picture key
+ var exchanges: Array = []
+@@ -51,6 +52,8 @@
+ 				form_index[key] = []
+ 			if not form_index[key].has(w.id):
+ 				form_index[key].append(w.id)
++			if w.pos == "verb":
++				verb_forms[key] = true
+ 	Log.ok("Lexicon: %d words, %d word forms" % [words.size(), form_index.size()])
+ 
+ 	if FileAccess.file_exists("res://data/%s/glosses.json" % code):
+diff -ruN lr-round26/scripts/core/answer_checker.gd lr-round27/scripts/core/answer_checker.gd
+--- lr-round26/scripts/core/answer_checker.gd	2026-12-10 15:41:20.245393587 +0000
++++ lr-round27/scripts/core/answer_checker.gd	2026-12-10 15:41:20.297008294 +0000
+@@ -21,6 +21,7 @@
+ extends RefCounted
+ 
+ const TextUtil := preload("res://scripts/core/text_util.gd")
++const ContextReply := preload("res://scripts/core/context_reply.gd")
+ 
+ const CLOSE_ENOUGH := 0.85
+ ## Small words that don't change the meaning of a reply.
+@@ -65,6 +66,13 @@
+ 		res.message = "I didn't catch anything. Try again, or type your answer."
+ 		return res
+ 
++	# Round 27: a short answer that leaves words out, read against the question it answers ("Bara cykel" to "Kan du åka
++	# skateboard?"). Read here, before the extra-words check, so "Nej, bara cykel." is a no with a limit and not a plain "Nej."
++	# with extra words. Used only where it reads as one (context_reply.gd); a conversation only, never a grammar drill.
++	var elliptic: Dictionary = {"kind": "", "detail": ""}
++	if not bool(opts.get("strict", false)):
++		elliptic = ContextReply.read(ContextReply.tokens_of(user_text), ContextReply.question_of(String(opts.get("npc_line", ""))), opts.get("verbs", {}), vocab)
++
+ 	var best_sim := -1.0
+ 	var best_plain := ""
+ 	var best_key := -1.0
+@@ -180,7 +188,9 @@
+ 		if a_core.size() == 0:
+ 			continue
+ 		var extras = _extras_if_subsequence(a_core, u_core)
+-		if extras != null and extras.size() <= 3 and _polarity(ut) != "mixed" and not _drill_extras(extras, opts, user_text, a_core):
++		# A limited answer is read by context_reply.gd, not as extra words (round 27), and a verb with no subject is not an
++		# extra word: "Blåbär sjunger nej." is not a "nej" with words added (_unframed_verb)
++		if extras != null and extras.size() <= 3 and _polarity(ut) != "mixed" and String(elliptic.kind) == "" and not _unframed_verb(extras, ut, opts) and not _drill_extras(extras, opts, user_text, a_core):
+ 			# Up to two words the lesson does not list are a name or a place, and are fine (0.9.81)
+ 			var ok := true
+ 			var unknown := 0
+@@ -205,10 +215,19 @@
+ 		return res
+ 
+ 	# A conversation, not a grammar drill (0.9.81): the meaning of a short answer counts, not one expected sentence
++	# A verb the lesson never uses, in a sentence with no subject ("Nej, katten sjunger."): it is asked about, not counted (round 27)
++	if not bool(opts.get("strict", false)) and _unmodelled_verb(ut, accepted, TextUtil.tokens(String(opts.get("npc_line", ""))), opts):
++		res.verdict = "unclear"
++		var asked_line: String = String(opts.get("npc_line", ""))
++		res.message = "I'm not sure what you mean yet." + (" They asked: «%s»" % asked_line if asked_line != "" else "")
++		return res
+ 	var meant := {"kind": "", "place": "", "reply": best_plain}
+ 	if not bool(opts.get("strict", false)):
+ 		var npc_line: String = String(opts.get("npc_line", ""))
+-		meant = _meaning(user_text, ut, accepted, best_plain, vocab, TextUtil.tokens(npc_line), is_yes_no_question(npc_line))
++		if String(elliptic.kind) != "":
++			meant = {"kind": String(elliptic.kind), "place": String(elliptic.detail), "reply": best_plain, "limit": String(elliptic.kind)}
++		else:
++			meant = _meaning(user_text, ut, accepted, best_plain, vocab, TextUtil.tokens(npc_line), is_yes_no_question(npc_line))
+ 	if meant.kind == "unclear":
+ 		res.verdict = "unclear"
+ 		var asked := String(opts.get("npc_line", ""))
+@@ -218,12 +237,16 @@
+ 		res.verdict = "understood"
+ 		res.best = meant.reply
+ 		res.detail = {"word": meant.place} if meant.place != "" else {}
++		# Round 27: a limited answer names its kind ("limit", "no" or "yes"), so the talk can answer the limit it names
++		if meant.has("limit"):
++			res.detail["limit"] = meant.limit
+ 		res.message = "I understood what you meant."
+ 		# The natural form is offered only when there is no place to answer (the talk answers a place), and only
+-		# when it is a rephrase of what the learner said: it shares a word with the answer (0.9.81)
++		# when it is a rephrase of what the learner said: it shares a word with the answer (0.9.81). Not for a limited
++		# answer, which is not a rephrase of a reply (round 27).
+ 		var rephrase := _shares(_core(ut), _core(TextUtil.tokens(meant.reply)))
+ 		var rephrased_kind: bool = meant.kind == "yes" or meant.kind == "no" or meant.kind == "order"
+-		if rephrased_kind and meant.place == "" and rephrase and TextUtil.normalize(user_text) != TextUtil.normalize(meant.reply):
++		if rephrased_kind and meant.place == "" and not meant.has("limit") and rephrase and TextUtil.normalize(user_text) != TextUtil.normalize(meant.reply):
+ 			res.message += " Here's a more natural way to say it: «%s»." % meant.reply
+ 		return res
+ 
+@@ -524,6 +547,46 @@
+ 	return has_no
+ 
+ 
++## True if the learner's extra words hold a verb of the game and the sentence has no subject: "Blåbär sjunger nej." (round 27).
++## A verb with a subject is a sentence the talk can follow ("Jag vill ha kaffe, tack."), so it is not taken here.
++static func _unframed_verb(extras: Array, ut: PackedStringArray, opts: Dictionary) -> bool:
++	var verbs: Dictionary = opts.get("verbs", {})
++	if verbs.is_empty():
++		return false
++	var has_verb := false
++	for x in extras:
++		if verbs.has(String(x)):
++			has_verb = true
++	if not has_verb:
++		return false
++	for w in ut:
++		if SUBJECT_WORDS.has(w):
++			return false
++	return true
++
++
++## True if the learner says a verb of the game that the question and the replies never use, with no subject: "Nej, katten
++## sjunger." (round 27). The talk does not model that verb, so the line is asked about. A verb the lesson uses is not taken.
++static func _unmodelled_verb(ut: PackedStringArray, accepted: Array, asked: PackedStringArray, opts: Dictionary) -> bool:
++	var verbs: Dictionary = opts.get("verbs", {})
++	if verbs.is_empty():
++		return false
++	var known: Array = []
++	for a in accepted:
++		for t in TextUtil.tokens(String(a)):
++			known.append(t)
++	var has_verb := false
++	for w in ut:
++		if verbs.has(w) and not (w in asked) and not (w in known):
++			has_verb = true
++	if not has_verb:
++		return false
++	for w in ut:
++		if SUBJECT_WORDS.has(w):
++			return false
++	return true
++
++
+ ## The first accepted reply with the same yes or no as `p`, else `fallback` (0.9.81).
+ static func _same_side_reply(p: String, accepted: Array, fallback: String) -> String:
+ 	for a in accepted:
+diff -ruN lr-round26/scripts/core/context_reply.gd lr-round27/scripts/core/context_reply.gd
+--- lr-round26/scripts/core/context_reply.gd	1970-01-01 00:00:00.000000000 +0000
++++ lr-round27/scripts/core/context_reply.gd	2026-12-10 15:41:20.296926847 +0000
+@@ -0,0 +1,196 @@
++# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
++# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
++# SPDX-License-Identifier: GPL-3.0-or-later
++## Reads a short answer that leaves words out, against the yes/no question the NPC has just asked (round 27).
++##
++## Pure functions, no scene and no autoloads, so tools/test_dialogue.py can run them the way it runs tutor.gd. The
++## answer checker (lessons, answer_checker.gd) and the talk engine (free talk, dialogue.gd) both preload this file.
++## Both give it words made the same way, by tokens_of(): lowercase, with å ä ö kept.
++##
++## The example: the NPC asks "Kan du åka skateboard?" and the learner says "Bara cykel." The learner's words leave out
++## the verb and the rest of the question. The reading takes the verb from the question and puts the new word in the
++## place of the asked one, so "Bara cykel" means "Jag kan bara åka cykel": the learner rides only a bike.
++##
++## Readings (kind):
++##   "limit"   a limit to a different word, which says nothing about yes or no: "Har du familj här?" "Bara mamma."
++##   "no"      a limit to a different word where the question asks about ability or liking (kan, vill, ska, får, gillar,
++##             tycker, älskar): "Kan du åka skateboard?" "Bara cykel." is no for skateboard, and only a bike. "Nej, bara
++##             cykel." is the same no, said outright.
++##   "yes"     a yes with a limit: a time or a place ("Bara på lördag"), a degree ("Bara lite", "Ibland"), or the
++##             question's own word ("Bara skateboard"). detail is the limit, or "" when there is none.
++##   "unclear" shaped like an answer, but not clear: "Bara." on its own, a limit on a verb ("Bara sjunger."), "Också
++##             cykel." (also: an addition, or a new thing?), "Ja, bara cykel." (yes and a different thing, for an ability).
++##   ""        not an elliptical answer. The usual rules decide, and nothing changes.
++##
++## A fragment is never read this way when the learner is saying a sentence (a subject word: "Jag bor bara här."), when
++## it is an order (a determiner: "Bara en kaffe, tack."), or when it is unsure ("Kanske bara cykel."). A noun on its own
++## ("Cykel.") is left to the usual rules too: it may be an order.
++
++const LIMIT_WORDS: Array = ["bara", "endast", "enbart"]
++const ALSO_WORDS: Array = ["också", "ocksa", "dessutom"]
++const DEGREE_WORDS: Array = ["lite", "ibland", "ganska"]
++const YES_WORDS: Array = ["ja", "jo", "visst", "absolut", "gärna", "garna"]
++const NO_WORDS: Array = ["nej", "nä", "inte", "ingen", "inget", "inga", "aldrig"]
++const UNSURE_WORDS: Array = ["kanske", "tveksamt", "hm", "hmm", "säker"]
++const ALL_SUBJECTS: Array = ["jag", "du", "vi", "ni", "han", "hon", "man", "de", "den", "det"]
++const DETERMINERS: Array = ["en", "ett", "några", "något", "någon", "det", "den", "de"]
++const WH_WORDS: Array = ["vad", "var", "när", "vem", "vilken", "vilket", "vilka", "hur", "varför", "vart", "varifrån"]
++const CONNECTIVE_WORDS: Array = ["och", "men", "eller", "så", "ju", "alltså", "ja", "nej", "jo", "hm"]
++const FUNCTION_WORDS: Array = ["och", "att", "som", "med", "till", "av", "för", "tack", "tackar", "hej", "okej", "ursäkta", "men", "ju", "då", "va"]
++## The question's verb, when the answer is about what the learner can or likes to do.
++const ABILITY_VERBS: Array = ["kan", "vill", "ska", "får", "gillar", "tycker", "älskar", "orkar"]
++## Words that make a limit a time or a place: "Bara på lördag", "Bara efter skolan".
++const TIME_WORDS: Array = ["idag", "imorgon", "ikväll", "nu", "varje", "lördag", "söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "morgon", "kväll", "helg", "helgen", "vecka", "dag", "timme", "förmiddag", "eftermiddag"]
++const PLACE_TIME_WORDS: Array = ["på", "i", "efter", "under", "vid", "om"]
++## Most words a limit may name, and most of them that the lesson does not know (a name or a place).
++const MAX_DETAIL_WORDS: int = 3
++const MAX_UNKNOWN_WORDS: int = 2
++
++
++## The words of a line, lowercase, with punctuation taken away. å ä ö are kept.
++static func tokens_of(text: String) -> Array:
++	var s: String = text.to_lower()
++	for ch in [".", ",", "!", "?", ";", ":", "\"", "«", "»", "(", ")", "…", "–", "—"]:
++		s = s.replace(ch, " ")
++	var out: Array = []
++	for w in s.split(" ", false):
++		out.append(w)
++	return out
++
++
++## The words of the last sentence of an NPC's line, when the line ends on a question. [] otherwise.
++static func question_of(line: String) -> Array:
++	var s: String = line.strip_edges()
++	if not s.ends_with("?"):
++		return []
++	var cut: int = -1
++	for i in range(len(s) - 1):
++		if s[i] in [".", "!", "?"]:
++			cut = i
++	return tokens_of(s.substr(cut + 1))
++
++
++## Reads the learner's fragment against the question's words (see the header). frag is tokens_of() of the learner's
++## words, question is question_of() of the NPC's line, verbs holds the game's verb forms, and vocab the words the lesson
++## knows. Returns {kind, detail}; kind "" means the usual rules decide.
++static func read(frag: Array, question: Array, verbs: Dictionary = {}, vocab: Dictionary = {}) -> Dictionary:
++	var none: Dictionary = {"kind": "", "detail": ""}
++	var unclear: Dictionary = {"kind": "unclear", "detail": ""}
++	# Only a yes/no question has a verb first, then a subject ("Kan du ...?"). "Vad vill du?" and "Och du?" have not.
++	# A verb and a subject are enough: "Förstår du?" has nothing left to borrow, so "Bara lite." is still a yes.
++	if len(question) < 2:
++		return none
++	var q_verb: String = str(question[0])
++	if q_verb in WH_WORDS or q_verb in CONNECTIVE_WORDS or ("eller" in question) or not (str(question[1]) in ALL_SUBJECTS):
++		return none
++	var asked: Array = []
++	for i in range(2, len(question)):
++		asked.append(str(question[i]))
++	var yes: bool = false
++	var no: bool = false
++	var limit: bool = false
++	var also: bool = false
++	var degree: bool = false
++	var content: Array = []
++	var rest: Array = []
++	for w in frag:
++		var word: String = str(w)
++		if word in ALL_SUBJECTS or word in DETERMINERS or word in UNSURE_WORDS:
++			return none
++		if word in YES_WORDS:
++			yes = true
++		elif word in NO_WORDS:
++			no = true
++		elif word in LIMIT_WORDS:
++			limit = true
++		elif word in ALSO_WORDS:
++			also = true
++		elif word in DEGREE_WORDS:
++			degree = true
++		elif word in FUNCTION_WORDS:
++			pass
++		else:
++			content.append(word)
++			if not (word in asked):
++				rest.append(word)
++	if yes and no:
++		return none
++
++	if also:
++		# "Också cykel": an addition to the question, or a new thing. Not guessed.
++		if len(rest) > 0:
++			return unclear
++		if len(content) > 0 and not no:
++			return {"kind": "yes", "detail": ""}
++		return none
++
++	if not limit:
++		# "Lite." and "Ibland." on their own: a yes with a degree.
++		if degree and len(content) == 0 and not no:
++			return {"kind": "yes", "detail": ""}
++		# A noun or two on their own, with no yes or no ("Cykel." to "Kan du åka skateboard?"): it may answer the question or
++		# be an order or a topic, so it is asked about, not counted (round 27). A verb is not a noun: it is left alone.
++		if not yes and not no and len(content) > 0 and len(content) <= 2:
++			var has_verb: bool = false
++			for w in content:
++				if str(w) in verbs:
++					has_verb = true
++			if not has_verb:
++				return unclear
++		return none
++
++	# A limit ("bara", "endast", "enbart"): only the question's own word, or a different word
++	if len(rest) == 0:
++		if len(content) == 0 and not degree:
++			return unclear
++		if no and degree:
++			return unclear
++		if no:
++			return none
++		return {"kind": "yes", "detail": ""}
++
++	if len(rest) > MAX_DETAIL_WORDS:
++		return unclear
++	var unknown: int = 0
++	var detail: String = ""
++	var condition: bool = false
++	for w in rest:
++		var word: String = str(w)
++		if word in verbs:
++			return unclear
++		if len(vocab) > 0 and not (word in vocab):
++			unknown += 1
++		if word in TIME_WORDS or word in PLACE_TIME_WORDS:
++			condition = true
++		detail = (detail + " " + word) if detail != "" else word
++	if unknown > MAX_UNKNOWN_WORDS:
++		return unclear
++
++	var ability: bool = q_verb in ABILITY_VERBS
++	if yes:
++		if condition:
++			return {"kind": "yes", "detail": detail}
++		# "Ja, bara cykel" to "Kan du åka skateboard?": yes, and a different thing, which does not fit an ability
++		if ability:
++			return unclear
++		return {"kind": "yes", "detail": detail}
++	if no:
++		return {"kind": "no", "detail": detail}
++	if condition:
++		return {"kind": "yes", "detail": detail}
++	if ability:
++		return {"kind": "no", "detail": detail}
++	return {"kind": "limit", "detail": detail}
++
++
++## What the talk says back to a limited answer (kind from read(), detail the limit). Swedish and English.
++static func reply(kind: String, detail: String) -> Dictionary:
++	if kind == "limit":
++		return {"sv": "Okej, bara «" + detail + "».", "en": "Okay, only “" + detail + "”."}
++	if kind == "no":
++		return {"sv": "Okej, då bara «" + detail + "».", "en": "Okay, then only “" + detail + "”."}
++	if kind == "yes":
++		if detail == "":
++			return {"sv": "Okej, bra!", "en": "Okay, good!"}
++		return {"sv": "Okej, «" + detail + "» då.", "en": "Okay, “" + detail + "” then."}
++	return {"sv": "", "en": ""}
+diff -ruN lr-round26/scripts/core/dialogue.gd lr-round27/scripts/core/dialogue.gd
+--- lr-round26/scripts/core/dialogue.gd	2026-12-10 15:41:20.245500513 +0000
++++ lr-round27/scripts/core/dialogue.gd	2026-12-10 15:41:20.295935716 +0000
+@@ -29,6 +29,7 @@
+ extends RefCounted
+ 
+ const Tutor := preload("res://scripts/core/tutor.gd")
++const ContextReply := preload("res://scripts/core/context_reply.gd")
+ const STRIP_MARKS: Array =[".", ",", "!", "?", ";", ":", "«", "»", "\"", "'", "(", ")", "…", "”", "“"]
+ const HELLO: Array = ["hej", "hejsan", "halla", "tjena", "tja", "tjenare", "hejhej", "morsning", "hallo", "hello", "hi"]
+ ## Greetings and thanks the talk can translate when the lexicon has no English word for them (0.9.71)
+@@ -294,10 +295,43 @@
+ 	return ""
+ 
+ 
++## A short answer that leaves words out, read against the yes/no question the talk asked last (round 27, context_reply.gd).
++## "Bara cykel" to "Kan du åka skateboard?" becomes a limit the talk answers ("lim"). A fragment that does not resolve goes to
++## the unknown-word repair, which asks what is meant. Only a turn made of answer-like moves is read this way, so a request
++## or a greeting is never taken for an answer.
++static func _context_moves(moves: Array, st: Dictionary, ctx: Dictionary) -> Array:
++	var question: Array = ContextReply.question_of(str(st.get("last_question_sv", "")))
++	if len(question) == 0:
++		return moves
++	for m in moves:
++		if not (str(m["k"]) in ["unknown", "topic", "yes", "no", "ack"]):
++			return moves
++	var verbs: Dictionary = ctx.get("verb_forms", {})
++	var vocab: Dictionary = ctx.get("form_index", {})
++	var out: Array = []
++	var done: Dictionary = {}   # the moves of one clause share its text: each text is read once
++	for m in moves:
++		var text: String = str(m.get("t", ""))
++		var rd: Dictionary = ContextReply.read(ContextReply.tokens_of(text), question, verbs, vocab)
++		var kind: String = str(rd["kind"])
++		if kind == "":
++			out.append(m)
++			continue
++		if text in done:
++			continue
++		done[text] = true
++		if kind == "unclear":
++			out.append({"k": "unknown", "t": text})
++		else:
++			out.append({"k": "lim", "kind": kind, "detail": str(rd["detail"]), "t": text})
++	return out
++
++
+ ## Answers a list of moves (see moves_of).
+ ## reaction (0.9.79): a line said after the answer and any question, e.g. the exchange's followup. It never
+ ## replaces the answer.
+ static func respond(moves: Array, st: Dictionary, ctx: Dictionary, reaction: Dictionary = {}) -> Dictionary:
++	moves = _context_moves(moves, st, ctx)
+ 	var r: Dictionary = _new_reply()
+ 	# A plan that was turned down gets no "how nice, I'll bake" reaction: that is said of a yes (0.9.79).
+ 	if _has_kind(moves, "plan_no"):
+@@ -2441,6 +2475,10 @@
+ 			r["close"] = true
+ 		else:
+ 			_say(r, "Okej.", "Okay.")
++	elif k == "lim":
++		# A limited answer ("Bara cykel"): the talk answers the limit it names, and the question stays answered (round 27)
++		var said: Dictionary = ContextReply.reply(str(m["kind"]), str(m["detail"]))
++		_say(r, str(said["sv"]), str(said["en"]))
+ 	elif k == "state":
+ 		_receipt_how(str(m["v"]), ctx, r)
+ 		st["told"]["how"] = true
+diff -ruN lr-round26/scripts/ui/conversation_panel.gd lr-round27/scripts/ui/conversation_panel.gd
+--- lr-round26/scripts/ui/conversation_panel.gd	2026-12-10 15:41:20.241328837 +0000
++++ lr-round27/scripts/ui/conversation_panel.gd	2026-12-10 15:41:20.291830975 +0000
+@@ -38,6 +38,7 @@
+ }
+ const Dialogue := preload("res://scripts/core/dialogue.gd")
+ const Tutor := preload("res://scripts/core/tutor.gd")
++const ContextReply := preload("res://scripts/core/context_reply.gd")
+ 
+ const SPECIAL_CHARS := {"sv": ["å", "ä", "ö", "Å", "Ä", "Ö"]}
+ 
+@@ -538,6 +539,7 @@
+ 		"recent": Learner.data.history, "max_new": Learner.allowed_new_words(),
+ 		"friendship": Learner.friendship(npc.id), "unlocked_topics": Progress.unlocked_topics(),
+ 		"pictures_for": Content.pictures_for, "form_index": Content.form_index, "names": Content.names,
++		"verb_forms": Content.verb_forms,
+ 		"speaker": npc.get("id", ""), "weather": Content.weather,
+ 	}
+ 
+@@ -586,6 +588,8 @@
+ 	_st["closing"] = false
+ 	_st["last_sv"] = line
+ 	_st["last_en"] = _line(ex.npc_line_en)
++	# The question the learner answers, so a short answer that leaves words out is read against it (round 27)
++	_st["last_question_sv"] = line if line.ends_with("?") else ""
+ 	Voice.speak(line, _speed.value, _npc_voice())
+ 	_typed.grab_focus()
+ 
+@@ -844,11 +848,16 @@
+ 		var order: Dictionary = {}
+ 		# What they say next: an answer about a place the learner named (detail_reply), else the followup (0.9.81)
+ 		var reaction: Dictionary = _detail_reaction(result)
++		var followup: Dictionary = {"sv": _line(ex.followup), "en": _line(ex.followup_en)}
+ 		if reaction.is_empty():
+-			reaction = {"sv": _line(ex.followup), "en": _line(ex.followup_en)}
++			reaction = followup
++		elif String(result.get("detail", {}).get("limit", "")) != "":
++			# A limited answer is acknowledged, and the exchange's own followup is said after it (round 27)
++			reaction = {"sv": String(reaction.sv) + " " + String(followup.sv), "en": String(reaction.en) + " " + String(followup.en)}
+ 		# Round 26: a plain "no" to their question is understood (answer_checker.gd). The talk answers the refusal
+ 		# (a plan declined, the time asked, or "Okej."), not the yes that the lesson's followup is.
+-		var declined: bool = result.verdict == "understood" and AnswerChecker.yes_no_of(answer) == "no"
++		# A "no" that names a limit ("Nej, bara cykel.") is answered by that limit, not as a refusal (round 27)
++		var declined: bool = result.verdict == "understood" and AnswerChecker.yes_no_of(answer) == "no" and String(result.get("detail", {}).get("word", "")) == ""
+ 		if declined:
+ 			side_reply = Dialogue.decline(all_moves, _st, ctx)
+ 		elif not side.is_empty():
+@@ -900,7 +909,8 @@
+ 	for s in exchange.get("skills", []):
+ 		if String(s).begins_with("grammar_"):
+ 			strict = true
+-	return {"strict": strict, "npc_line": _line(String(exchange.get("npc_line", "")))}
++	# verbs: the game's verb forms, so a limited answer is never read as a verb (round 27, context_reply.gd)
++	return {"strict": strict, "npc_line": _line(String(exchange.get("npc_line", ""))), "verbs": Content.verb_forms}
+ 
+ 
+ ## The learning goal of a grammar drill, shown after a miss (0.9.81). "" for a talk, or a drill with no goal listed.
+@@ -918,6 +928,10 @@
+ func _detail_reaction(result: Dictionary) -> Dictionary:
+ 	var detail: Dictionary = result.get("detail", {})
+ 	var word: String = String(detail.get("word", ""))
++	# A limited answer ("Bara cykel") is acknowledged in the talk's own words, in any exchange (round 27)
++	if word != "" and String(detail.get("limit", "")) != "":
++		var said: Dictionary = ContextReply.reply(String(detail.get("limit", "")), word)
++		return {"sv": String(said.sv), "en": String(said.en)}
+ 	if word == "" or not ex.has("detail_reply"):
+ 		return {}
+ 	return {
+diff -ruN lr-round26/tools/checker_port.py lr-round27/tools/checker_port.py
+--- lr-round26/tools/checker_port.py	2026-12-10 15:41:20.250646943 +0000
++++ lr-round27/tools/checker_port.py	2026-12-10 15:41:20.301605433 +0000
+@@ -19,6 +19,7 @@
+ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ CHECKER_GD = os.path.join(ROOT, "scripts", "core", "answer_checker.gd")
+ TEXT_UTIL_GD = os.path.join(ROOT, "scripts", "core", "text_util.gd")
++CONTEXT_GD = os.path.join(ROOT, "scripts", "core", "context_reply.gd")
+ 
+ PUNCT = ".,!?;:\"«»()[]…–—→↓·"
+ CLOSE_ENOUGH = 0.85
+@@ -110,6 +111,11 @@
+         res["message"] = "I didn't catch anything. Try again, or type your answer."
+         return res
+ 
++    # Round 27: a short answer that leaves words out, read against the question it answers (context_reply.gd). Read
++    # before the extra-words check, so "Nej, bara cykel." is a no with a limit and not a plain "Nej." with extra words.
++    elliptic = {"kind": "", "detail": ""}
++    if not opts.get("strict", False):
++        elliptic = ctx_read(ctx_tokens(user_text), ctx_question_of(opts.get("npc_line", "")), opts.get("verbs", {}), vocab)
+     best_sim = -1.0
+     best_plain = ""
+     best_key = -1.0
+@@ -204,7 +210,9 @@
+         if len(a_core) == 0:
+             continue
+         extras = _extras_if_subsequence(a_core, u_core)
+-        if extras is not None and len(extras) <= 3 and _polarity(ut) != "mixed" and not _drill_extras(extras, opts, user_text, a_core):
++        # A limited answer is read by context_reply.gd, not as extra words (round 27); a verb with no subject is not an
++        # extra word: "Blåbär sjunger nej." is not a "nej" with words added (_unframed_verb)
++        if extras is not None and len(extras) <= 3 and _polarity(ut) != "mixed" and elliptic["kind"] == "" and not _unframed_verb(extras, ut, opts) and not _drill_extras(extras, opts, user_text, a_core):
+             # Up to two words the lesson does not list are a name or a place, and are fine (0.9.81)
+             ok = True
+             unknown = 0
+@@ -226,10 +234,19 @@
+         return res
+ 
+     # A conversation, not a grammar drill (0.9.81): the meaning of a short answer counts, not one expected sentence
++    # A verb the lesson never uses, in a sentence with no subject ("Nej, katten sjunger."): asked about, not counted (round 27)
++    if not opts.get("strict", False) and _unmodelled_verb(ut, accepted, tokens(opts.get("npc_line", "")), opts):
++        asked_line = opts.get("npc_line", "")
++        res.update(verdict="unclear",
++                   message="I'm not sure what you mean yet." + (" They asked: «%s»" % asked_line if asked_line != "" else ""))
++        return res
+     meant = {"kind": "", "place": "", "reply": best_plain}
+     if not opts.get("strict", False):
+         npc_line = opts.get("npc_line", "")
+-        meant = _meaning(user_text, ut, accepted, best_plain, vocab, tokens(npc_line), is_yes_no_question(npc_line))
++        if elliptic["kind"] != "":
++            meant = {"kind": elliptic["kind"], "place": elliptic["detail"], "reply": best_plain, "limit": elliptic["kind"]}
++        else:
++            meant = _meaning(user_text, ut, accepted, best_plain, vocab, tokens(npc_line), is_yes_no_question(npc_line))
+     if meant["kind"] == "unclear":
+         asked = opts.get("npc_line", "")
+         res.update(verdict="unclear",
+@@ -238,12 +255,15 @@
+     if meant["kind"] != "":
+         res.update(verdict="understood", best=meant["reply"],
+                    detail={"word": meant["place"]} if meant["place"] != "" else {})
++        if "limit" in meant:
++            res["detail"]["limit"] = meant["limit"]
+         res["message"] = "I understood what you meant."
+         # The natural form is offered only when there is no place to answer (the talk answers a place), and only
+-        # when it is a rephrase of what the learner said: it shares a word with the answer (0.9.81)
++        # when it is a rephrase of what the learner said: it shares a word with the answer (0.9.81). Not for a limited
++        # answer (round 27).
+         rephrase = _shares(_core(ut), _core(tokens(meant["reply"])))
+         rephrased_kind = meant["kind"] in ("yes", "no", "order")
+-        if rephrased_kind and meant["place"] == "" and rephrase and normalize(user_text) != normalize(meant["reply"]):
++        if rephrased_kind and meant["place"] == "" and "limit" not in meant and rephrase and normalize(user_text) != normalize(meant["reply"]):
+             res["message"] += " Here's a more natural way to say it: «%s»." % meant["reply"]
+         return res
+ 
+@@ -445,6 +465,30 @@
+     return any(_polarity(tokens(a)) == p for a in accepted if "*" not in str(a))
+ 
+ 
++def _unframed_verb(extras, ut, opts):
++    """True if the extra words hold a verb of the game and the sentence has no subject (round 27)."""
++    verbs = opts.get("verbs", {})
++    if len(verbs) == 0:
++        return False
++    if not any(str(x) in verbs for x in extras):
++        return False
++    return not any(w in SUBJECT_WORDS for w in ut)
++
++
++def _unmodelled_verb(ut, accepted, asked, opts):
++    """True if the learner says a verb of the game that the question and the replies never use, with no subject (round 27)."""
++    verbs = opts.get("verbs", {})
++    if len(verbs) == 0:
++        return False
++    known = set()
++    for a in accepted:
++        known.update(tokens(str(a)))
++    has_verb = any(w in verbs and w not in asked and w not in known for w in ut)
++    if not has_verb:
++        return False
++    return not any(w in SUBJECT_WORDS for w in ut)
++
++
+ def _same_side_reply(p, accepted, fallback):
+     for a in accepted:
+         if "*" not in str(a) and _polarity(tokens(a)) == p:
+@@ -659,6 +703,156 @@
+ 
+ # ---------------------------------------------------------------- drift guard
+ 
++# ---- context_reply.gd (round 27): a port of scripts/core/context_reply.gd. It reads a short answer that leaves words
++# out, against the yes/no question the NPC just asked. Its own word lists are kept apart (CTX_) from the checker's.
++CTX_LIMIT_WORDS = ["bara", "endast", "enbart"]
++CTX_ALSO_WORDS = ["också", "ocksa", "dessutom"]
++CTX_DEGREE_WORDS = ["lite", "ibland", "ganska"]
++CTX_YES_WORDS = ["ja", "jo", "visst", "absolut", "gärna", "garna"]
++CTX_NO_WORDS = ["nej", "nä", "inte", "ingen", "inget", "inga", "aldrig"]
++CTX_UNSURE_WORDS = ["kanske", "tveksamt", "hm", "hmm", "säker"]
++CTX_ALL_SUBJECTS = ["jag", "du", "vi", "ni", "han", "hon", "man", "de", "den", "det"]
++CTX_DETERMINERS = ["en", "ett", "några", "något", "någon", "det", "den", "de"]
++CTX_WH_WORDS = ["vad", "var", "när", "vem", "vilken", "vilket", "vilka", "hur", "varför", "vart", "varifrån"]
++CTX_CONNECTIVE_WORDS = ["och", "men", "eller", "så", "ju", "alltså", "ja", "nej", "jo", "hm"]
++CTX_FUNCTION_WORDS = ["och", "att", "som", "med", "till", "av", "för", "tack", "tackar", "hej", "okej", "ursäkta", "men", "ju", "då", "va"]
++CTX_ABILITY_VERBS = ["kan", "vill", "ska", "får", "gillar", "tycker", "älskar", "orkar"]
++CTX_TIME_WORDS = ["idag", "imorgon", "ikväll", "nu", "varje", "lördag", "söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "morgon", "kväll", "helg", "helgen", "vecka", "dag", "timme", "förmiddag", "eftermiddag"]
++CTX_PLACE_TIME_WORDS = ["på", "i", "efter", "under", "vid", "om"]
++CTX_MAX_DETAIL_WORDS = 3
++CTX_MAX_UNKNOWN_WORDS = 2
++
++
++def ctx_tokens(text):
++    """tokens_of(): the words of a line, lowercase, punctuation taken away; å ä ö kept."""
++    s = text.lower()
++    for ch in [".", ",", "!", "?", ";", ":", "\"", "«", "»", "(", ")", "…", "–", "—"]:
++        s = s.replace(ch, " ")
++    return s.split()
++
++
++def ctx_question_of(line):
++    """question_of(): the words of the last sentence of an NPC's line, when the line ends on a question. [] otherwise."""
++    s = line.strip()
++    if not s.endswith("?"):
++        return []
++    cut = -1
++    for i in range(len(s) - 1):
++        if s[i] in [".", "!", "?"]:
++            cut = i
++    return ctx_tokens(s[cut + 1:])
++
++
++def ctx_read(frag, question, verbs=None, vocab=None):
++    """read(): {kind, detail} for a fragment read against the question (see context_reply.gd). kind "" = not elliptical."""
++    verbs = verbs or {}
++    vocab = vocab or {}
++    none = {"kind": "", "detail": ""}
++    unclear = {"kind": "unclear", "detail": ""}
++    if len(question) < 2:
++        return none
++    q_verb = str(question[0])
++    if q_verb in CTX_WH_WORDS or q_verb in CTX_CONNECTIVE_WORDS or ("eller" in question) or not (question[1] in CTX_ALL_SUBJECTS):
++        return none
++    asked = [str(q) for q in question[2:]]
++    yes = no = limit = also = degree = False
++    content = []
++    rest = []
++    for w in frag:
++        word = str(w)
++        if word in CTX_ALL_SUBJECTS or word in CTX_DETERMINERS or word in CTX_UNSURE_WORDS:
++            return none
++        if word in CTX_YES_WORDS:
++            yes = True
++        elif word in CTX_NO_WORDS:
++            no = True
++        elif word in CTX_LIMIT_WORDS:
++            limit = True
++        elif word in CTX_ALSO_WORDS:
++            also = True
++        elif word in CTX_DEGREE_WORDS:
++            degree = True
++        elif word in CTX_FUNCTION_WORDS:
++            pass
++        else:
++            content.append(word)
++            if word not in asked:
++                rest.append(word)
++    if yes and no:
++        return none
++
++    if also:
++        if len(rest) > 0:
++            return unclear
++        if len(content) > 0 and not no:
++            return {"kind": "yes", "detail": ""}
++        return none
++
++    if not limit:
++        if degree and len(content) == 0 and not no:
++            return {"kind": "yes", "detail": ""}
++        return none
++
++    if len(rest) == 0:
++        if len(content) == 0 and not degree:
++            return unclear
++        if no and degree:
++            return unclear
++        if no:
++            return none
++        return {"kind": "yes", "detail": ""}
++
++    if len(rest) > CTX_MAX_DETAIL_WORDS:
++        return unclear
++    unknown = 0
++    detail = ""
++    condition = False
++    for word in rest:
++        if word in verbs:
++            return unclear
++        if len(vocab) > 0 and word not in vocab:
++            unknown += 1
++        if word in CTX_TIME_WORDS or word in CTX_PLACE_TIME_WORDS:
++            condition = True
++        detail = (detail + " " + word) if detail != "" else word
++    if unknown > CTX_MAX_UNKNOWN_WORDS:
++        return unclear
++
++    ability = q_verb in CTX_ABILITY_VERBS
++    if yes:
++        if condition:
++            return {"kind": "yes", "detail": detail}
++        if ability:
++            return unclear
++        return {"kind": "yes", "detail": detail}
++    if no:
++        return {"kind": "no", "detail": detail}
++    if condition:
++        return {"kind": "yes", "detail": detail}
++    if ability:
++        return {"kind": "no", "detail": detail}
++    return {"kind": "limit", "detail": detail}
++
++
++def ctx_reply(kind, detail):
++    """reply(): what the talk says back to a limited answer. Swedish and English."""
++    if kind == "limit":
++        return {"sv": "Okej, bara «" + detail + "».", "en": "Okay, only “" + detail + "”."}
++    if kind == "no":
++        return {"sv": "Okej, då bara «" + detail + "».", "en": "Okay, then only “" + detail + "”."}
++    if kind == "yes":
++        if detail == "":
++            return {"sv": "Okej, bra!", "en": "Okay, good!"}
++        return {"sv": "Okej, «" + detail + "» då.", "en": "Okay, “" + detail + "” then."}
++    return {"sv": "", "en": ""}
++
++
++def _gd_value(src, name):
++    """The value of a constant, typed or not: `const NAME: Array = [...]` and `const NAME := ...` (round 27)."""
++    m = re.search(r'^const %s\s*(?::\s*\w+)?\s*:?=\s*(.+)$' % name, src, re.M)
++    return m.group(1).strip() if m else None
++
++
+ def _gd_constant(src, name):
+     m = re.search(r'^const %s\s*:?=\s*(.+)$' % name, src, re.M)
+     return m.group(1).strip() if m else None
+@@ -712,7 +906,7 @@
+               "_absent", "_polarity", "_unsure", "_same_side", "_same_side_reply", "_shares", "_meaning",
+               "_slot", "_place", "_place_at", "_place_is_location", "_shared_words", "_same_words", "_raw_word", "_bare",
+               "_polite_set", "_name_cue", "_new_name_words", "_other_word", "_drill_extras",
+-              "is_yes_no_question", "yes_no_of", "_plain_no"}
++              "is_yes_no_question", "yes_no_of", "_plain_no", "_unframed_verb", "_unmodelled_verb"}
+     gd_funcs = set(re.findall(r"^static func (\w+)\(", checker, re.M))
+     # _sorted is inlined as sorted() in the port
+     for name in sorted(gd_funcs - ported - {"_sorted"}):
+@@ -721,6 +915,26 @@
+     for name in ("normalize", "tokens", "levenshtein", "similarity", "pattern_regex"):
+         if name not in tu_funcs:
+             problems.append("text_util.gd no longer has func %s, which the port uses" % name)
++    # round 27: context_reply.gd, read against the NPC's question (ported as the CTX_ names above)
++    ctx = open(CONTEXT_GD, encoding="utf-8").read()
++    ctx_lists = {"LIMIT_WORDS": CTX_LIMIT_WORDS, "ALSO_WORDS": CTX_ALSO_WORDS, "DEGREE_WORDS": CTX_DEGREE_WORDS,
++                 "YES_WORDS": CTX_YES_WORDS, "NO_WORDS": CTX_NO_WORDS, "UNSURE_WORDS": CTX_UNSURE_WORDS,
++                 "ALL_SUBJECTS": CTX_ALL_SUBJECTS, "DETERMINERS": CTX_DETERMINERS, "WH_WORDS": CTX_WH_WORDS,
++                 "CONNECTIVE_WORDS": CTX_CONNECTIVE_WORDS, "FUNCTION_WORDS": CTX_FUNCTION_WORDS,
++                 "ABILITY_VERBS": CTX_ABILITY_VERBS, "TIME_WORDS": CTX_TIME_WORDS,
++                 "PLACE_TIME_WORDS": CTX_PLACE_TIME_WORDS}
++    for name, mine in ctx_lists.items():
++        gd_list = re.findall(r'"([^"]*)"', _gd_value(ctx, name) or "")
++        if gd_list != mine:
++            problems.append("context_reply.gd %s differs: %s" % (name, gd_list))
++    for name, mine in {"MAX_DETAIL_WORDS": CTX_MAX_DETAIL_WORDS, "MAX_UNKNOWN_WORDS": CTX_MAX_UNKNOWN_WORDS}.items():
++        if int(_gd_value(ctx, name) or -1) != mine:
++            problems.append("context_reply.gd %s differs from the port" % name)
++    ctx_ported = {"tokens_of": "ctx_tokens", "question_of": "ctx_question_of", "read": "ctx_read", "reply": "ctx_reply"}
++    for name in sorted(set(re.findall(r"^static func (\w+)\(", ctx, re.M)) - set(ctx_ported)):
++        problems.append("context_reply.gd has func %s that the port does not cover" % name)
++    if "ContextReply := preload" not in checker or "ContextReply := preload" not in open(os.path.join(ROOT, "scripts", "core", "dialogue.gd"), encoding="utf-8").read():
++        problems.append("answer_checker.gd or dialogue.gd no longer preloads context_reply.gd")
+     return problems
+ 
+ 
+diff -ruN lr-round26/tools/test_context.py lr-round27/tools/test_context.py
+--- lr-round26/tools/test_context.py	1970-01-01 00:00:00.000000000 +0000
++++ lr-round27/tools/test_context.py	2026-12-10 15:41:20.298586051 +0000
+@@ -0,0 +1,244 @@
++#!/usr/bin/env python3
++"""Regression suite for context-dependent, elliptical replies (round 27).
++
++The brief: the NPC Leo asks "Kan du åka skateboard?" and the learner answers "Bara cykel." The learner means "I can only
++ride a bicycle". A reply that leaves words out must be read against the question the NPC has just asked, in lessons
++(answer_checker.gd, via scripts/core/context_reply.gd) and in free talk (dialogue.gd), the same way for every NPC and
++every yes/no question. The reading must not invent meaning: polarity, "bara"/"endast"/"enbart", entities, times and
++degrees are kept; a fragment that could mean more than one thing asks the learner, and nonsense that only contains a
++word from the topic is not understood. Strict drills and the existing rules for questions, shop orders and topic
++changes are unchanged.
++
++What is run: the lesson checker port (checker_port.py) on the exchanges in data/sv/exchanges.json, and free talk through
++the dialogue engine (test_dialogue.py) for every NPC with a talk profile. Godot is not run here.
++
++Expected values marked "round 26" were recorded on the round-26 tree (before this change) and must not move.
++
++Run:  python3 tools/test_context.py        (add -v to print the replies)
++"""
++import json, os, sys
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import test_dialogue as td  # loads and transpiles dialogue.gd
++import checker_port as cp   # the answer checker, ported (see check_port_drift)
++
++ROOT = td.ROOT
++ENG = td.load_engine()
++D = os.path.join(ROOT, "data", "sv")
++EX = {e["id"]: e for e in json.load(open(os.path.join(D, "exchanges.json"), encoding="utf-8"))["exchanges"]}
++LEX = json.load(open(os.path.join(D, "lexicon.json"), encoding="utf-8"))
++VOCAB = {cp.normalize(f) for w in LEX["words"] for f in w["forms"]}
++# Content.verb_forms (round 27): every lexicon form whose part of speech is verb
++VERBS = {cp.normalize(f): True for w in LEX["words"] if w["pos"] == "verb" for f in w["forms"]}
++# Content.form_index: every normalized surface form the lexicon knows
++FORM = {cp.normalize(f): [] for w in LEX["words"] for f in w["forms"]}
++# The question verbs that ask about ability or liking (context_reply.gd ABILITY_VERBS)
++ABILITY = ["kan", "vill", "ska", "får", "gillar", "tycker", "älskar", "orkar"]
++DRILLS = ["cafe_job", "shop_new", "lib_borrow"]
++LEO = "leo_skate"
++PEOPLE = ["erik", "astrid", "maja", "viktor", "elsa"]
++FAILS = []
++REPORT = []
++VERBOSE = "-v" in sys.argv
++
++
++def check(name, cond, detail=""):
++    REPORT.append(("PASS" if cond else "FAIL", name, detail))
++    if not cond:
++        FAILS.append(name)
++
++
++def show(label, text):
++    if VERBOSE:
++        print("%-64s %s" % (label, text))
++
++
++def grammar_drill(e):
++    """conversation_panel _check_opts: a grammar drill (grammar_* skill, or strict) is strict."""
++    return bool(e.get("strict", False)) or any(str(s).startswith("grammar_") for s in e.get("skills", []))
++
++
++def lesson(ex_id, text):
++    """Verdict, success, and the reading (limit and word) the checker gives the learner's line for an exchange."""
++    e = EX[ex_id]
++    opts = {"strict": grammar_drill(e), "npc_line": e.get("npc_line", ""), "verbs": VERBS}
++    r = cp.check(text, list(e.get("replies", [])), e.get("model_reply", ""), VOCAB, opts)
++    d = r.get("detail", {}) or {}
++    return {"verdict": str(r.get("verdict")), "ok": bool(cp.is_success(r)),
++            "limit": str(d.get("limit", "")), "word": str(d.get("word", ""))}
++
++
++def talk(who, question, text):
++    """Free talk: the reply and whether the engine understood the line, after an NPC asked the question."""
++    ctx = td.ctx_for(who)
++    ctx["verb_forms"] = VERBS
++    ctx["form_index"] = FORM
++    st = ENG["new_state"]()
++    st["last_question_sv"] = question
++    st["last_sv"] = question
++    r = ENG["turn"](text, st, ctx)
++    return {"sv": str(r["sv"]), "understood": bool(r["understood"])}
++
++
++def yes_no_exchanges():
++    """The lesson exchanges whose NPC line ends in a yes/no question and that are not grammar drills."""
++    out = []
++    for ex_id, e in EX.items():
++        if grammar_drill(e):
++            continue
++        line = str(e.get("npc_line", ""))
++        if cp.is_yes_no_question(line):
++            out.append(ex_id)
++    return sorted(out)
++
++
++# ---- Lessons: the example from the screenshot, and the reading of its parts ------------------------------------
++# The learner's words leave out the verb and the rest of the question. "Bara cykel" = "Jag kan bara åka cykel".
++for text in ["Bara cykel.", "Bara cykel"]:
++    r = lesson(LEO, text)
++    show("leo_skate %r" % text, r)
++    check("lesson example %r is understood as no, bike" % text,
++          r["ok"] and r["verdict"] == "understood" and r["limit"] == "no" and r["word"] == "cykel", str(r))
++
++# Polarity: an explicit no keeps the no; a yes with a different thing for an ability question is not guessed
++r = lesson(LEO, "Nej, bara cykel.")
++check("lesson polarity: 'Nej, bara cykel.' is a no for cykel", r["ok"] and r["limit"] == "no" and r["word"] == "cykel", str(r))
++r = lesson(LEO, "Ja, bara cykel.")
++check("lesson polarity: 'Ja, bara cykel.' to an ability question is asked about, not understood",
++      r["verdict"] == "unclear" and not r["ok"], str(r))
++
++# Limiting words and degree: "bara", "endast", "enbart" limit; "lite" and "ibland" are a yes with a degree
++r = lesson(LEO, "Endast cykel.")
++check("lesson limiting word: 'Endast cykel.' reads as 'Bara cykel.'", r["ok"] and r["limit"] == "no" and r["word"] == "cykel", str(r))
++r = lesson(LEO, "Bara lite.")
++check("lesson degree: 'Bara lite.' is a yes", r["ok"] and r["limit"] == "yes", str(r))
++r = lesson(LEO, "Ibland.")
++check("lesson degree: 'Ibland.' is a yes", r["ok"] and r["limit"] == "yes", str(r))
++r = lesson(LEO, "Bara på lördag.")
++check("lesson condition: 'Bara på lördag.' keeps the time as a yes", r["ok"] and r["limit"] == "yes" and r["word"] == "på lördag", str(r))
++
++# The question's own word: a short reply that refers to the subject the NPC asked about
++r = lesson(LEO, "Bara skateboard.")
++check("lesson subject: 'Bara skateboard.' refers to the asked word, so a yes with no other word",
++      r["ok"] and r["limit"] == "yes" and r["word"] == "", str(r))
++
++# Plain answers are unchanged (round 26: correct, understood, alt as before)
++check("lesson unchanged: 'Nej.' is correct", lesson(LEO, "Nej.")["verdict"] == "correct")
++check("lesson unchanged: 'Nej tack.' is correct", lesson(LEO, "Nej tack.")["verdict"] == "correct")
++check("lesson unchanged: 'Ja, gärna!' is understood", lesson(LEO, "Ja, gärna!")["verdict"] == "understood")
++check("lesson unchanged: 'Nej, tyvärr.' is alt (round 26)", lesson(LEO, "Nej, tyvärr.")["verdict"] == "alt")
++
++# A reply that changes the subject: a sentence with its own subject is not read against the question
++r = lesson(LEO, "Jag åker cykel.")
++check("lesson subject change: 'Jag åker cykel.' is not read as a limit (round 26: unclear)",
++      r["verdict"] == "unclear" and r["limit"] == "" and not r["ok"], str(r))
++
++# Ambiguous fragments ask; they are not counted as understood
++for text in ["Cykel.", "Bara.", "Kanske bara cykel.", "Också cykel."]:
++    r = lesson(LEO, text)
++    show("leo_skate %r" % text, r)
++    check("lesson ambiguous %r asks, not understood" % text, r["verdict"] == "unclear" and not r["ok"], str(r))
++
++# A topic keyword in a sentence that makes no sense is not understood (round 26 counted some of these)
++for text in ["Bara sjunger.", "Blåbär sjunger mig.", "Nej, katten sjunger.", "Blåbär sjunger nej."]:
++    r = lesson(LEO, text)
++    check("lesson nonsense %r is not understood" % text, r["verdict"] == "unclear" and not r["ok"], str(r))
++
++# ---- Lessons: the same reading for every yes/no exchange (no per-NPC exceptions) --------------------------------
++yn = yes_no_exchanges()
++check("there are yes/no exchanges to check (found %d)" % len(yn), len(yn) >= 9, str(len(yn)))
++for ex_id in yn:
++    q_verb = cp.ctx_question_of(str(EX[ex_id].get("npc_line", "")))
++    q_verb = q_verb[0] if q_verb else ""
++    want = "no" if q_verb in ABILITY else "limit"
++    r = lesson(ex_id, "Bara cykel.")
++    check("same reading in %s: 'Bara cykel.' is understood as %s" % (ex_id, want),
++          r["ok"] and r["limit"] == want and r["word"] == "cykel", str(r))
++    r = lesson(ex_id, "Bara lite.")
++    check("same reading in %s: 'Bara lite.' is a yes" % ex_id, r["ok"] and r["limit"] == "yes", str(r))
++    r = lesson(ex_id, "Cykel.")
++    check("same reading in %s: 'Cykel.' asks" % ex_id, r["verdict"] == "unclear" and not r["ok"], str(r))
++
++# Non-question exchanges: a fragment with a limit is not read as an answer to a question that was not asked
++for ex_id, e in sorted(EX.items()):
++    if grammar_drill(e) or cp.is_yes_no_question(str(e.get("npc_line", ""))):
++        continue
++    r = lesson(ex_id, "Bara cykel.")
++    check("%s (no yes/no question): 'Bara cykel.' is not understood" % ex_id, not r["ok"] or r["limit"] == "", str(r))
++
++# ---- Strict drills: unchanged from round 26 -----------------------------------------------------------------------
++# Recorded on the round-26 tree. A grammar drill grades strictly, so a limit or a plain no is not a right answer.
++ROUND26 = {
++    ("cafe_job", "Bara cykel."): ("wrong", False), ("cafe_job", "Nej, bara cykel."): ("wrong", False),
++    ("cafe_job", "Nej."): ("wrong", False), ("cafe_job", "Bara lite."): ("wrong", False), ("cafe_job", "Ja, tack."): ("correct", True),
++    ("shop_new", "Bara cykel."): ("wrong", False), ("shop_new", "Nej, bara cykel."): ("wrong", False),
++    ("shop_new", "Nej."): ("wrong", False), ("shop_new", "Bara lite."): ("wrong", False), ("shop_new", "Ja, tack."): ("wrong", False),
++    ("lib_borrow", "Bara cykel."): ("wrong", False), ("lib_borrow", "Nej, bara cykel."): ("wrong", False),
++    ("lib_borrow", "Nej."): ("wrong", False), ("lib_borrow", "Bara lite."): ("wrong", False), ("lib_borrow", "Ja, tack."): ("correct", True),
++}
++for (ex_id, text), (verdict, ok) in sorted(ROUND26.items()):
++    r = lesson(ex_id, text)
++    check("strict drill %s unchanged for %r (round 26: %s)" % (ex_id, text, verdict), r["verdict"] == verdict and r["ok"] == ok, str(r))
++for ex_id in DRILLS:
++    e = EX[ex_id]
++    check("%s is a strict drill" % ex_id, grammar_drill(e))
++
++# ---- Free talk: the example, the reading and the clarification -----------------------------------------------------
++QS = "Kan du åka skateboard?"
++for who in PEOPLE:
++    r = talk(who, QS, "Bara cykel.")
++    check("free talk %s: 'Bara cykel.' is understood as a no for cykel" % who,
++          r["understood"] and r["sv"] == "Okej, då bara «cykel».", str(r))
++    r = talk(who, QS, "Nej, bara cykel.")
++    check("free talk %s: 'Nej, bara cykel.' is the same no" % who,
++          r["understood"] and r["sv"] == "Okej, då bara «cykel».", str(r))
++    r = talk(who, QS, "Cykel.")
++    check("free talk %s: 'Cykel.' asks, not understood" % who, not r["understood"] and "menar du" in r["sv"], str(r))
++    r = talk(who, QS, "Bara sjunger.")
++    check("free talk %s: 'Bara sjunger.' asks about the verb" % who, not r["understood"] and "sjunger" in r["sv"], str(r))
++    r = talk(who, QS, "Blåbär sjunger mig.")
++    check("free talk %s: nonsense with a topic word asks" % who, not r["understood"], str(r))
++    # A reply that changes the subject keeps the topic reply of round 26
++    r = talk(who, QS, "Jag åker cykel.")
++    # (the topic reply ends with a per-NPC follow-up question, so only its opening sentence is compared)
++    check("free talk %s: 'Jag åker cykel.' keeps the round-26 topic reply" % who,
++          r["understood"] and r["sv"].startswith("Att cykla är härligt. Här finns cykelbanor överallt.") and "då bara" not in r["sv"],
++          str(r))
++
++# A limit to a different word for a question about family (not an ability): the same reading as lessons
++r = talk("astrid", "Har du familj här i Sverige?", "Bara mamma.")
++check("free talk: 'Bara mamma.' to a family question is a limit", r["understood"] and r["sv"] == "Okej, bara «mamma».", str(r))
++r = talk("erik", "Vill du ha kaffe?", "Bara te.")
++check("free talk: 'Bara te.' to a coffee offer is a no for coffee", r["understood"] and r["sv"] == "Okej, då bara «te».", str(r))
++r = talk("elsa", "Vill du ha kaffe?", "Ja, bara lite.")
++check("free talk: 'Ja, bara lite.' is a yes with a degree", r["understood"] and r["sv"] == "Okej, bra!", str(r))
++# A yes with another thing to an offer is asked about, not understood
++r = talk("erik", "Vill du ha kaffe?", "Ja, bara te.")
++check("free talk: 'Ja, bara te.' to an offer is asked about", not r["understood"], str(r))
++
++# Shop orders are not read as limits: a determiner ("en kaffe") or a plain order keeps the round-26 reply
++ORDERS = {
++    ("erik", "Vill du ha kaffe?", "Kaffe, tack."): "Det har jag tyvärr inte här. Kaffe och bullar köper du på konditoriet vid torget.",
++    ("astrid", "Vill du ha kaffe?", "Kaffe, tack."): "En kaffe! Det blir 40 kronor. Varsågod! Något annat?",
++    ("astrid", "Vill du ha kaffe?", "Ja, tack!"): "Hur då?",
++    ("astrid", "Vill du ha kaffe?", "Nej, tack."): "Okej.",
++    ("erik", "Har du familj här i Sverige?", "Bara en kaffe, tack."): "Det har jag tyvärr inte här. Kaffe och bullar köper du på konditoriet vid torget.",
++}
++for (who, q, text), reply in sorted(ORDERS.items()):
++    r = talk(who, q, text)
++    check("shop/order unchanged: %s %r (round 26)" % (who, text), r["sv"] == reply, str(r))
++
++# ---- Shared paths and NPC types: the lesson and free talk read a fragment the same way -----------------------------
++# The lesson reading (no, cykel) and the free-talk reply (då bara «cykel») must agree, for every NPC.
++lesson_read = lesson(LEO, "Bara cykel.")
++free_reads = {who: talk(who, QS, "Bara cykel.")["sv"] for who in PEOPLE}
++check("lesson and free talk agree: no, cykel", lesson_read["limit"] == "no" and lesson_read["word"] == "cykel"
++      and len(set(free_reads.values())) == 1, str(free_reads))
++
++# ---- Summary ------------------------------------------------------------------------------------------------------
++for status, name, detail in REPORT:
++    if status == "FAIL" or VERBOSE:
++        print("%s  %s%s" % (status, name, ("  " + detail) if status == "FAIL" and detail else ""))
++print("Checks: %d, failed: %d" % (len(REPORT), len(FAILS)))
++print("Answer checker: checker_port.py (Python port) and the talk engine (test_dialogue). Godot not run.")
++sys.exit(1 if FAILS else 0)
+diff -ruN lr-round26/tools/test_visits.py lr-round27/tools/test_visits.py
+--- lr-round26/tools/test_visits.py	2026-12-10 15:41:20.246833158 +0000
++++ lr-round27/tools/test_visits.py	2026-12-10 15:41:20.301668403 +0000
+@@ -25,6 +25,8 @@
+ CHAT = json.load(open(os.path.join(D, "chat.json"), encoding="utf-8"))
+ LEX = json.load(open(os.path.join(D, "lexicon.json"), encoding="utf-8"))
+ VOCAB = {cp.normalize(f) for w in LEX["words"] for f in w["forms"]}
++# Content.verb_forms in the game (round 27): every lexicon form whose part of speech is verb
++VERBS = {cp.normalize(f): True for w in LEX["words"] if w["pos"] == "verb" for f in w["forms"]}
+ FAILS = []
+ REPORT = []
+ VERBOSE = "-v" in sys.argv
+@@ -51,13 +53,14 @@
+ def opts_for(exchange):
+     """What conversation_panel.gd _check_opts gives: a grammar drill (grammar_* skill, or strict) is strict."""
+     strict = bool(exchange.get("strict", False)) or any(str(s).startswith("grammar_") for s in exchange.get("skills", []))
+-    return {"strict": strict, "npc_line": exchange.get("npc_line", "")}
++    return {"strict": strict, "npc_line": exchange.get("npc_line", ""), "verbs": VERBS}
+ 
+ 
+ def npc_ctx(npc, at_work=False, mood=None):
+     """A talk with this NPC: their chat profile (visit, host, live, work...) and their place."""
+     c = td.ctx_for("astrid", at_work=at_work, name=npc.capitalize())
+     c["profile"] = dict(CHAT["profiles"].get(npc, {}))   # conversation_panel _talk_ctx: no profile, no lines
++    c["verb_forms"] = VERBS                              # _talk_ctx (round 27): the verbs a fragment is read against
+     if mood:
+         c["mood"] = mood
+     return c

@@ -1,0 +1,1693 @@
+diff -ruN -x __pycache__ lr-orig/scripts/core/answer_checker.gd lr-round25/scripts/core/answer_checker.gd
+--- lr-orig/scripts/core/answer_checker.gd	2026-12-08 15:37:16.392295187 +0000
++++ lr-round25/scripts/core/answer_checker.gd	2026-12-09 16:38:27.594850993 +0000
+@@ -57,10 +57,14 @@
+ 
+ 	var best_sim := -1.0
+ 	var best_plain := ""
++	var best_key := -1.0
+ 	for a in accepted:
+ 		var pattern: String = a
+ 		if pattern.contains("*"):
+-			if TextUtil.pattern_regex(pattern).search(u) != null:
++			# A name slot ("Jag heter *", or a bare * after "Vad heter du?") takes a name, not a sentence of the lesson:
++			# "Kaffe, tack." and "Hej då!" are not names (round 20). Other slots (a food, a place) are unchanged.
++			var name_slot: bool = _name_cue(pattern) or _name_cue(String(opts.get("npc_line", "")))
++			if TextUtil.pattern_regex(pattern).search(u) != null and (not name_slot or _new_name_words(u, pattern, vocab)):
+ 				res.verdict = "correct"
+ 				res.similarity = 1.0
+ 				res.best = pattern
+@@ -77,6 +81,11 @@
+ 		var sim := TextUtil.similarity(u, na)
+ 		if sim > best_sim:
+ 			best_sim = sim
++		# The reply judged against is the one that shares the most words with the answer (0.9.84); spelling breaks a tie.
++		# Before, the closest spelling won, so "Jag jordgubbar älskar" was judged against "Jag gillar ost" and named its words.
++		var key := float(_shared_words(u, na)) + 0.5 * sim + (2.0 if _same_words(u, na) else 0.0)
++		if key > best_key:
++			best_key = key
+ 			best_plain = pattern
+ 	if best_plain.is_empty():
+ 		best_plain = model_reply
+@@ -116,7 +125,7 @@
+ 			return res
+ 
+ 	# Small typos (one wrong letter, or å/ä/ö typed as a/o): accepted, and pointed out
+-	var typo := _typo_match(ut, accepted)
++	var typo := _typo_match(ut, accepted, vocab)
+ 	if not typo.is_empty():
+ 		res.verdict = "close"
+ 		res.best = typo.best
+@@ -137,6 +146,21 @@
+ 			res.best = a
+ 			res.message = _praise(u)
+ 			return res
++	# Polite words only ("Tack!", "Okej, tack!"): the same reply when the learner says the same polite words, however
++	# often ("Tack, tack!", round 20). A different polite word is not: "Hej, tack" is not a reply to "God morgon!".
++	if u_core.is_empty():
++		var u_polite := _polite_set(ut)
++		if not u_polite.is_empty():
++			for a in accepted:
++				if String(a).contains("*"):
++					continue
++				var at_polite := TextUtil.tokens(a)
++				if _core(at_polite).is_empty() and _polite_set(at_polite) == u_polite:
++					res.verdict = "alt"
++					res.similarity = 1.0
++					res.best = a
++					res.message = "That works! Another common way to say it: «%s»." % a
++					return res
+ 	# Another valid way: all the words of an accepted reply, in the same order,
+ 	# plus up to 3 extra real words that don't change the meaning.
+ 	for a in accepted:
+@@ -146,7 +170,7 @@
+ 		if a_core.size() == 0:
+ 			continue
+ 		var extras = _extras_if_subsequence(a_core, u_core)
+-		if extras != null and extras.size() <= 3 and _polarity(ut) != "mixed":
++		if extras != null and extras.size() <= 3 and _polarity(ut) != "mixed" and not _drill_extras(extras, opts, user_text, a_core):
+ 			# Up to two words the lesson does not list are a name or a place, and are fine (0.9.81)
+ 			var ok := true
+ 			var unknown := 0
+@@ -236,9 +260,15 @@
+ 		lines.append("These do not fit here: %s." % stray_txt)
+ 	var head := " ".join(lines)
+ 	var prefix := (head + " ") if head != "" else "Not quite. "
++	# The way to say it that is shown has the same yes or no as the learner's words (round 21): a "Nej" is not answered
++	# with "Ja, jag vill gärna komma." The model reply is shown when it has the same side, as before.
++	var shown: String = model_reply
++	var side: String = _polarity(ut)
++	if side != "" and side != "mixed" and _polarity(TextUtil.tokens(model_reply)) != side and _same_side(side, accepted):
++		shown = _same_side_reply(side, accepted, model_reply)
+ 	res.verdict = "wrong"
+ 	res.error_type = "vocab"
+-	res.message = prefix + ("Here is one way to say it: «%s». Listen once more, then try it yourself." % model_reply)
++	res.message = prefix + ("Here is one way to say it: «%s». Listen once more, then try it yourself." % shown)
+ 	res.best = model_reply
+ 	return res
+ 
+@@ -303,6 +333,40 @@
+ 	return out
+ 
+ 
++## The polite words of an answer, each once, sorted (round 20): "Tack, tack" and "Tack" have the same set.
++static func _polite_set(tokens: PackedStringArray) -> Array:
++	var out: Array = []
++	for t in tokens:
++		if not out.has(t):
++			out.append(t)
++	out.sort()
++	return out
++
++
++## True if the words ask for a name: "heter" or "namn" (round 20). The name slot of a reply then takes names only.
++static func _name_cue(text: String) -> bool:
++	for t in TextUtil.tokens(text):
++		if t == "heter" or t == "namn":
++			return true
++	return false
++
++
++## True if a name slot takes only words the lesson does not teach (round 20): "Anna" yes, "Kaffe", "Hej" or "Va" no. The
++## words the pattern gives are not the slot. With no vocabulary given, nothing is restricted.
++static func _new_name_words(u: String, pattern: String, vocab: Dictionary) -> bool:
++	if vocab.is_empty():
++		return true
++	var left: Array = Array(TextUtil.tokens(pattern.replace("*", " ")))
++	for t in TextUtil.tokens(u):
++		var i := left.find(t)
++		if i >= 0:
++			left.remove_at(i)
++		elif vocab.has(t) or FILLERS.has(t):
++			# "Va?", "Hm" and "Ja" are interjections the lesson lists as names, not names (round 20)
++			return false
++	return true
++
++
+ ## If `needle` appears in order inside `hay`, returns the extra words of `hay`;
+ ## otherwise returns null.
+ static func _extras_if_subsequence(needle: PackedStringArray, hay: PackedStringArray):
+@@ -316,6 +380,32 @@
+ 	return extras if i == needle.size() else null
+ 
+ 
++## True when a grammar drill's answer has an extra word that is not a polite word, in the same sentence as the answer
++## (round 21). "Nej, för kallt." is not another way to say "Nej tack.": the drill asks for the short answer. A remark
++## after a full stop, once the answer is complete ("Ja, jag är ny här. Jag är trött."), is a second sentence, and is not
++## counted here (round 20). In a conversation a reason is fine.
++static func _drill_extras(extras: Array, opts: Dictionary, user_text: String, a_core: PackedStringArray) -> bool:
++	if not bool(opts.get("strict", false)):
++		return false
++	var content: bool = false
++	for x in extras:
++		if not FILLERS.has(str(x)):
++			content = true
++	if not content:
++		return false
++	# The first sentence: the text up to its first full stop, question mark or exclamation mark
++	var head: String = user_text
++	for mark in [".", "!", "?"]:
++		var parts: PackedStringArray = head.split(mark)
++		head = parts[0] if parts.size() > 0 else ""
++	# No sentence break at all: the extra words are in the answer's own sentence
++	if head == user_text:
++		return true
++	# A break: the words after it are a remark when the first sentence is the whole answer; otherwise they are part of
++	# the answer's sentence, and the drill does not take them
++	return " ".join(_core(TextUtil.tokens(head))) != " ".join(a_core)
++
++
+ static func _praise(u: String) -> String:
+ 	var options := ["Perfect!", "Exactly right!", "Great, that's natural Swedish!", "Yes! Well said."]
+ 	return options[absi(u.hash()) % options.size()]
+@@ -397,6 +487,28 @@
+ 	return fallback
+ 
+ 
++## True if the answer and the reply have the same words in any order, not counting the small polite ones (0.9.84).
++## "får Vi se" and "Vi får se" have the same words, so the order is the only difference.
++static func _same_words(user_norm: String, reply_norm: String) -> bool:
++	var a := _core(TextUtil.tokens(user_norm))
++	var b := _core(TextUtil.tokens(reply_norm))
++	if a.is_empty() or a.size() != b.size():
++		return false
++	a.sort()
++	b.sort()
++	return a == b
++
++
++## How many of the answer's words (not the small polite ones) the reply also has (0.9.84).
++static func _shared_words(user_norm: String, reply_norm: String) -> int:
++	var reply_words := _core(TextUtil.tokens(reply_norm))
++	var n := 0
++	for t in _core(TextUtil.tokens(user_norm)):
++		if reply_words.has(t):
++			n += 1
++	return n
++
++
+ ## True if the two word lists share a word (0.9.81).
+ static func _shares(a: PackedStringArray, b: PackedStringArray) -> bool:
+ 	for t in a:
+@@ -421,14 +533,16 @@
+ 		return out
+ 	if p_user != "" and _same_side(p_user, accepted) and _missing(bc, uc).size() <= MAX_EXTRA_WORDS:
+ 		out.place = _place(user_text, ut, bc, asked)
+-		if out.place != "" and p_user == "yes":
++		# "Ja, i Arizona" to "Har du familj här i Sverige?" contradicts the question, so it is asked about. "Ja från Arizona"
++		# (a place of origin) does not, so it is understood, with the place for the talk to answer (0.9.84)
++		if out.place != "" and p_user == "yes" and _place_is_location(ut, bc, asked):
+ 			out.place = ""
+-			out.kind = "unclear"     # "Ja, i Arizona": a yes with a place could mean two things
++			out.kind = "unclear"
+ 			return out
+ 		out.kind = p_user
+ 		out.reply = best_plain if _polarity(bt) == p_user else _same_side_reply(p_user, accepted, best_plain)
+ 		return out
+-	if not vocab.is_empty() and _slot(uc, bc, vocab):
++	if not vocab.is_empty() and _slot(uc, bc, vocab, asked):
+ 		out.kind = "slot"
+ 		out.place = _place(user_text, ut, bc, asked)
+ 		return out
+@@ -444,7 +558,9 @@
+ ## True if the learner's words are the reply with one middle part swapped for a name or place that the
+ ## lesson does not list ("Jag bor i Göteborg" for "Jag bor nära stationen") (0.9.81). The swapped part is at
+ ## most three words, has a word the lesson does not list, and keeps the rest of the sentence or names a place.
+-static func _slot(uc: PackedStringArray, bc: PackedStringArray, vocab: Dictionary) -> bool:
++## A place alone, with none of the rest of the sentence, is taken only when the line asks where ("Och var bor du?"),
++## so "I Solberga." is not a slot for "God morgon!" (round 20).
++static func _slot(uc: PackedStringArray, bc: PackedStringArray, vocab: Dictionary, asked: PackedStringArray) -> bool:
+ 	var start := 0
+ 	while start < uc.size() and start < bc.size() and uc[start] == bc[start]:
+ 		start += 1
+@@ -468,23 +584,42 @@
+ 			unknown += 1
+ 	if unknown == 0:
+ 		return false
+-	return start + end >= 1 or place_word
++	if start + end >= 1:
++		return true
++	return place_word and (asked.has("var") or asked.has("vart"))
+ 
+ 
+ ## The place the learner names after "från" or "i" ("från Arizona", "i Göteborg"), with a capital, or "" (0.9.81).
+ ## A place the question already names ("i Sverige") is not news, so it is not taken.
+ static func _place(user_text: String, ut: PackedStringArray, reply_core: PackedStringArray, asked: PackedStringArray) -> String:
++	var i := _place_at(ut, reply_core, asked)
++	if i < 0:
++		return ""
++	var raw := _raw_word(user_text, ut[i + 1])
++	if raw == raw.to_upper():
++		raw = raw.to_lower()
++	return raw.substr(0, 1).to_upper() + raw.substr(1)
++
++
++## The index of the place word ("från", "i", ...) that the place follows, or -1 (0.9.84).
++static func _place_at(ut: PackedStringArray, reply_core: PackedStringArray, asked: PackedStringArray) -> int:
+ 	for i in range(ut.size() - 1):
+ 		if not PLACE_WORDS.has(ut[i]):
+ 			continue
+ 		var w: String = ut[i + 1]
+ 		if FILLERS.has(w) or LINKING_WORDS.has(w) or PLACE_WORDS.has(w) or reply_core.has(w) or asked.has(w) or YES_WORDS.has(w) or NO_WORDS.has(w):
+ 			continue
+-		var raw := _raw_word(user_text, w)
+-		if raw == raw.to_upper():
+-			raw = raw.to_lower()
+-		return raw.substr(0, 1).to_upper() + raw.substr(1)
+-	return ""
++		return i
++	return -1
++
++
++## True if the place says where someone is ("i Arizona", "på Kuba"), or the line asks where (var, vart). A place of
++## origin ("från Arizona") does not contradict a question about being here, so it is understood (0.9.84).
++static func _place_is_location(ut: PackedStringArray, reply_core: PackedStringArray, asked: PackedStringArray) -> bool:
++	if asked.has("var") or asked.has("vart"):
++		return true
++	var i := _place_at(ut, reply_core, asked)
++	return i >= 0 and (ut[i] == "i" or ut[i] == "på")
+ 
+ 
+ ## The word as the learner typed it (with its capitals), or the word itself if it is not found (0.9.81).
+@@ -508,7 +643,7 @@
+ 
+ ## Finds an accepted reply that differs from the user's words only by small
+ ## typos. Returns {best, fixes} or {}.
+-static func _typo_match(ut: PackedStringArray, accepted: Array) -> Dictionary:
++static func _typo_match(ut: PackedStringArray, accepted: Array, vocab: Dictionary) -> Dictionary:
+ 	for a in accepted:
+ 		if String(a).contains("*"):
+ 			continue
+@@ -523,7 +658,7 @@
+ 			for i in u.size():
+ 				if u[i] == t[i]:
+ 					continue
+-				if is_typo(u[i], t[i]):
++				if is_typo(u[i], t[i]) and not _other_word(u[i], t[i], vocab):
+ 					fixes.append("«%s» → [b]%s[/b]" % [u[i], t[i]])
+ 				else:
+ 					ok = false
+@@ -546,3 +681,9 @@
+ 
+ static func _no_dots(t: String) -> String:
+ 	return t.replace("å", "a").replace("ä", "a").replace("ö", "o")
++
++
++## True if the typed word is a word the lesson knows and is not the reply's word ("nej" for "hej", "hem" for "hej"): a
++## different word, not a misspelling (round 20). The å/ä/ö typing is still a typo ("far" for "får").
++static func _other_word(typed: String, word: String, vocab: Dictionary) -> bool:
++	return not vocab.is_empty() and vocab.has(typed) and _no_dots(typed) != _no_dots(word)
+diff -ruN -x __pycache__ lr-orig/scripts/core/dialogue.gd lr-round25/scripts/core/dialogue.gd
+--- lr-orig/scripts/core/dialogue.gd	2026-12-08 15:37:16.392339122 +0000
++++ lr-round25/scripts/core/dialogue.gd	2026-12-10 01:42:40.589613931 +0000
+@@ -98,7 +98,7 @@
+ ## is not an answer to the person's own question (see conversation_panel.gd).
+ const STRONG: Array = ["buy", "price", "menu", "buy_what", "have", "where", "pay", "work", "member", "help", "haircut", "todo", "directions",
+ 	"time", "day", "till", "receipt", "try_on", "train", "repeat", "slower", "lost", "meaning", "english", "how_say", "bye", "leaving", "q_name", "q_live",
+-	"q_work", "q_like", "q_from", "q_free", "q_age", "q_family", "q_relative", "q_long", "how_q", "opinion_q", "elsewhere", "category", "absent", "maybe", "milk", "exchange", "size_no", "free", "swish", "when_q", "invite", "when_at", "visit"]
++	"q_work", "q_like", "q_from", "q_free", "q_age", "q_family", "q_relative", "q_long", "how_q", "opinion_q", "elsewhere", "category", "absent", "maybe", "milk", "exchange", "size_no", "free", "swish", "when_q", "invite", "when_at", "visit", "missed", "unstocked"]
+ ## Kinds of move that may be the answer to a question the person asked.
+ const ANSWERISH: Array = ["yes", "no", "state", "ack", "unknown"]
+ ## Kinds of move that only keep contact (a greeting, a name, thanks): never an answer.
+@@ -337,6 +337,18 @@
+ 			continue
+ 		if str(mv["k"]) == "price" and _price_said_already(mv, left):
+ 			continue
++		# An item this place does not stock, and no shop sells (round 23): "Glass har vi inte."
++		if str(mv["k"]) == "unstocked":
++			known += 1
++			var pr: Dictionary = mv["p"]
++			_say(r, _cap(_plain(str(pr["name"])).to_lower()) + " har vi inte.", "We don't have " + _plain(str(pr["name_en"])) + ".")
++			continue
++		# A part of an order that the shop does not follow is said back as not caught (round 23). It is a statement, so the
++		# question the reply ends with stays the only one.
++		if str(mv["k"]) == "missed":
++			known += 1
++			_say(r, "Jag förstod inte «" + str(mv.get("t", "")) + "».", "I didn't catch “" + str(mv.get("t", "")) + "”.")
++			continue
+ 		if str(mv["k"]) == "unknown":
+ 			unknown += 1
+ 			unknown_raw += " " + str(mv.get("t", ""))
+@@ -583,6 +595,131 @@
+ 	return len(moves) > 0
+ 
+ 
++## True when every move in a clause is part of an answer: a yes, a no, a state, an ack or a phatic word. A question,
++## a request or a word nothing is known about is not, so a line that asks something is never taken as one answer.
++static func is_answer_only(moves: Array) -> bool:
++	for m in moves:
++		var k: String = str(m["k"])
++		if not (k in ["yes", "no", "state", "ack"] or k in PHATIC):
++			return false
++	return true
++
++
++## True when a part of a line asks something (round 20): it ends with a question mark, or it opens with a question word
++## and the line does not end in a full stop or an exclamation mark ("Var finns mjölken"). The clauses have lost their
++## marks by then, so the whole line is what says whether "Vad skönt!" is a remark. A statement with a strong word
++## ("jobba") does not ask.
++static func asks(part: String, line: String) -> bool:
++	if part.strip_edges().ends_with("?"):
++		return true
++	var mark: String = line.strip_edges()
++	if mark.ends_with("!") or mark.ends_with("."):
++		return false
++	var f: Array = words(part)
++	return len(f) > 0 and str(f[0]) in QUESTION_STARTS
++
++
++## Polite words that belong to any answer, folded as words() folds them. The same list as the checker's FILLERS.
++const POLITE_WORDS: Array = ["hej", "tack", "ursakta", "okej", "ja", "jo", "sa", "och", "du", "hm", "va"]
++## The words a talk line can open with before a second request (round 21): a yes, a no, a greeting.
++const LEAD_WORDS: Array = ["ja", "nej", "hej", "okej", "jo", "hejsan", "hallo"]
++## The kinds of move that, after a lead word, make the rest of the line a request or thanks the talk answers apart (round 21).
++const SECOND_KINDS: Array = ["buy", "elsewhere", "lost", "thanks"]
++
++
++## The words the replies are made of, folded as words() folds them (round 20). A reply with a * adds nothing: its
++## words are not fixed.
++static func reply_words(replies: Array) -> Array:
++	var out: Array = []
++	for r in replies:
++		var s: String = str(r)
++		if "*" in s:
++			continue
++		for w in words(s):
++			if not (w in out):
++				out.append(w)
++	return out
++
++
++## The words of a part of a line that are not polite words (round 20).
++static func _content_words(clause: String) -> Array:
++	var out: Array = []
++	for w in words(clause):
++		if not (w in POLITE_WORDS):
++			out.append(w)
++	return out
++
++
++## True when a part of a grammar drill's line is fine (round 20): only polite words, the reply's own words, or a
++## question the talk answers (asks). Any other part is a remark the drill does not ask for, so the whole line is judged
++## as the answer, and one part that matches does not get the rest accepted. A statement with a strong word ("Jag förstår
++## inte") is not a question, so it is not let through (round 20).
++static func drill_part_ok(clause: String, reply: Array, line: String) -> bool:
++	var content: Array = _content_words(clause)
++	if len(content) == 0:
++		return true
++	for w in content:
++		if not (w in reply):
++			return asks(clause, line)
++	return true
++
++
++## The moves a part of a drill's line is given (round 20). None when the part is the reply's own words, or when the
++## whole line is the answer; otherwise the moves it has. Taking the moves away keeps "kaffe" (a buy word) from making
++## a word-order mistake into a request for coffee.
++static func drill_moves(clause: String, moves: Array, reply: Array, whole: bool) -> Array:
++	if whole:
++		return []
++	var content: Array = _content_words(clause)
++	if len(content) > 0:
++		var own: bool = true
++		for w in content:
++			if not (w in reply):
++				own = false
++		if own:
++			return []
++	return moves
++
++
++## A talk line that opens with a yes, a no or a greeting, then asks for something else or says thanks ("Ja, en kanelbulle,
++## tack.", "Hej, tack") (round 21). The opening word is the answer; the rest is side talk the NPC answers, so the request is
++## not absorbed into the answer. The moves of the rest decide, not the commas: "Ja en kanelbulle tack" is cut the same way.
++## [] when the line is not cut.
++static func lead_split(text: String, st: Dictionary, ctx: Dictionary) -> Array:
++	var toks: Array = []
++	for t in text.strip_edges().split(" ", false):
++		toks.append(str(t))
++	if len(toks) < 2:
++		return []
++	var lead_tok: String = str(toks[0])
++	if not (_bare(lead_tok) in LEAD_WORDS):
++		return []
++	var rest_toks: Array = []
++	for i in range(1, len(toks)):
++		rest_toks.append(str(toks[i]))
++	var rest: String = _join(rest_toks, " ")
++	for m in moves_of(rest, st, ctx):
++		if str(m["k"]) in SECOND_KINDS:
++			return [lead_tok.replace(",", ""), rest]
++	return []
++
++
++## True when every move is of one kind (round 21).
++static func _only_kind(moves: Array, kind: String) -> bool:
++	if len(moves) == 0:
++		return false
++	for m in moves:
++		if str(m["k"]) != kind:
++			return false
++	return true
++
++
++## True when a greeting is followed by an origin phrase: "från" and a place (round 21). "Från" is the only word that makes
++## a greeting's leftover words a place; "Hej, välkommen" and "Hej, trevlig dag" stay greetings, and so does "Hej Maja".
++static func _origin_after_greeting(f: Array) -> bool:
++	return "fran" in f
++
++
+ ## True when the moves hold an order that can be carried out here and now.
+ static func is_order(moves: Array, ctx: Dictionary) -> bool:
+ 	if not bool(ctx.get("at_work", false)):
+@@ -645,6 +782,10 @@
+ 		return []
+ 	var out: Array = _detect(seg, f, st, ctx)
+ 	if len(out) > 0:
++		# A greeting followed by an origin phrase ("Hej från Arizona") keeps the phrase as unknown, so the talk says it did
++		# not catch it rather than dropping it (round 21)
++		if _only_kind(out, "greet") and _origin_after_greeting(f):
++			out.append({"k": "unknown", "t": seg})
+ 		return _with_text(out, seg)
+ 	# Nothing matched: was one word a slip of the tongue or a typo?
+ 	var guess: Dictionary = _fuzzy(f, ctx)
+@@ -897,7 +1038,8 @@
+ 		else:
+ 			var t2: Dictionary = _topic(f)
+ 			# A lone "Mamma?" is not a topic to talk about: it is unclear, and the talk asks what is meant (0.9.78)
+-			if len(t2) > 0 and not _any(f, YES) and not _any(f, NO) and not _family_alone(f):
++			if len(t2) > 0 and not _any(f, YES) and not _any(f, NO) and not _family_alone(f) \
++					and _topic_claim(is_q, f, pend_t):
+ 				out.append({"k": "topic", "topic": t2})
+ 
+ 	# --- thanks, sorry, kind words
+@@ -1048,6 +1190,7 @@
+ 			out.append({"k": "ticket_offer", "items": hits, "retur": "retur" in f})
+ 		else:
+ 			out.append({"k": "buy", "items": hits})
++			_order_parts(f, ctx, out)
+ 		return out
+ 	if opinion:
+ 		return out
+@@ -1055,7 +1198,8 @@
+ 	var other: Array = find_products(f, ctx.get("all_products", []))
+ 	if len(other) > 0 and (asks_price or asks_have or asks_where or _any(f, BUY_VERBS) or (_any(f, WANT_WORDS) and ("jag" in f or "tack" in f)) \
+ 			or ("tack" in f and n <= 4)):
+-		out.append({"k": "elsewhere", "items": other})
++		for m in _missing_moves(other):
++			out.append(m)
+ 		return out
+ 	var word_hit: Dictionary = _shop_word(f, ctx.get("shop_words", {}))
+ 	if len(word_hit) > 0:
+@@ -1581,6 +1725,35 @@
+ 	return len(_topic(f)) > 0
+ 
+ 
++## Words that say when something happens or how often (round 24): "Springer varje dag." says what the learner does.
++const TIME_WORDS: Array = ["varje", "ofta", "ibland", "alltid", "sallan", "nastan", "kvall", "kvallen", "morgon", "morgonen",
++	"helg", "helgen", "vecka", "veckan", "idag", "imorse", "ikvall"]
++
++
++## Copula words that say what a thing is like: "Katter är söta." (round 24)
++const COPULAS: Array = ["ar", "var", "blir"]
++
++
++## True when the word is one of the topic words (round 24).
++static func _is_topic_word(w: String) -> bool:
++	for t in TOPICS:
++		if w in t["keys"]:
++			return true
++	return false
++
++
++## Whether a clause that names a topic says something about it (round 24). With no question open, a topic is answered with
++## its opinion only when the clause is a question, about the learner ("Jag cyklar.", "Jag springer fort."), gives a time
++## ("Springer varje dag."), says what the topic is like ("Katter är söta."), or ends on a topic word, as a noun phrase or a
++## list does ("Söta katter!", "Katter och hundar."). Otherwise the word is asked about: "Katten sjunger." has a verb that
++## does not go with the topic, so the talk says it does not know «sjunger». An open question gives the words their context,
++## so it is read as before.
++static func _topic_claim(is_q: bool, f: Array, pend_t: String) -> bool:
++	if pend_t != "" or is_q or "jag" in f or "vi" in f or _any(f, TIME_WORDS) or _any(f, COPULAS):
++		return true
++	return len(f) > 0 and _is_topic_word(str(f[len(f) - 1]))
++
++
+ static func _place(f: Array) -> Dictionary:
+ 	for p in PLACES:
+ 		if _any(f, p["keys"]):
+@@ -2273,7 +2446,7 @@
+ 	r["business"] = true
+ 	var mood: String = str(ctx.get("mood", "kind"))
+ 	if not bool(ctx.get("at_work", false)):
+-		_come_in(ctx, r)
++		_come_in_items(items, ctx, r)
+ 		return
+ 	if len(items) > 0 and bool(items[0]["amb"]):
+ 		var options: Array = []
+@@ -2365,7 +2538,7 @@
+ 			_ask(r, 6, "Nej, tyvärr, det har vi inte. Vad vill du ha?", "No, sorry, we don't have that. What would you like?", {"t": "what"})
+ 		return
+ 	if not bool(ctx.get("at_work", false)):
+-		_come_in(ctx, r)
++		_come_in_items(items, ctx, r)
+ 		return
+ 	for it in items:
+ 		var p: Dictionary = it["p"]
+@@ -2554,10 +2727,98 @@
+ 
+ ## You asked for something the person only does at their place of work.
+ static func _come_in(ctx: Dictionary, r: Dictionary) -> void:
++	_come_in_say(r, "Javisst! Kom in, så hjälper jag dig.", "Of course! Come inside and I'll help you.")
++
++
++## Words that end a phrase in an order (round 23): "en kaffe och en fisk" has two phrases, "kaffe" and "fisk".
++const ORDER_BREAKS: Array = ["och", "med", "tack", "eller", "i", "for", "ja", "nej", "bara", "just", "har", "vill", "kan", "far", "fa", "ska"]
++
++
++## Some of an order is sold here and some is not (round 23). Each part that is not sold here is answered as it would be on its
++## own: a thing sold at another shop gets that shop's line (elsewhere), and a word the talk does not know is said back as not
++## caught, never guessed at. It is called only for a buy move, so it reads the items after "en" or "ett" in an order.
++static func _order_parts(f: Array, ctx: Dictionary, out: Array) -> void:
++	var here: Array = ctx.get("products", [])
++	var missing: Array = []
++	for it in find_products(f, ctx.get("all_products", [])):
++		if not _same_product(it, here):
++			missing.append(it)
++	for m in _missing_moves(missing):
++		out.append(m)
++	for w in _unsold_words(f, here, ctx.get("all_products", [])):
++		out.append({"k": "missed", "t": w})
++
++
++## What to say about items this place does not stock (round 23). Most items are on some shop's shelves, so they get that shop's
++## line (elsewhere). A restaurant item (flagged in life.json) is on no shop's shelves, so it gets "not here" and no shop: the
++## elsewhere line for its section would name this very café.
++static func _missing_moves(found: Array) -> Array:
++	var away: Array = []
++	var out: Array = []
++	for it in found:
++		if bool(it["p"].get("restaurant", false)):
++			out.append({"k": "unstocked", "p": it["p"]})
++		else:
++			away.append(it)
++	if len(away) > 0:
++		out.insert(0, {"k": "elsewhere", "items": away})
++	return out
++
++
++## True when the match (from find_products) is one of the products in the list, by product id (round 23).
++static func _same_product(it: Dictionary, products: Array) -> bool:
++	for p in products:
++		if str(p["id"]) == str(it["p"]["id"]):
++			return true
++	return false
++
++
++## The head word of each phrase after "en" or "ett" that is not a product here or anywhere (round 23). A phrase runs to the next
++## break word, and its head is the last word before that break: "en stor fisk" has the head "fisk", and "en stor kaffe" has none.
++static func _unsold_words(f: Array, here: Array, all: Array) -> Array:
++	var out: Array = []
++	for i in range(len(f)):
++		if str(f[i]) != "en" and str(f[i]) != "ett":
++			continue
++		var head: String = ""
++		var j: int = i + 1
++		while j < len(f) and not (str(f[j]) in ORDER_BREAKS):
++			head = str(f[j])
++			j += 1
++		if head == "" or len(find_products([head], here)) > 0 or len(find_products([head], all)) > 0:
++			continue
++		if not (head in out):
++			out.append(head)
++	return out
++
++
++## Where the things a place sells are, for a reply given outside it (round 22). Only the services a talk in the street can
++## name, under the keys ELSEWHERE uses for them (cafe, food, bike). Any other service keeps the general line.
++const INSIDE_SV: Dictionary = {"cafe": "konditoriet", "food": "mataffären", "bike": "cykelbutiken"}
++const INSIDE_EN: Dictionary = {"cafe": "the pastry shop", "food": "the grocery store", "bike": "the bicycle shop"}
++
++
++## You asked for something this place sells, outside it (round 22): the person says where it is inside, and asks you to come
++## in. "Javisst! Det har vi inne i konditoriet. Kom in, så hjälper jag dig." It names the thing's place, so it is not the
++## shop's general line (which stays for the other replies and for a service with no name here).
++static func _come_in_items(items: Array, ctx: Dictionary, r: Dictionary) -> void:
++	var service: String = str(ctx.get("service", ""))
++	if len(items) == 0 or not (service in INSIDE_SV):
++		_come_in(ctx, r)
++		return
++	var sv_det: String = "Det har vi" if len(items) == 1 else "De här har vi"
++	var en_det: String = "We have that" if len(items) == 1 else "We have those"
++	_come_in_say(r, "Javisst! " + sv_det + " inne i " + str(INSIDE_SV[service]) + ". Kom in, så hjälper jag dig.",
++		"Of course! " + en_det + " inside " + str(INSIDE_EN[service]) + ". Come inside and I'll help you.")
++
++
++## Says the come-in line once per reply (the guard is on the reply record, which is new each turn), with the tip on how to
++## get inside (round 22: split out of _come_in).
++static func _come_in_say(r: Dictionary, sv: String, en: String) -> void:
+ 	if int(r["came_in"]) > 0:
+ 		return
+ 	r["came_in"] = 1
+-	_say(r, "Javisst! Kom in, så hjälper jag dig.", "Of course! Come inside and I'll help you.")
++	_say(r, sv, en)
+ 	r["tip"] = "They help you inside their workplace. Walk to the door behind them and press F, then talk to them again."
+ 
+ 
+diff -ruN -x __pycache__ lr-orig/scripts/ui/conversation_panel.gd lr-round25/scripts/ui/conversation_panel.gd
+--- lr-orig/scripts/ui/conversation_panel.gd	2026-12-08 15:37:16.391917415 +0000
++++ lr-round25/scripts/ui/conversation_panel.gd	2026-12-09 16:31:38.216770877 +0000
+@@ -738,8 +738,46 @@
+ 	var clause_moves: Array = []
+ 	var verdicts: Array = []
+ 	var opts: Dictionary = _check_opts(ex)
+-	for c in Dialogue.clauses(text):
++	# A line the checker accepts as a whole is one answer, even where the clause split would cut it ("Wow, vad gott!"
++	# was cut at the comma, and "vad, gott" was then reported as left out) (0.9.84). Only when no part of it asks
++	# anything: "Ja, gärna. Vilken tid?" keeps its question as its own piece, so the person in the talk answers it.
++	var whole: Dictionary = AnswerChecker.check(text, accepted, model, Content.form_index, opts)
++	var pieces: Array = Dialogue.clauses(text)
++	var answer_only: bool = true
++	var asks: bool = false
++	for c in pieces:
++		var c_moves: Array = Dialogue.moves_of(String(c), _st, ctx)
++		if not Dialogue.is_answer_only(c_moves):
++			answer_only = false
++		if Dialogue.asks(String(c), text):
++			asks = true
++	# A line the checker accepts whole, with no part that asks, is one answer: "Ja, jag vill jobba här." is not cut at its
++	# comma and judged on "Ja" alone (round 20; the cut gave "Adding tack" for a correct sentence)
++	if (answer_only or not asks) and whole.verdict in ["correct", "close", "alt"]:
++		pieces = [text]
++	# A talk line that opens with a yes, a no or a greeting, then asks for something else or says thanks, is cut after its
++	# opening word (round 21): "Ja, en kanelbulle, tack." answers with "Ja", and the bun is side talk. Only where the clauses
++	# did not already cut it, and never in a grammar drill.
++	if not bool(opts.get("strict", false)) and pieces.size() == 1 and not (whole.verdict in ["correct", "close", "alt"]):
++		var cut: Array = Dialogue.lead_split(text, _st, ctx)
++		# Only when the opening word is itself a right answer: "Ja tack, tack" to "Akta dig för stenen!" is not cut
++		if cut.size() > 0 and AnswerChecker.is_success(AnswerChecker.check(String(cut[0]), accepted, model, Content.form_index, opts)):
++			pieces = cut
++	# A grammar drill (round 20): each part must be the reply's own words, polite words, or a question the talk
++	# answers. Any other part makes the whole line the answer, so one part that matches is not the whole answer.
++	var drill: bool = bool(opts.get("strict", false))
++	var reply_words: Array = Dialogue.reply_words(accepted)
++	var drill_whole: bool = false
++	if drill:
++		for c in pieces:
++			if not Dialogue.drill_part_ok(String(c), reply_words, text):
++				drill_whole = true
++		if drill_whole:
++			pieces = [text]
++	for c in pieces:
+ 		var found: Array = Dialogue.moves_of(String(c), _st, ctx)
++		if drill:
++			found = Dialogue.drill_moves(String(c), found, reply_words, drill_whole)
+ 		clause_texts.append(String(c))
+ 		clause_moves.append(found)
+ 		all_moves.append_array(found)
+diff -ruN -x __pycache__ lr-orig/tools/checker_port.py lr-round25/tools/checker_port.py
+--- lr-orig/tools/checker_port.py	2026-12-08 15:37:16.393359355 +0000
++++ lr-round25/tools/checker_port.py	2026-12-09 16:38:27.595515240 +0000
+@@ -107,10 +107,13 @@
+ 
+     best_sim = -1.0
+     best_plain = ""
++    best_key = -1.0
+     for a in accepted:
+         pattern = str(a)
+         if "*" in pattern:
+-            if pattern_regex(pattern).search(u) is not None:
++            # A name slot takes a name, not a lesson sentence (round 20). Other slots are unchanged.
++            name_slot = _name_cue(pattern) or _name_cue(opts.get("npc_line", ""))
++            if pattern_regex(pattern).search(u) is not None and (not name_slot or _new_name_words(u, pattern, vocab)):
+                 res.update(verdict="correct", similarity=1.0, best=pattern, message=_praise(u))
+                 return res
+             continue
+@@ -121,6 +124,10 @@
+         sim = similarity(u, na)
+         if sim > best_sim:
+             best_sim = sim
++        # The reply judged against shares the most words with the answer (0.9.84); spelling breaks a tie
++        key = _shared_words(u, na) + 0.5 * sim + (2.0 if _same_words(u, na) else 0.0)
++        if key > best_key:
++            best_key = key
+             best_plain = pattern
+     if best_plain == "":
+         best_plain = model_reply
+@@ -156,7 +163,7 @@
+             return res
+ 
+     # Small typos
+-    typo = _typo_match(ut, accepted)
++    typo = _typo_match(ut, accepted, vocab)
+     if typo:
+         fixes = typo["fixes"]
+         res.update(verdict="close", best=typo["best"], similarity=0.95,
+@@ -172,6 +179,17 @@
+         if len(a_core) > 0 and " ".join(a_core) == " ".join(u_core) and _polarity(ut) != "mixed":
+             res.update(verdict="correct", similarity=1.0, best=a, message=_praise(u))
+             return res
++    # Polite words only: the same reply when the same polite words are said, however often (round 20)
++    if len(u_core) == 0:
++        u_polite = _polite_set(ut)
++        if len(u_polite) > 0:
++            for a in accepted:
++                if "*" in str(a):
++                    continue
++                at_polite = tokens(a)
++                if len(_core(at_polite)) == 0 and _polite_set(at_polite) == u_polite:
++                    res.update(verdict="alt", similarity=1.0, best=a, message="That works! Another common way to say it: «%s»." % a)
++                    return res
+ 
+     # Another valid way: all words of an accepted reply in order, plus up to 3 extra real words
+     for a in accepted:
+@@ -181,7 +199,7 @@
+         if len(a_core) == 0:
+             continue
+         extras = _extras_if_subsequence(a_core, u_core)
+-        if extras is not None and len(extras) <= 3 and _polarity(ut) != "mixed":
++        if extras is not None and len(extras) <= 3 and _polarity(ut) != "mixed" and not _drill_extras(extras, opts, user_text, a_core):
+             # Up to two words the lesson does not list are a name or a place, and are fine (0.9.81)
+             ok = True
+             unknown = 0
+@@ -259,8 +277,13 @@
+         lines.append("These do not fit here: %s." % stray_txt)
+     head = " ".join(lines)
+     prefix = (head + " ") if head != "" else "Not quite. "
++    # The way to say it that is shown has the same yes or no as the learner's words (round 21)
++    shown = model_reply
++    side = _polarity(ut)
++    if side not in ("", "mixed") and _polarity(tokens(model_reply)) != side and _same_side(side, accepted):
++        shown = _same_side_reply(side, accepted, model_reply)
+     res.update(verdict="wrong", error_type="vocab", best=model_reply,
+-               message=prefix + ("Here is one way to say it: «%s». Listen once more, then try it yourself." % model_reply))
++               message=prefix + ("Here is one way to say it: «%s». Listen once more, then try it yourself." % shown))
+     return res
+ 
+ 
+@@ -268,6 +291,11 @@
+     return result["verdict"] in ("correct", "close", "alt", "understood")
+ 
+ 
++def _other_word(typed, word, vocab):
++    """A word the lesson knows that is not the reply's word ("nej" for "hej"): not a typo (round 20)."""
++    return len(vocab) > 0 and typed in vocab and _no_dots(typed) != _no_dots(word)
++
++
+ def is_typo(typed, word):
+     if _no_dots(typed) == _no_dots(word):
+         return True
+@@ -326,6 +354,34 @@
+     return [t for t in toks if t not in FILLERS]
+ 
+ 
++def _polite_set(toks):
++    """The polite words of an answer, each once, sorted (round 20)."""
++    out = []
++    for t in toks:
++        if t not in out:
++            out.append(t)
++    out.sort()
++    return out
++
++
++def _name_cue(text):
++    """True if the words ask for a name: "heter" or "namn" (round 20)."""
++    return any(t in ("heter", "namn") for t in tokens(text))
++
++
++def _new_name_words(u, pattern, vocab):
++    """True if a name slot takes only words the lesson does not teach (round 20). No vocabulary: nothing restricted."""
++    if not vocab:
++        return True
++    left = list(tokens(pattern.replace("*", " ")))
++    for t in tokens(u):
++        if t in left:
++            left.remove(t)
++        elif t in vocab or t in FILLERS:
++            return False
++    return True
++
++
+ def _extras_if_subsequence(needle, hay):
+     extras = []
+     i = 0
+@@ -406,14 +462,15 @@
+         return out
+     if p_user != "" and _same_side(p_user, accepted) and len(_missing(bc, uc)) <= MAX_EXTRA_WORDS:
+         out["place"] = _place(user_text, ut, bc, asked)
+-        if out["place"] != "" and p_user == "yes":
++        # "Ja, i Arizona" contradicts "Har du familj här i Sverige?": asked about. "Ja från Arizona" is understood (0.9.84)
++        if out["place"] != "" and p_user == "yes" and _place_is_location(ut, bc, asked):
+             out["place"] = ""
+             out["kind"] = "unclear"
+             return out
+         out["kind"] = p_user
+         out["reply"] = best_plain if _polarity(bt) == p_user else _same_side_reply(p_user, accepted, best_plain)
+         return out
+-    if len(vocab) > 0 and _slot(uc, bc, vocab):
++    if len(vocab) > 0 and _slot(uc, bc, vocab, asked):
+         out["kind"] = "slot"
+         out["place"] = _place(user_text, ut, bc, asked)
+         return out
+@@ -426,7 +483,7 @@
+     return out
+ 
+ 
+-def _slot(uc, bc, vocab):
++def _slot(uc, bc, vocab, asked):
+     """True if the answer is the reply with one middle part swapped for a name or place the lesson does not
+     list (0.9.81). See the GDScript for the rules."""
+     start = 0
+@@ -452,22 +509,53 @@
+             unknown += 1
+     if unknown == 0:
+         return False
+-    return start + end >= 1 or place_word
++    if start + end >= 1:
++        return True
++    return place_word and ("var" in asked or "vart" in asked)
+ 
+ 
+ def _place(user_text, ut, reply_core, asked):
+     """The place after "från" or "i" ("från Arizona"), with a capital, or "" (0.9.81)."""
++    i = _place_at(ut, reply_core, asked)
++    if i < 0:
++        return ""
++    raw = _raw_word(user_text, ut[i + 1])
++    if raw == raw.upper():
++        raw = raw.lower()
++    return raw[:1].upper() + raw[1:]
++
++
++def _place_at(ut, reply_core, asked):
++    """Index of the place word that the place follows, or -1 (0.9.84). Mirrors _place_at in answer_checker.gd."""
+     for i in range(len(ut) - 1):
+         if ut[i] not in PLACE_WORDS:
+             continue
+         w = ut[i + 1]
+         if w in FILLERS or w in LINKING_WORDS or w in PLACE_WORDS or w in reply_core or w in asked or w in YES_WORDS or w in NO_WORDS:
+             continue
+-        raw = _raw_word(user_text, w)
+-        if raw == raw.upper():
+-            raw = raw.lower()
+-        return raw[:1].upper() + raw[1:]
+-    return ""
++        return i
++    return -1
++
++
++def _place_is_location(ut, reply_core, asked):
++    """True if the place says where someone is ("i Arizona"), or the line asks where (var, vart) (0.9.84)."""
++    if "var" in asked or "vart" in asked:
++        return True
++    i = _place_at(ut, reply_core, asked)
++    return i >= 0 and ut[i] in ("i", "på")
++
++
++def _same_words(a, b):
++    """True if the two answers have the same words in any order, not counting the polite ones (0.9.84)."""
++    x = _core(tokens(a))
++    y = _core(tokens(b))
++    return len(x) > 0 and sorted(x) == sorted(y)
++
++
++def _shared_words(a, b):
++    """How many of the answer's words (not the small polite ones) the reply also has (0.9.84)."""
++    reply_words = _core(tokens(b))
++    return sum(1 for t in _core(tokens(a)) if t in reply_words)
+ 
+ 
+ def _raw_word(user_text, word):
+@@ -486,7 +574,7 @@
+     return s
+ 
+ 
+-def _typo_match(ut, accepted):
++def _typo_match(ut, accepted, vocab):
+     for a in accepted:
+         if "*" in str(a):
+             continue
+@@ -499,7 +587,7 @@
+             for i in range(len(u)):
+                 if u[i] == t[i]:
+                     continue
+-                if is_typo(u[i], t[i]):
++                if is_typo(u[i], t[i]) and not _other_word(u[i], t[i], vocab):
+                     fixes.append("«%s» → [b]%s[/b]" % (u[i], t[i]))
+                 else:
+                     ok = False
+@@ -509,6 +597,22 @@
+     return {}
+ 
+ 
++def _drill_extras(extras, opts, user_text, a_core):
++    """Port of AnswerChecker._drill_extras (round 21): in a grammar drill an extra content word in the answer's own
++    sentence is not another answer; words after a full stop that ends the complete answer are a remark."""
++    if not (opts or {}).get("strict", False):
++        return False
++    if all(x in FILLERS for x in extras):
++        return False
++    head = user_text
++    for mark in (".", "!", "?"):
++        parts = head.split(mark)
++        head = parts[0] if parts else ""
++    if head == user_text:
++        return True
++    return " ".join(_core(tokens(head))) != " ".join(a_core)
++
++
+ def _praise(u):
+     options = ["Perfect!", "Exactly right!", "Great, that's natural Swedish!", "Yes! Well said."]
+     return options[sum(ord(c) for c in u) % len(options)]
+@@ -564,7 +668,8 @@
+     ported = {"check", "is_success", "is_typo", "_yes_no_note", "_sort_mistakes", "_word_list", "_core", "_sorted",
+               "_extras_if_subsequence", "_missing", "_all_in", "_typo_match", "_praise", "_no_dots",
+               "_absent", "_polarity", "_unsure", "_same_side", "_same_side_reply", "_shares", "_meaning",
+-              "_slot", "_place", "_raw_word", "_bare"}
++              "_slot", "_place", "_place_at", "_place_is_location", "_shared_words", "_same_words", "_raw_word", "_bare",
++              "_polite_set", "_name_cue", "_new_name_words", "_other_word", "_drill_extras"}
+     gd_funcs = set(re.findall(r"^static func (\w+)\(", checker, re.M))
+     # _sorted is inlined as sorted() in the port
+     for name in sorted(gd_funcs - ported - {"_sorted"}):
+diff -ruN -x __pycache__ lr-orig/tools/test_conversation.py lr-round25/tools/test_conversation.py
+--- lr-orig/tools/test_conversation.py	2026-12-08 15:37:16.393464679 +0000
++++ lr-round25/tools/test_conversation.py	2026-12-08 16:22:15.884925718 +0000
+@@ -67,9 +67,17 @@
+ 
+     As the panel does: the accepted clause is the answer; the other clauses are answered as talk; the followup is the
+     reaction, placed after the answer and any question (Dialogue.respond); a line with a question beside a wrong answer
+-    drops to free talk."""
++    drops to free talk.
++
++    0.9.84: the whole line is checked first, as the panel does; an accepted line is one answer, not cut at a comma.
++    The stand-in judge accepts only an exact match, so the whole line is the one clause when it matches."""
+     all_moves, clause_texts, clause_moves, verdicts = [], [], [], []
+-    for c in ENG["clauses"](text):
++    clauses = [str(c) for c in ENG["clauses"](text)]
++    moved = [ENG["moves_of"](c, st, ctx) for c in clauses]
++    answer_only = all(ENG["is_answer_only"](ms) for ms in moved)
++    asks = any(ENG["asks"](c, text) for c in clauses)
++    pieces = [text] if stand_in(text, accepted) and (answer_only or not asks) else clauses
++    for c in pieces:
+         found = ENG["moves_of"](str(c), st, ctx)
+         clause_texts.append(str(c))
+         clause_moves.append(found)
+@@ -106,7 +114,8 @@
+     """The panel must still make the calls this copy relies on, so the copy cannot drift quietly."""
+     src = open(os.path.join(ROOT, "scripts", "ui", "conversation_panel.gd"), encoding="utf-8").read()
+     body = src[src.index("func _lesson_turn"):src.index("func _side_only")]
+-    for needle in ["Dialogue.split_lesson_turn(", "Dialogue.recast(text)", "Dialogue.respond(all_moves", "any_heard"]:
++    for needle in ["Dialogue.split_lesson_turn(", "Dialogue.recast(text)", "Dialogue.respond(all_moves", "any_heard",
++                   "whole.verdict", "Dialogue.is_answer_only("]:
+         check("panel calls " + needle, needle in body, "conversation_panel.gd _lesson_turn")
+     check("panel no longer asks 'Förstår du?' after every miss", "Förstår du?" not in body, "")
+ 
+diff -ruN -x __pycache__ lr-orig/tools/test_dialogue.py lr-round25/tools/test_dialogue.py
+--- lr-orig/tools/test_dialogue.py	2026-12-08 15:37:16.393507920 +0000
++++ lr-round25/tools/test_dialogue.py	2026-12-09 17:15:40.315198593 +0000
+@@ -87,7 +87,8 @@
+                         "words": [w.lower() for w in it.get("words", [name.lower()])],
+                         "say": it.get("say", name.lower()), "pl": it.get("pl", name.lower()),
+                         "def": it.get("def", it.get("say", name.lower())),
+-                        "where_sv": sec.get("sv", ""), "where_en": sec.get("en", "")})
++                        "where_sv": sec.get("sv", ""), "where_en": sec.get("en", ""),
++                        "section": it.get("section", ""), "restaurant": bool(it.get("restaurant", False))})
+     return out
+ 
+ 
+diff -ruN -x __pycache__ lr-orig/tools/test_plans.py lr-round25/tools/test_plans.py
+--- lr-orig/tools/test_plans.py	2026-12-08 15:37:16.393606532 +0000
++++ lr-round25/tools/test_plans.py	2026-12-08 16:22:15.884730748 +0000
+@@ -52,19 +52,29 @@
+     st = st if st is not None else ENG["new_state"]()
+     if e.get("plan"):
+         ENG["propose"](st, str(e["plan"]))          # conversation_panel _present: the plan is open
++    # conversation_panel._check_opts: a grammar_* drill is strict; the whole line is checked first (0.9.84)
++    strict = bool(e.get("strict", False)) or any(str(s).startswith("grammar_") for s in e.get("skills", []))
++    opts = {"strict": strict, "npc_line": e.get("npc_line", "")}
++    whole = cp.check(text, e["replies"], e["model_reply"], VOCAB, opts)
++    # The whole line is one answer only when the checker accepts it and no part of it asks anything (0.9.85)
++    clauses = [str(c) for c in ENG["clauses"](text)]
++    moved = [ENG["moves_of"](c, st, ctx) for c in clauses]
++    answer_only = all(ENG["is_answer_only"](ms) for ms in moved)
++    asks = any(ENG["asks"](c, text) for c in clauses)
++    pieces = [text] if whole["verdict"] in ("correct", "close", "alt") and (answer_only or not asks) else clauses
+     texts, moves, verdicts = [], [], []
+-    for c in ENG["clauses"](text):
++    for c in pieces:
+         found = ENG["moves_of"](str(c), st, ctx)
+         texts.append(str(c))
+         moves.append(found)
+-        verdicts.append(cp.is_success(cp.check(str(c), e["replies"], e["model_reply"], VOCAB)))
++        verdicts.append(cp.is_success(cp.check(str(c), e["replies"], e["model_reply"], VOCAB, opts)))
+     sp = ENG["split_lesson_turn"](texts, moves, verdicts)
+     answer, side = sp["answer"], sp["side"]
+     if answer == "":
+         npc = ENG["respond"](side, st, ctx)["sv"] if side else ""
+         return {"path": "side_only", "ok": False, "npc": npc, "st": st}
+     judged = str(sp["ok_clause"]) if sp["answer_ok"] else answer
+-    ok = cp.is_success(cp.check(judged, e["replies"], e["model_reply"], VOCAB))
++    ok = cp.is_success(cp.check(judged, e["replies"], e["model_reply"], VOCAB, opts))
+     if not ok and side:
+         r = ENG["turn"](text, st, ctx)              # the person went on to something else: their line is dropped
+         return {"path": "drop", "ok": False, "npc": r["sv"], "st": st}
+diff -ruN -x __pycache__ lr-orig/tools/test_understanding.py lr-round25/tools/test_understanding.py
+--- lr-orig/tools/test_understanding.py	2026-12-08 15:37:16.393561750 +0000
++++ lr-round25/tools/test_understanding.py	2026-12-10 02:03:57.143911785 +0000
+@@ -61,16 +61,64 @@
+     return exchange["model_reply"].replace("{me}", "Anna").replace("{npc}", "Fatima")
+ 
+ 
++def fresh_state():
++    """A new dialogue state and context, as the panel has at the start of a talk (test_conversation.fresh)."""
++    return ENG["new_state"](), td.ctx_for("astrid", at_work=False, name="Liv")
++
++
++def panel_lines(text, exchange, st, ctx):
++    """The parts the panel judges and their moves (conversation_panel._lesson_turn, rounds 19 and 20), in the panel's
++    order: the whole line when the checker accepts it and no part of it asks anything; then, in a grammar drill, the
++    whole line when a part is a remark the drill does not ask for; then each part's moves, where a drill's own words
++    have none (they are the answer, not a request)."""
++    accepted, model = reply_list(exchange), model_of(exchange)
++    opts = opts_for(exchange)
++    whole = cp.check(text, accepted, model, VOCAB, opts)
++    pieces = [str(c) for c in ENG["clauses"](text)]
++    moved = [ENG["moves_of"](c, st, ctx) for c in pieces]
++    answer_only = all(ENG["is_answer_only"](ms) for ms in moved)
++    asks = any(ENG["asks"](c, text) for c in pieces)
++    if whole["verdict"] in ("correct", "close", "alt") and (answer_only or not asks):
++        pieces = [text]
++    # round 21: a talk line that opens with a yes, a no or a greeting, then asks for something else or says thanks, is cut
++    # after its opening word (the panel's lead cut)
++    if not opts.get("strict", False) and len(pieces) == 1 and whole["verdict"] not in ("correct", "close", "alt"):
++        cut = ENG["lead_split"](text, st, ctx)
++        # Only when the opening word is itself a right answer: "Ja tack, tack" to "Akta dig för stenen!" is not cut
++        if len(cut) > 0 and cp.is_success(cp.check(str(cut[0]), accepted, model, VOCAB, opts)):
++            pieces = [str(c) for c in cut]
++    drill = bool(opts.get("strict", False))
++    reply_words = ENG["reply_words"](accepted)
++    drill_whole = False
++    if drill:
++        for c in pieces:
++            if not ENG["drill_part_ok"](c, reply_words, text):
++                drill_whole = True
++        if drill_whole:
++            pieces = [text]
++    moves = []
++    for c in pieces:
++        found = ENG["moves_of"](c, st, ctx)
++        if drill:
++            found = ENG["drill_moves"](c, found, reply_words, drill_whole)
++        moves.append(found)
++    return pieces, moves
++
++
+ def answer_clause_verdict(text, exchange, opts):
+-    """The verdict of the answer in a turn, as the lesson path counts it: a follow-up question is a clause of its
+-    own, and the turn is judged by the clause that is right (conversation_panel _lesson_turn, Dialogue.clauses).
+-    If no clause is right, the first clause's verdict is returned."""
+-    clauses = [str(c) for c in ENG["clauses"](text)] or [text]
+-    results = [cp.check(c, reply_list(exchange), model_of(exchange), VOCAB, opts) for c in clauses]
+-    for r in results:
+-        if cp.is_success(r):
+-            return r
+-    return results[0]
++    """The verdict of the answer in a turn, as conversation_panel._lesson_turn judges it: the parts from panel_lines,
++    each checked, then Dialogue.split_lesson_turn gives the answer: the clause that is right, or, when none is, the
++    joined clauses that are neither a follow-up nor small talk. The answer as a whole is judged, so the message names
++    only words the learner did not say (no leak from a phatic clause such as "Okej.")."""
++    accepted, model = reply_list(exchange), model_of(exchange)
++    st, ctx = fresh_state()
++    texts, moves = panel_lines(text, exchange, st, ctx)
++    verdicts = [cp.is_success(cp.check(c, accepted, model, VOCAB, opts)) for c in texts]
++    split = ENG["split_lesson_turn"](texts, moves, verdicts)
++    if split["answer"] == "":
++        return {"verdict": "side", "message": "", "detail": {}}
++    judged = str(split["ok_clause"]) if split["answer_ok"] else str(split["answer"])
++    return cp.check(judged, accepted, model, VOCAB, opts)
+ 
+ 
+ def left_out_words(message):
+@@ -338,6 +386,548 @@
+     check("the followup and the place reply are different lines", FATIMA_DETAIL != EX["fatima_family"]["followup"], "")
+ 
+ 
++# --- 5. Learner variants across every NPC (0.9.84) ---------------------------------------------------
++# The audit behind 0.9.84: every accepted reply of every exchange, typed the way a learner might type it. Three rules:
++# an exact or lightly changed reply is accepted; a place added to a reply is understood; and a "You left out" word is
++# never a word the learner typed. The named cases were misread before 0.9.84 and are pinned here. The residue that is
++# still not understood is listed in the notes (pattern replies and nonsense word orders from the generator).
++# The swap limit is the count measured on 0.9.84 (not a margin): any new miss fails the check. The place-added misses
++# are named in PLACE_MISS_KNOWN (round 20; they were a count of 3 before). Swaps have none now.
++SWAP_MISS_LIMIT = 0
++# The place-added misses, named (round 20). Four are the known greeting-or-thanks-plus-place cases. Three were understood
++# before round 20 and are not now, on purpose: a bare place ("från Arizona") is taken as an answer only when the line asks
++# where (a place-only slot, "I Solberga." for "God morgon!"). Here the line asks nothing about a place, so these are a
++# greeting with an origin, a "what?" to gossip, and "thanks" to a warning. They are not answers, so not understood.
++# The set is exact: a new miss, or a case that starts to pass, fails the check (it is not a count to be raised).
++PLACE_MISS_KNOWN = {
++    ("greet_bye", "Tack, hej hej från Arizona."),
++    ("nature_rock", "Okej, tack från Arizona."),
++    ("nature_rock", "Tack från Arizona."),
++    ("nature_mushroom", "Okej, tack från Arizona."),
++    ("greet_morning", "Hej från Arizona."),
++    ("hair_gossip", "Va från Arizona."),
++}
++
++
++def fill_reply(reply):
++    return reply.replace("{me}", "Anna").replace("{npc}", "Fatima")
++
++
++def variants_of(reply):
++    """(name, text) pairs: the reply as a learner might type it, with the changes the audit made."""
++    base = re.sub(r"[.!?]+$", "", reply.strip())
++    words = base.split()
++    out = [("exact", reply), ("lower, no punctuation", base.lower()), ("with tack", base + ", tack"),
++           ("with a place", base + " från Arizona.")]
++    if len(words) >= 2:
++        sw = words[:]
++        i = max(range(len(sw)), key=lambda k: len(sw[k].strip(",.!?")))
++        if i > 0:
++            sw[i - 1], sw[i] = sw[i], sw[i - 1]
++            out.append(("two words swapped", " ".join(sw) + "."))
++    if words:
++        core = max(words, key=lambda x: len(x.strip(",.!?"))).strip(",.!?")
++        if len(core) >= 4:
++            out.append(("one letter typo", base.replace(core, core[:2] + core[3:], 1) + "."))
++    return out
++
++
++def learner_variants():
++    print("\n== 5. Learner variants across every NPC: understood, not misread (0.9.84)")
++    named = [
++        ("fatima_recipe", "Wow, vad gott!", "success"),          # was cut at the comma; "vad, gott" named as left out
++        ("fatima_recipe", "Mm, vad gott, tack", "success"),
++        ("elsa_fav", "Jag jordgubbar älskar.", "success"),        # the same words as "Jag älskar jordgubbar."
++        ("goran_cloudy", "får Vi se.", "success"),                # the same words as "Vi får se."
++        ("nature_allemans", "fint Vad.", "success"),
++        ("nils_library", "höger Till.", "success"),
++        ("elsa_music", "Ja från Arizona.", "understood"),         # a talk: a yes with a place of origin is understood
++        ("fatima_family", "Ja, de är från Arizona.", "understood"),
++        # shop_new is a grammar drill (grammar_word_order): judged word by word, so a yes with a place is wrong there
++        # (its message names only the words that are really missing). A drill does not read the meaning (0.9.81).
++        ("shop_new", "Ja från Arizona.", "wrong"),
++        ("shop_new", "Ja, i Arizona.", "wrong"),
++    ]
++    for eid, text, want in named:
++        ex = EX[eid]
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        if want == "success":
++            ok = r["verdict"] in SUCCESS
++        elif want == "understood":
++            ok = r["verdict"] == "understood" and r["detail"].get("word") == "Arizona"
++        elif want == "wrong":
++            ok = r["verdict"] == "wrong"
++        else:
++            ok = r["verdict"] == "unclear"
++        check("%s: %r is %s" % (eid, text, want), ok, r["verdict"] + " " + r["message"])
++
++    # A line that asks something is not one answer: its question stays a piece of its own, so the person in the talk
++    # answers it (the whole-line rule was swallowing "Vilken tid?" and "Och du?" before the answer-only rule, 0.9.85).
++    for eid, text, pieces_wanted in [("fatima_fika", "Ja, gärna. Vilken tid?", 2), ("greet_how", "Bra. Och du?", 2),
++                                     ("fatima_fika", "Ja, gärna någon dag. När?", 2), ("fatima_recipe", "Wow, vad gott!", 1)]:
++        ex = EX[eid]
++        got, _moves = panel_lines(text, ex, *fresh_state())
++        check("%s: %r keeps %d piece(s) for the panel" % (eid, text, pieces_wanted), len(got) == pieces_wanted, str(got))
++
++    lower_miss, place_miss, swap_miss, leaks = [], [], [], []
++    for ex in EXCH:
++        strict = opts_for(ex)["strict"]
++        for reply in reply_list(ex):
++            if "*" in reply:
++                continue
++            for name, text in variants_of(fill_reply(reply)):
++                r = answer_clause_verdict(text, ex, opts_for(ex))
++                accepted = r["verdict"] in SUCCESS
++                if name in ("exact", "lower, no punctuation") and not accepted:
++                    lower_miss.append((ex["id"], text, r["verdict"]))
++                if name == "with a place" and not strict and not accepted:
++                    place_miss.append((ex["id"], text, r["verdict"]))
++                if name == "two words swapped" and not strict and not accepted:
++                    swap_miss.append((ex["id"], text, r["verdict"]))
++                said = cp.tokens(text)
++                for w in left_out_words(r["message"]):
++                    if "{" not in w and w in said:
++                        leaks.append((ex["id"], text, w))
++    check("every exact or lightly changed reply is accepted (%d misses)" % len(lower_miss), not lower_miss,
++          str(lower_miss[:4]))
++    check("no 'You left out' word was typed by the learner (%d leaks)" % len(leaks), not leaks, str(leaks[:4]))
++    check("a place added to a reply is understood, except the %d named cases (%d now)" % (len(PLACE_MISS_KNOWN), len(place_miss)),
++          set((eid, text) for eid, text, _verdict in place_miss) == PLACE_MISS_KNOWN, str(place_miss[:6]))
++    check("two swapped words are understood, except %d known cases (%d now)" % (SWAP_MISS_LIMIT, len(swap_miss)),
++          len(swap_miss) <= SWAP_MISS_LIMIT, str(swap_miss[:4]))
++
++
++# ---------------------------------------------------------------- 13. round 20: name slots, polite words, drills, slots, typos
++
++def round20_regressions():
++    print("\n== 13. Round 20: name slots, polite-only replies, drills, place slots, typos, whole lines")
++
++    # A name slot takes a name. An interjection, a lesson sentence or a sentence of the learner's is not a name.
++    ex = EX["greet_name"]
++    for text in ["Anna", "Anna Lind"]:
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("name slot accepts %r" % text, r["verdict"] in SUCCESS, r["verdict"])
++    for text in ["Va?", "Kaffe, tack.", "Bra!", "Hej"]:
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("name slot rejects %r" % text, not cp.is_success(r), r["verdict"])
++
++    # Polite-only replies: the same polite words, however often they are said. A different polite word is not the reply.
++    ex = EX["nature_rock"]
++    for text, want in [("Tack, tack", "alt"), ("Okej, tack, tack", "alt"), ("Tack, tack!", "alt"),
++                       ("Ja tack, tack", "unclear"), ("Tack, hej hej, tack", "unclear")]:
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("polite words %r -> %s" % (text, want), r["verdict"] == want, r["verdict"] + " " + r["message"])
++    # Round 21 changed the panel's answer here: "Hej, tack" is correct on its "Hej", with "tack" as side talk. The
++    # checker's whole-line rule (a different polite word is not a whole reply) is kept; see round21_regressions.
++    ex = EX["hair_gossip"]
++    r = answer_clause_verdict("Va, tack", ex, opts_for(ex))
++    check("'Va, tack' to gossip is unclear", r["verdict"] == "unclear", r["verdict"] + " " + r["message"])
++
++    # Grammar drills: the reply's words in another order are judged; a yes does not cover an unrelated clause beside it.
++    ex = EX["cafe_order"]
++    r = answer_clause_verdict("kaffe, En tack.", ex, opts_for(ex))
++    check("drill: 'kaffe, En tack.' is wrong, with the word-order message",
++          r["verdict"] == "wrong" and "different order" in r["message"], r["verdict"] + " " + r["message"])
++    r = answer_clause_verdict("En kaffe, tack.", ex, opts_for(ex))
++    check("drill: 'En kaffe, tack.' is correct", r["verdict"] == "correct", r["verdict"] + " " + r["message"])
++    ex = EX["cafe_job"]
++    for text in ["Ja, jag är ny här.", "Ja, jag kan hjälpa dig.", "Ja, vad skönt!"]:
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("drill: %r is not accepted, though it begins with a yes" % text, not cp.is_success(r), r["verdict"] + " " + r["message"])
++    # A complete reply is one answer: it is not cut at its comma and judged on "Ja" (the "Adding tack" message).
++    for text in ["Ja, jag vill jobba här.", "Ja, jag vill jobba här"]:
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("complete reply %r is correct, not 'Adding tack'" % text, r["verdict"] == "correct", r["verdict"] + " " + r["message"])
++    # A question beside the answer stays a piece of its own, so the talk answers it, and the answer is correct.
++    pieces, _moves = panel_lines("Ja tack, var finns mjölken?", ex, *fresh_state())
++    check("drill: the question is kept as its own piece", len(pieces) == 2, str(pieces))
++    r = answer_clause_verdict("Ja tack, var finns mjölken?", ex, opts_for(ex))
++    check("drill: 'Ja tack, var finns mjölken?' is correct", r["verdict"] == "correct", r["verdict"] + " " + r["message"])
++
++    # A place is an answer only to a question that asks where: "I Solberga." is not a slot for "God morgon!".
++    ex = EX["greet_morning"]
++    r = answer_clause_verdict("I Solberga.", ex, opts_for(ex))
++    check("place alone is not a slot when the line asks nothing about a place", not cp.is_success(r), r["verdict"])
++    ex = EX["ingrid_where"]
++    r = answer_clause_verdict("I Solberga.", ex, opts_for(ex))
++    check("a place answers 'Och var bor du?'", cp.is_success(r), r["verdict"])
++
++    # Typos: a word the lesson knows is a word, not a misspelling of the reply's word; a real typo is still close.
++    ex = EX["greet_morning"]
++    for text in ["Hem.", "Nej, jag förstår inte."]:
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("a known word is not a typo: %r is not close" % text, r["verdict"] != "close", r["verdict"] + " " + r["message"])
++    for text in ["Gop morgon!", "God morgn!"]:
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("a real typo is close: %r" % text, r["verdict"] == "close", r["verdict"] + " " + r["message"])
++
++    # The question test: a question mark, or a question word with no full stop or exclamation mark. Not a remark.
++    check("asks: a question mark asks", ENG["asks"]("var finns mjölken?", "Ja tack, var finns mjölken?"), "")
++    check("asks: a question word with no mark asks", ENG["asks"]("var finns mjölken", "Ja tack, var finns mjölken"), "")
++    check("asks: 'Vad skönt!' is a remark, not a question", not ENG["asks"]("vad skönt", "Ja, vad skönt!"), "")
++    check("asks: a statement with a work word does not ask", not ENG["asks"]("jag vill jobba här", "Ja, jag vill jobba här."), "")
++
++    # The panel uses the helpers these checks rely on, and the port's polite words match the checker's.
++    panel = open(os.path.join(ROOT, "scripts", "ui", "conversation_panel.gd"), encoding="utf-8").read()
++    for needle in ["Dialogue.drill_part_ok(String(c), reply_words, text)", "Dialogue.drill_moves(String(c), found, reply_words, drill_whole)",
++                   "Dialogue.asks(String(c), text)", "Dialogue.reply_words(accepted)"]:
++        check("conversation_panel.gd uses %s" % needle, needle in panel, "")
++    dialogue_src = open(os.path.join(ROOT, "scripts", "core", "dialogue.gd"), encoding="utf-8").read()
++    polite = re.findall(r'"([^"]*)"', re.search(r"const POLITE_WORDS: Array = \[(.*?)\]", dialogue_src).group(1))
++    fillers = [ENG["fold"](str(w)) for w in cp.FILLERS]
++    check("Dialogue.POLITE_WORDS equals the checker's FILLERS (folded)", polite == fillers, "%s vs %s" % (polite, fillers))
++
++
++def round21_regressions():
++    """Round 21: a talk line that opens with a yes, a no or a greeting is cut after that word when the word is a right
++    answer (the request is side talk); a greeting keeps its leftover words as unknown; a grammar drill takes no reason in
++    the answer's own sentence, but still takes a remark after a complete answer."""
++    # The cinnamon bun: "Ja" answers "Pratar du svenska?", and the bun is side talk the NPC responds to
++    ex = EX["greet_speak"]
++    for text in ["Ja, en kanelbulle, tack.", "Ja en kanelbulle tack"]:
++        pieces, moves = panel_lines(text, ex, *fresh_state())
++        kinds = sorted({str(m["k"]) for ms in moves[1:] for m in ms})
++        check("talk: %r is cut after its yes: %s" % (text, pieces), len(pieces) == 2 and pieces[0] == "Ja", str(pieces))
++        check("talk: %r keeps the bun as a request (buy), not in the answer" % text, "buy" in kinds, str(kinds))
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("talk: %r is accepted on its yes" % text, cp.is_success(r), r["verdict"] + " " + r["message"])
++    # "Ja tack, var finns mjölken?" (round 20): the yes is the answer, and the question is answered by the NPC (side talk)
++    ex_c = EX["cafe_job"]
++    st_c, ctx_c = fresh_state()
++    pieces_c, moves_c = panel_lines("Ja tack, var finns mjölken?", ex_c, st_c, ctx_c)
++    side_c = [m for ms in moves_c[1:] for m in ms]
++    npc_c = ENG["respond"](side_c, st_c, ctx_c, {"sv": ex_c.get("followup", ""), "en": ex_c.get("followup_en", "")})
++    check("talk: 'Ja tack, var finns mjölken?' gets the NPC's answer about the food shop, not a silent yes",
++          "mataffären" in str(npc_c.get("sv", "")), str(npc_c.get("sv", ""))[:90])
++    # Nearby: a request before the yes is not cut; a yes that is not a right answer does not open a cut
++    pieces, _m = panel_lines("En kanelbulle, ja.", ex, *fresh_state())
++    check("talk: a request before the yes is not cut", len(pieces) == 1, str(pieces))
++    ex_rock = EX["nature_rock"]
++    r = answer_clause_verdict("Ja, en kanelbulle, tack.", ex_rock, opts_for(ex_rock))
++    check("talk: a yes to 'Akta dig för stenen!' is not the answer, so the line is not cut into it",
++          not cp.is_success(r), r["verdict"] + " " + r["message"])
++
++    # "Hej, tack" to "God morgon!": the checker still does not take the whole line as a reply (a different polite word);
++    # the panel answers "Hej", and the thanks is side talk the NPC answers (round 21)
++    ex = EX["greet_morning"]
++    whole = cp.check("Hej, tack", reply_list(ex), model_of(ex), VOCAB, opts_for(ex))
++    check("checker: 'Hej, tack' is not a whole reply to 'God morgon!'", not cp.is_success(whole), whole["verdict"])
++    r = answer_clause_verdict("Hej, tack", ex, opts_for(ex))
++    check("panel: 'Hej, tack' is correct on its 'Hej'", r["verdict"] == "correct", r["verdict"] + " " + r["message"])
++    r = answer_clause_verdict("Tack, hej", ex, opts_for(ex))
++    check("panel: 'Tack, hej' is not cut, since 'tack' does not open with an answer", not cp.is_success(r),
++          r["verdict"] + " " + r["message"])
++
++    # A bare place after a greeting, a yes or thanks is not understood, as after "Va" (round 20); it is not dropped
++    for eid, text in [("greet_morning", "Hej från Arizona."), ("hair_gossip", "Va från Arizona."),
++                      ("nature_rock", "Tack från Arizona.")]:
++        r = answer_clause_verdict(text, EX[eid], opts_for(EX[eid]))
++        check("place after a greeting or thanks is unclear: %r (%s)" % (text, eid), r["verdict"] == "unclear",
++              r["verdict"] + " " + r["message"])
++    st, _c = fresh_state()
++    kinds = [str(m["k"]) for m in ENG["moves_of"]("Hej från Arizona", st, {})]
++    check("moves: 'Hej från Arizona' keeps its leftover words as an unknown move", kinds == ["greet", "unknown"], str(kinds))
++    kinds = [str(m["k"]) for m in ENG["moves_of"]("God morgon", st, {})]
++    check("moves: 'God morgon' is only a greeting", kinds == ["greet"], str(kinds))
++    kinds = [str(m["k"]) for m in ENG["moves_of"]("Hej Maja", st, {"name": "Maja"})]
++    check("moves: a greeting with the NPC's name is only a greeting", kinds == ["greet"], str(kinds))
++    for text in ["Hej, välkommen", "Hej, trevlig dag", "Hej, tack så mycket"]:
++        kinds = [str(m["k"]) for m in ENG["moves_of"](text, st, {})]
++        check("moves: %r stays a greeting (only a från phrase is kept as unknown)" % text, kinds == ["greet"], str(kinds))
++
++    # Grammar drill (lib_club, "Nej tack."): a reason in the answer's own sentence is not another answer, and the message
++    # names the words that do not fit, without saying the learner left out words they did say
++    ex = EX["lib_club"]
++    r = answer_clause_verdict("Nej, för kallt.", ex, opts_for(ex))
++    check("drill: 'Nej, för kallt.' is wrong, and the message names för and kallt",
++          r["verdict"] == "wrong" and "för" in r["message"] and "kallt" in r["message"], r["verdict"] + " " + r["message"])
++    r = answer_clause_verdict("Nej, jag är trött.", ex, opts_for(ex))
++    check("drill: 'Nej, jag är trött.' is wrong, and the way to say it shown is a no ('Nej tack.')",
++          r["verdict"] == "wrong" and "«Nej tack.»" in r["message"], r["verdict"] + " " + r["message"])
++    for text in ["Nej tack.", "Nej, tack.", "Nej."]:
++        r = answer_clause_verdict(text, ex, opts_for(ex))
++        check("drill: %r is still correct" % text, r["verdict"] in ("correct", "alt"), r["verdict"] + " " + r["message"])
++    talk = cp.check("Nej, för kallt.", reply_list(ex), model_of(ex), VOCAB, {"strict": False})
++    check("talk: 'Nej, för kallt.' is another way to say 'Nej tack.' (a reason is fine in conversation)",
++          talk["verdict"] == "alt", talk["verdict"] + " " + talk["message"])
++    # A remark after a complete answer is accepted; the same words in the answer's own sentence are not (shop_new)
++    ex = EX["shop_new"]
++    r = answer_clause_verdict("Ja, jag är ny här. Jag är trött.", ex, opts_for(ex))
++    check("drill: a remark after the complete answer is accepted", cp.is_success(r), r["verdict"] + " " + r["message"])
++    r = answer_clause_verdict("Ja, jag är ny här, jag är trött.", ex, opts_for(ex))
++    check("drill: the same words in the answer's own sentence are not accepted", not cp.is_success(r),
++          r["verdict"] + " " + r["message"])
++    r = answer_clause_verdict("Ja från Arizona.", ex, opts_for(ex))
++    check("drill: 'Ja från Arizona.' stays wrong", r["verdict"] == "wrong", r["verdict"] + " " + r["message"])
++    # No full stop at all: there is no sentence break, so the extra words are in the answer's own sentence
++    r = answer_clause_verdict("Ja, jag är ny här jag är trött", ex, opts_for(ex))
++    check("drill: the same words with no full stop are not accepted (no sentence break)", not cp.is_success(r),
++          r["verdict"] + " " + r["message"])
++
++
++# The side moves the panel answers without the lesson's follow-up (conversation_panel._side_only, round 22)
++SIDE_KEEPS = ["greet", "intro", "thanks", "sorry", "nice", "same", "repeat", "slower", "lost", "meaning", "how_say", "english"]
++
++
++def npc_reply(text, eid, at_work=False, **more):
++    """The NPC's answer to one turn in a lesson, decided the way conversation_panel._lesson_turn decides it (round 22): an
++    answer the checker accepts gets the NPC's reply to the side talk, then the lesson's follow-up; side talk that keeps the
++    lesson gets the reply alone; the rest is free talk. Returns (the reply dict, outcome)."""
++    ex = EX[eid]
++    npc = ex.get("npc") if ex.get("npc") not in (None, "any") else "astrid"
++    ctx = td.ctx_for(npc, at_work=at_work, **more)
++    st = ENG["new_state"]()
++    accepted, model, opts = reply_list(ex), model_of(ex), opts_for(ex)
++    texts, moves = panel_lines(text, ex, st, ctx)
++    verdicts = [cp.is_success(cp.check(c, accepted, model, VOCAB, opts)) for c in texts]
++    split = ENG["split_lesson_turn"](texts, moves, verdicts)
++    side = split["side"]
++    if split["answer"] == "":
++        if all(str(m["k"]) in SIDE_KEEPS for m in side):
++            return ENG["respond"](side, st, ctx, {}), "side_keeps"
++        return ENG["turn"](text, st, ctx), "free_talk"
++    judged = str(split["ok_clause"]) if split["answer_ok"] else str(split["answer"])
++    if not cp.is_success(cp.check(judged, accepted, model, VOCAB, opts)):
++        return (ENG["turn"](text, st, ctx), "dropped") if side else (None, "not_accepted")
++    if not side:
++        return None, "accepted_alone"
++    reaction = {"sv": ex.get("followup", ""), "en": ex.get("followup_en", "")}
++    return ENG["respond"](side, st, ctx, reaction), "accepted"
++
++
++def round22_regressions():
++    """Round 22: a request for an item the place sells, asked outside the place, is answered with where the item is inside
++    ("Javisst! Det har vi inne i konditoriet. Kom in, så hjälper jag dig.") and the lesson's follow-up still follows. The
++    answer does not depend on the commas (spoken input). At work the item is served. A nearby request that is not an item
++    keeps the general line, and so does a service with no name here."""
++    # The exchange as reported: "Ja, en kanelbulle, tack." outside the café, with the commas and without them
++    for text in ["Ja, en kanelbulle, tack.", "Ja en kanelbulle tack"]:
++        r, outcome = npc_reply(text, "greet_speak")
++        check("npc: %r is accepted on its yes, outside the café" % text, outcome == "accepted", outcome)
++        if r is None:
++            continue
++        sv = str(r["sv"])
++        check("npc: %r names where the bun is inside (konditoriet)" % text, "Det har vi inne i konditoriet" in sv, sv)
++        check("npc: %r asks the learner to come in" % text, "Kom in, så hjälper jag dig." in sv, sv)
++        check("npc: %r gives the lesson's follow-up after the reply" % text,
++              sv.endswith("Bra! Vi pratar långsamt.") and 0 <= sv.find("Det har vi") < sv.find("Bra!"), sv)
++        check("npc: %r gives the English with the place's name" % text, "inside the pastry shop" in str(r["en"]), str(r["en"]))
++        check("npc: %r gives the way in (the tip, press F)" % text, "press F" in str(r.get("tip", "")), str(r.get("tip", "")))
++
++    # Two items sold inside: the plural form, for the same place
++    r, outcome = npc_reply("Ja, en kanelbulle och en kaffe, tack.", "greet_speak")
++    sv = str(r["sv"]) if r else ""
++    check("npc: two items outside are named together (De här har vi inne i konditoriet)",
++          outcome == "accepted" and "De här har vi inne i konditoriet" in sv, outcome + " " + sv)
++
++    # At work, the same request is served, not sent inside
++    r, outcome = npc_reply("Ja, en kanelbulle, tack.", "greet_speak", at_work=True)
++    sv = str(r["sv"]) if r else ""
++    check("npc: at work, the bun is accepted and served", outcome == "accepted" and "Varsågod" in sv and "kronor" in sv,
++          outcome + " " + sv)
++    check("npc: at work, the bun is not sent inside (no konditoriet, no Kom in, no tip)",
++          "konditoriet" not in sv and "Kom in" not in sv and str(r.get("tip", "")) == "", sv)
++
++    # Nearby: a request about working here is not an item, so the general line stays
++    r, outcome = npc_reply("Kan jag jobba här?", "greet_speak")
++    sv = str(r["sv"]) if r else ""
++    check("npc: 'Kan jag jobba här?' outside keeps the general line (not the item line)",
++          "Javisst! Kom in, så hjälper jag dig." in sv and "konditoriet" not in sv, outcome + " " + sv)
++
++    # Asking where an item is, outside the place: the place is named (the _where branch); at work the answer is unchanged
++    for text in ["Har ni kanelbullar?", "Vilka bullar har ni?"]:
++        r, outcome = npc_reply(text, "greet_speak")
++        sv = str(r["sv"]) if r else ""
++        check("npc: %r asked outside names the place and asks to come in" % text,
++              outcome == "free_talk" and "Det har vi inne i konditoriet" in sv and "Kom in, så hjälper jag dig." in sv,
++              outcome + " " + sv)
++        r, outcome = npc_reply(text, "greet_speak", at_work=True)
++        sv = str(r["sv"]) if r else ""
++        check("npc: %r asked at work is answered at the counter (price, no come-in)" % text,
++              outcome == "free_talk" and "45 kronor" in sv and "konditoriet" not in sv and "Kom in" not in sv,
++              outcome + " " + sv)
++
++    # A service with no name in INSIDE_SV keeps the general line, even when the item is one it sells
++    r, outcome = npc_reply("Ja, en kanelbulle, tack.", "greet_speak", service="salon")
++    sv = str(r["sv"]) if r else ""
++    check("npc: a service with no name inside keeps the general line (salon)",
++          outcome == "accepted" and "Javisst! Kom in, så hjälper jag dig." in sv and "inne i" not in sv, outcome + " " + sv)
++
++
++def free_reply(text, at_work=False, **more):
++    """The reply to one line in free talk (Dialogue.turn) to astrid, at the café or outside it (round 23)."""
++    ctx = td.ctx_for("astrid", at_work=at_work, **more)
++    return ENG["turn"](text, ENG["new_state"](), ctx)
++
++
++def round23_regressions():
++    """Round 23: a part of an order that the shop does not follow is answered as it would be alone. A thing another shop
++    sells gets that shop's line. A word the talk does not know is said back as not caught, as a statement, so the reply
++    keeps its one question. A restaurant item that no shop sells is "not here", with no pointer back to this café."""
++    r = free_reply("Jag vill ha en kaffe och en fisk, tack.", at_work=True)
++    sv = str(r["sv"])
++    check("order: at work, the coffee is served and the fish is said back as not caught",
++          "En kaffe!" in sv and "Jag förstod inte «fisk»." in sv, sv)
++    check("order: at work, the reply still ends with its one question (Något annat?)",
++          sv.endswith("Något annat?") and sv.count("?") == 1, sv)
++    check("order: the English says the same", "I didn't catch “fisk”." in str(r["en"]), str(r["en"]))
++    r = free_reply("Jag vill ha en kaffe och en fisk, tack.", at_work=False)
++    sv = str(r["sv"])
++    check("order: outside, the place is named and the fish is said back",
++          "Det har vi inne i konditoriet" in sv and "Jag förstod inte «fisk»." in sv, sv)
++    check("order: outside, the reply asks nothing", "?" not in sv, sv)
++
++    # In a lesson the accepted yes is answered, the order is side talk, and the lesson's follow-up still follows
++    r, outcome = npc_reply("Ja, en kaffe och en fisk, tack.", "greet_speak")
++    sv = str(r["sv"]) if r else ""
++    check("order: in a lesson the yes is accepted, the fish is said back, and the follow-up still follows",
++          outcome == "accepted" and "Jag förstod inte «fisk»." in sv and sv.endswith("Bra! Vi pratar långsamt."),
++          outcome + " " + sv)
++
++    # Another shop's item gets that shop's line, as it does alone
++    r = free_reply("Jag vill ha en kaffe och en mjölk, tack.", at_work=True)
++    sv = str(r["sv"])
++    check("order: a milk request gets the grocery's line, as it does alone",
++          "Mat köper du i mataffären vid torget." in sv and "förstod" not in sv, sv)
++
++    # A restaurant item: not here, and no pointer back to this café (the elsewhere line for its section named this café)
++    for text in ["Jag vill ha en glass, tack.", "Har ni glass?", "Jag vill ha en kaffe och en glass, tack."]:
++        r = free_reply(text, at_work=True)
++        sv = str(r["sv"])
++        check("order: %r says glass is not here, with no pointer to this café" % text,
++              "Glass har vi inte." in sv and "konditoriet" not in sv, sv)
++
++    # Nearby, which must not change: an adjective before a sold item, two sold items in one order, and a set the café sells
++    for text in ["Jag vill ha en stor kaffe, tack.", "En kaffe och en kanelbulle, tack.", "Jag vill ha en fika, tack."]:
++        r = free_reply(text, at_work=True)
++        sv = str(r["sv"])
++        check("order: %r has nothing missing, so nothing is added" % text,
++              "förstod" not in sv and "har vi inte" not in sv and "inte här" not in sv, sv)
++
++    # One unknown item on its own is still asked about (the single-item case is unchanged)
++    r = free_reply("Jag vill ha en fisk, tack.", at_work=True)
++    check("order: 'Jag vill ha en fisk, tack.' alone still asks what is meant",
++          str(r["sv"]) == "Vad menar du med «fisk»?", str(r["sv"]))
++
++    # Business (STRONG): a glass the café does not stock is the whole move in its clause, so it must count as business; a
++    # lesson answer does not take such a clause as the answer (the same as a buy or a have)
++    moves = ENG["moves_of"]("Jag vill ha en glass, tack.", ENG["new_state"](), td.ctx_for("astrid", at_work=True))
++    check("business: a glass the café does not stock is business, as its only move is strong",
++          ENG["has_strong"](moves), [m["k"] for m in moves])
++
++    # Known limit: a part with no en or ett is not detected, so it is still left out
++    r = free_reply("Kaffe och fisk, tack.", at_work=True)
++    check("order (known limit): without en or ett the fish is not detected", "förstod" not in str(r["sv"]), str(r["sv"]))
++
++
++def free_reply_after(text, pending, at_work=False):
++    """The reply to one line in free talk, after the talk asked the person a question (its pending expectation) (round 24)."""
++    st = ENG["new_state"]()
++    st["pending"] = dict(pending)
++    return ENG["turn"](text, st, td.ctx_for("astrid", at_work=at_work))
++
++
++def round24_regressions():
++    """Round 24: with no question open, a clause that names a topic is answered with the talk's opinion only when it says
++    something about the topic: a question, the learner's own habit, a time, a copula ("Katter är söta."), or a clause that
++    ends on a topic word, as a noun phrase or a list does ("Söta katter!", "Katter och hundar."). Otherwise the word is asked about, and the reply is not
++    understood (no friendship, no XP). With a question open, the words are read as before."""
++    # Nonsense: the verb does not go with the topic, so the talk asks what «sjunger» means, and does not count it
++    r = free_reply("Katten sjunger.")
++    check("topic: 'Katten sjunger.' asks what «sjunger» means, and is not understood",
++          str(r["sv"]) == "Vad menar du med «sjunger»?" and not bool(r["understood"]), str(r["sv"]))
++    r = free_reply("Fotboll spelar mig.")
++    check("topic: 'Fotboll spelar mig.' asks about the verb, and is not understood",
++          str(r["sv"]) == "Vad menar du med «spelar»?" and not bool(r["understood"]), str(r["sv"]))
++
++    # Valid: each keeps the topic's opinion, and counts as understood
++    cases = [
++        ("Springer varje dag.", "Jag tränar gärna.", "a time says what the learner does"),
++        ("Ofta springer jag.", "Jag tränar gärna.", "the learner's own habit, with a frequency"),
++        ("Jag cyklar.", "Att cykla är härligt.", "the learner's own habit"),
++        ("Jag springer fort.", "Jag tränar gärna.", "the learner's own habit, with a word the talk does not know"),
++        ("Springer.", "Jag tränar gärna.", "a single topic word"),
++        ("Katter och hundar.", "Katter är så mysiga!", "a list of topic words"),
++        ("Fotboll på kvällen.", "Jag tränar gärna.", "a time of day"),
++        ("Gillar du katter?", "Katter är så mysiga!", "an opinion question"),
++        ("Spelar du fotboll?", "Jag tränar gärna.", "a question about a topic"),
++        ("Katter är söta.", "Katter är så mysiga!", "a copula says what the topic is like"),
++        ("Gymmet är bra.", "Jag tränar gärna.", "a copula about the gym"),
++        ("Svenska är svårt.", "Du pratar bra svenska!", "a copula, and not the colour word «svart»"),
++        ("Söta katter!", "Katter är så mysiga!", "a noun phrase ends on the topic word"),
++    ]
++    for text, opinion, why in cases:
++        r = free_reply(text)
++        check("topic: %r keeps its opinion (%s)" % (text, why),
++              opinion in str(r["sv"]) and bool(r["understood"]), str(r["sv"]))
++
++    # A clause with a word the talk does not know is asked about, as the rule for unknown words says (round 24)
++    for text, word in [("Katten jagar musen.", "musen"), ("Hunden springer snabbt.", "snabbt")]:
++        r = free_reply(text)
++        check("topic: %r asks about the unknown word «%s», and is not understood" % (text, word),
++              str(r["sv"]) == "Vad menar du med «" + word + "»?" and not bool(r["understood"]), str(r["sv"]))
++
++    # A question about a topic is answered, even with an odd verb (documented leniency, round 24)
++    r = free_reply("Katten sjunger?")
++    check("topic: a question about a topic is answered (leniency, documented)",
++          bool(r["understood"]) and "Katter är så mysiga!" in str(r["sv"]), str(r["sv"]))
++
++    # An open question gives the words their context: a short answer to it is read as an answer, as before (round 24)
++    r = free_reply_after("Fotboll i parken.", {"t": "q", "id": "d_like"})
++    check("topic: a short answer to an open question is read as an answer (d_like)",
++          bool(r["understood"]) and "Jag tränar gärna." in str(r["sv"]), str(r["sv"]))
++    r = free_reply_after("Fotboll i parken.", {"t": "q", "id": "d_free"})
++    check("topic: a leisure answer after 'Vad gör du på fritiden?' is understood",
++          bool(r["understood"]) and "Jag tränar gärna." in str(r["sv"]), str(r["sv"]))
++    r = free_reply("Fotboll i parken.")
++    check("topic: the same words with no question open are not understood", not bool(r["understood"]), str(r["sv"]))
++
++    # The lesson's side talk: a learner's own habit after an accepted yes keeps its topic, and the follow-up still follows
++    res, outcome = npc_reply("Ja, jag springer varje dag.", "greet_speak")
++    sv = str(res["sv"]) if res else ""
++    check("topic: in a lesson, 'Ja, jag springer varje dag.' keeps the topic reply and the follow-up",
++          outcome == "accepted" and "Jag tränar gärna." in sv and sv.endswith("Bra! Vi pratar långsamt."), outcome + " " + sv)
++
++
++# Round 25: the open-question statements that the talk counts as understood, and so rewards (friendship +1, XP), although
++# they are nonsense or only echoed. This is an owner decision (design doc §9, Decision 23). Round 25 did not change it: a
++# blanket rule ("an echo is not understood") flipped 66 of 252 open-question replies and broke valid short answers.
++KNOWN_OPEN_QUESTION_REWARDS = [
++    ("Blåbär sjunger mig.", "d_like"),
++    ("Blåbär sjunger mig.", "d_free"),
++    ("Stolen simmar glass.", "d_long"),
++    ("Katten sjunger.", "d_place"),
++    ("Blåbär sjunger mig.", "how"),
++]
++
++
++def round25_regressions():
++    """Round 25: the reward path. Friendship and XP follow the talk's `understood` flag (conversation_panel._finish_turn), so a
++    turn the talk does not understand earns nothing. Under an open question, the talk reads a short answer as an answer, and
++    the echo of an unknown clause is still understood. These checks guard the valid short answers and the valid unmodelled
++    sentences that a blanket echo rule would break, and they pin the known leak as an owner decision, so that changing it
++    means updating KNOWN_OPEN_QUESTION_REWARDS on purpose."""
++    for text in ["Kanske.", "Vet inte.", "Ganska bra."]:
++        r = free_reply_after(text, {"t": "q", "id": "d_like"})
++        check("reward guard: %r answers an open question, is understood, and is not «Hur menar du?» (d_like)" % text,
++              bool(r["understood"]) and "menar du" not in str(r["sv"]), str(r["sv"]))
++    r = free_reply_after("Arizona.", {"t": "q", "id": "d_like"})
++    check("reward guard: a place named after an open question is understood (d_like)",
++          bool(r["understood"]) and "menar du" not in str(r["sv"]), str(r["sv"]))
++    r = free_reply_after("Jag vill lära mig mer om historia.", {"t": "q", "id": "d_like"})
++    check("reward guard: a valid sentence the talk does not model is still understood (d_like)",
++          bool(r["understood"]) and "menar du" not in str(r["sv"]), str(r["sv"]))
++
++    for text, pid in KNOWN_OPEN_QUESTION_REWARDS:
++        pend = {"t": "how"} if pid == "how" else {"t": "q", "id": pid}
++        r = free_reply_after(text, pend)
++        check("KNOWN leak (Decision 23): %r after %s is understood, so it earns friendship and XP" % (text, pid),
++              bool(r["understood"]), str(r["sv"]))
++    r = free_reply_after("Blåbär sjunger mig.", {"t": "q", "id": "d_from"})
++    check("KNOWN leak (Decision 23): a sentence is guessed as a place after «Var kommer du ifrån?», and is understood",
++          bool(r["understood"]) and "från Blåbär sjunger mig" in str(r["sv"]), str(r["sv"]))
++
++
+ def main():
+     fatima_example()
+     fatima_variants()
+@@ -351,6 +941,13 @@
+     free_talk_probe()
+     drill_goals()
+     clarify_line()
++    learner_variants()
++    round20_regressions()
++    round21_regressions()
++    round22_regressions()
++    round23_regressions()
++    round24_regressions()
++    round25_regressions()
+ 
+     problems = cp.check_port_drift()
+     check("the port matches answer_checker.gd and text_util.gd (check_port_drift)", not problems, "; ".join(problems))

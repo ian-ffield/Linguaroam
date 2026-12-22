@@ -1,0 +1,555 @@
+{
+  "note": "Follow-up questions you can ask anyone after a conversation, and their personal answers.",
+  "questions": [
+    {
+      "id": "how",
+      "en": "How are you?",
+      "variants": [
+        "Hur mår du?",
+        "Hur är det?",
+        "Hur mår du idag?",
+        "Och du, hur mår du?",
+        "Hur är läget?",
+        "Läget?"
+      ]
+    },
+    {
+      "id": "name",
+      "en": "What's your name?",
+      "variants": [
+        "Vad heter du?",
+        "Vem är du?"
+      ]
+    },
+    {
+      "id": "live",
+      "en": "Where do you live?",
+      "variants": [
+        "Var bor du?",
+        "Bor du här?",
+        "Bor du i Solberga?"
+      ]
+    },
+    {
+      "id": "work",
+      "en": "What do you do (for work)?",
+      "variants": [
+        "Vad jobbar du med?",
+        "Vad gör du?",
+        "Jobbar du här?",
+        "Vad är ditt jobb?"
+      ]
+    },
+    {
+      "id": "like",
+      "en": "What do you like?",
+      "variants": [
+        "Vad gillar du?",
+        "Vad tycker du om?",
+        "Vad gillar du att göra?"
+      ]
+    },
+    {
+      "id": "from",
+      "en": "Where are you from?",
+      "variants": [
+        "Var kommer du från?",
+        "Kommer du från Solberga?",
+        "Kommer du från Sverige?",
+        "Varifrån kommer du?"
+      ]
+    },
+    {
+      "id": "weather",
+      "en": "What do you think of the weather?",
+      "variants": [
+        "Vad tycker du om vädret?",
+        "Vilket väder!",
+        "Fint väder idag!",
+        "Vilket väder idag!"
+      ]
+    },
+    {
+      "id": "thanks",
+      "en": "Thank you!",
+      "variants": [
+        "Tack!",
+        "Tack så mycket!",
+        "Tusen tack!"
+      ]
+    },
+    {
+      "id": "bye",
+      "en": "Goodbye! See you!",
+      "variants": [
+        "Hej då!",
+        "Vi ses!",
+        "Hej då, vi ses!",
+        "Tack, hej då!",
+        "Ha det bra!"
+      ]
+    }
+  ],
+  "mood_answers": {
+    "kind": [
+      "Jag mår bra, tack! Och du?",
+      "I'm fine, thanks! And you?"
+    ],
+    "grumpy": [
+      "Hm. Det är okej, antar jag.",
+      "Hm. It's okay, I suppose."
+    ],
+    "shy": [
+      "Bra... tack. Och du?",
+      "Good... thanks. And you?"
+    ],
+    "chatty": [
+      "Jättebra! Allt är toppen idag!",
+      "Great! Everything is wonderful today!"
+    ]
+  },
+  "generic": {
+    "name": [
+      "Jag heter {npc}.",
+      "My name is {npc}."
+    ],
+    "weather_sun": [
+      "Ja, solen skiner! Så skönt.",
+      "Yes, the sun is shining! So nice."
+    ],
+    "weather_cloudy": [
+      "Det är lite grått idag.",
+      "It's a bit grey today."
+    ],
+    "weather_rain": [
+      "Usch, det regnar. Men det är bra för blommorna.",
+      "Ugh, it's raining. But it's good for the flowers."
+    ],
+    "thanks": [
+      "Varsågod!",
+      "You're welcome!"
+    ],
+    "bye": [
+      "Hej då! Vi ses!",
+      "Bye! See you!"
+    ],
+    "unknown": [
+      "Förlåt, jag förstår inte riktigt. Kan du säga det igen?",
+      "Sorry, I don't quite understand. Can you say that again?"
+    ],
+    "intro_name": [
+      "Trevligt att träffas, {you}!",
+      "Nice to meet you, {you}!"
+    ],
+    "greet": [
+      "Hej, hej!",
+      "Hi there!"
+    ]
+  },
+  "profiles": {
+    "astrid": {
+      "live": [
+        "Jag bor ovanför konditoriet.",
+        "I live above the café."
+      ],
+      "work": [
+        "Jag bakar och säljer kaffe och bullar.",
+        "I bake and sell coffee and buns."
+      ],
+      "like": [
+        "Jag gillar fika, så klart!",
+        "I like fika, of course!"
+      ],
+      "from": [
+        "Jag kommer från Göteborg.",
+        "I'm from Gothenburg."
+      ]
+    },
+    "maja": {
+      "live": [
+        "Jag bor nära parken.",
+        "I live near the park."
+      ],
+      "work": [
+        "Jag jobbar här på Livs.",
+        "I work here at the grocery store."
+      ],
+      "like": [
+        "Jag gillar böcker och långa promenader.",
+        "I like books and long walks."
+      ],
+      "from": [
+        "Jag kommer från Solberga.",
+        "I'm from Solberga."
+      ]
+    },
+    "erik": {
+      "live": [
+        "Det är privat.",
+        "That's private."
+      ],
+      "work": [
+        "Jag säljer biljetter. I trettio år.",
+        "I sell tickets. For thirty years."
+      ],
+      "like": [
+        "Jag gillar när det är tyst.",
+        "I like it when it's quiet."
+      ],
+      "from": [
+        "Härifrån.",
+        "From here."
+      ]
+    },
+    "linnea": {
+      "live": [
+        "Jag bor i ett rött hus vid kolonin.",
+        "I live in a red house by the allotments."
+      ],
+      "work": [
+        "Jag är pensionär. Jag odlar grönsaker.",
+        "I'm retired. I grow vegetables."
+      ],
+      "like": [
+        "Jag gillar jordgubbar och fåglar.",
+        "I like strawberries and birds."
+      ],
+      "from": [
+        "Jag kommer från Dalarna.",
+        "I'm from Dalarna."
+      ]
+    },
+    "omar": {
+      "live": [
+        "Jag bor vid biblioteket.",
+        "I live by the library."
+      ],
+      "work": [
+        "Jag är bibliotekarie.",
+        "I'm a librarian."
+      ],
+      "like": [
+        "Jag gillar böcker, så klart!",
+        "I like books, of course!"
+      ],
+      "from": [
+        "Jag kommer från Syrien. Jag kom hit för tolv år sedan.",
+        "I'm from Syria. I came here twelve years ago."
+      ]
+    },
+    "sanna": {
+      "live": [
+        "Jag bor ovanför salongen.",
+        "I live above the salon."
+      ],
+      "work": [
+        "Jag klipper hår. Och jag pratar mycket!",
+        "I cut hair. And I talk a lot!"
+      ],
+      "like": [
+        "Jag gillar skvaller... nej, jag skämtar!",
+        "I like gossip... no, I'm joking!"
+      ],
+      "from": [
+        "Jag kommer från Stockholm.",
+        "I'm from Stockholm."
+      ]
+    },
+    "viktor": {
+      "live": [
+        "Nära gymmet, så klart.",
+        "Near the gym, of course."
+      ],
+      "work": [
+        "Jag är personlig tränare.",
+        "I'm a personal trainer."
+      ],
+      "like": [
+        "Jag gillar att träna. Varje dag!",
+        "I like working out. Every day!"
+      ],
+      "from": [
+        "Jag kommer från Malmö.",
+        "I'm from Malmö."
+      ]
+    },
+    "bosse": {
+      "live": [
+        "Jag bor i en stuga vid parken.",
+        "I live in a cabin by the park."
+      ],
+      "work": [
+        "Jag spelar musik på dansbanan.",
+        "I play music at the dance pavilion."
+      ],
+      "like": [
+        "Jag gillar att dansa!",
+        "I like dancing!"
+      ],
+      "from": [
+        "Jag kommer från Solberga. Alltid!",
+        "I'm from Solberga. Always!"
+      ]
+    },
+    "karin": {
+      "live": [
+        "Jag bor i Uppsala. Jag tar tåget hit.",
+        "I live in Uppsala. I take the train here."
+      ],
+      "work": [
+        "Jag har språktest här.",
+        "I give language tests here."
+      ],
+      "like": [
+        "Jag gillar när folk lär sig svenska!",
+        "I like it when people learn Swedish!"
+      ],
+      "from": [
+        "Jag kommer från Uppsala.",
+        "I'm from Uppsala."
+      ]
+    },
+    "eva": {
+      "live": [
+        "Jag bor nära stationen.",
+        "I live near the station."
+      ],
+      "work": [
+        "Jag är lärare på SFI.",
+        "I'm a teacher at SFI."
+      ],
+      "like": [
+        "Jag gillar mina elever!",
+        "I like my students!"
+      ],
+      "from": [
+        "Jag kommer från Chile, men jag har bott här länge.",
+        "I'm from Chile, but I've lived here a long time."
+      ]
+    },
+    "sven": {
+      "live": [
+        "Jag bor i en stuga i skogen.",
+        "I live in a cabin in the forest."
+      ],
+      "work": [
+        "Jag är naturguide.",
+        "I'm a nature guide."
+      ],
+      "like": [
+        "Jag gillar älgar och svamp.",
+        "I like moose and mushrooms."
+      ],
+      "from": [
+        "Jag kommer från Norrland.",
+        "I'm from Norrland (the north of Sweden)."
+      ]
+    },
+    "goran": {
+      "live": [
+        "Där borta. Sedan 1970.",
+        "Over there. Since 1970."
+      ],
+      "work": [
+        "Jag är pensionär. Jag klagar på vädret.",
+        "I'm retired. I complain about the weather."
+      ],
+      "like": [
+        "Jag gillar ingenting. Okej, kaffe.",
+        "I like nothing. Okay, coffee."
+      ],
+      "from": [
+        "Härifrån.",
+        "From here."
+      ]
+    },
+    "elsa": {
+      "live": [
+        "Jag bor i en studentkorridor.",
+        "I live in a student dorm."
+      ],
+      "work": [
+        "Jag pluggar musik.",
+        "I study music."
+      ],
+      "like": [
+        "Jag gillar gitarr och dansbandsmusik!",
+        "I like guitar and dance-band music!"
+      ],
+      "from": [
+        "Jag kommer från Umeå.",
+        "I'm from Umeå."
+      ]
+    },
+    "nils": {
+      "live": [
+        "I Oslo! Jag är bara på besök.",
+        "In Oslo! I'm just visiting."
+      ],
+      "work": [
+        "Jag är lärare i Norge.",
+        "I'm a teacher in Norway."
+      ],
+      "like": [
+        "Jag gillar att resa.",
+        "I like travelling."
+      ],
+      "from": [
+        "Jag kommer från Norge.",
+        "I'm from Norway."
+      ]
+    },
+    "fatima": {
+      "visit": [
+        "Jag kommer gärna hem till dig.",
+        "I'd gladly come to your home."
+      ],
+      "host": [
+        "Ja, kom gärna!",
+        "Yes, do come over!"
+      ],
+      "live": [
+        "Jag bor nära torget.",
+        "I live near the square."
+      ],
+      "work": [
+        "Jag är sjuksköterska.",
+        "I'm a nurse."
+      ],
+      "like": [
+        "Jag gillar att baka!",
+        "I like baking!"
+      ],
+      "from": [
+        "Jag kommer från Somalia, men Solberga är mitt hem nu.",
+        "I'm from Somalia, but Solberga is my home now."
+      ]
+    },
+    "leo": {
+      "live": [
+        "Med mina föräldrar, typ.",
+        "With my parents, kind of."
+      ],
+      "work": [
+        "Jag går i skolan.",
+        "I go to school."
+      ],
+      "like": [
+        "Skateboard och musik, typ.",
+        "Skateboarding and music, like."
+      ],
+      "from": [
+        "Jag kommer från Solberga, typ.",
+        "I'm from Solberga, like."
+      ]
+    },
+    "ingrid": {
+      "live": [
+        "Precis där! I det gula huset.",
+        "Right there! In the yellow house."
+      ],
+      "work": [
+        "Jag var brevbärare i fyrtio år.",
+        "I was a mail carrier for forty years."
+      ],
+      "like": [
+        "Jag gillar att veta allt!",
+        "I like knowing everything!"
+      ],
+      "from": [
+        "Jag kommer från Solberga.",
+        "I'm from Solberga."
+      ]
+    },
+    "mohammed": {
+      "live": [
+        "Jag bor nära stationen.",
+        "I live near the station."
+      ],
+      "work": [
+        "Jag kör buss.",
+        "I drive a bus."
+      ],
+      "like": [
+        "Jag gillar skämt!",
+        "I like jokes!"
+      ],
+      "from": [
+        "Jag kommer från Irak, men nu är jag svensk!",
+        "I'm from Iraq, but now I'm Swedish!"
+      ]
+    },
+    "kalle": {
+      "live": [
+        "Jag bor i stan.",
+        "I live in town."
+      ],
+      "work": [
+        "Jag är fotograf. Jag fotograferar fåglar.",
+        "I'm a photographer. I photograph birds."
+      ],
+      "like": [
+        "Fåglar! Alla fåglar!",
+        "Birds! All birds!"
+      ],
+      "from": [
+        "Jag kommer från Gotland.",
+        "I'm from Gotland."
+      ]
+    },
+    "annika": {
+      "live": [
+        "Jag bor vid sjön.",
+        "I live by the lake."
+      ],
+      "work": [
+        "Jag jobbar på kommunen.",
+        "I work for the municipality."
+      ],
+      "like": [
+        "Jag gillar att vandra.",
+        "I like hiking."
+      ],
+      "from": [
+        "Jag kommer från Värmland.",
+        "I'm from Värmland."
+      ]
+    },
+    "nurse": {
+      "live": [
+        "Jag bor nära sjukhuset, så jag cyklar till jobbet.",
+        "I live near the hospital, so I cycle to work."
+      ],
+      "work": [
+        "Jag jobbar här på sjukhuset. Vill du be om hjälp, så står jag vid disken.",
+        "I work here at the hospital. If you want help, I'm at the desk."
+      ],
+      "like": [
+        "Jag gillar att promenera längs ån på kvällen.",
+        "I like walking by the river in the evening."
+      ],
+      "from": [
+        "Jag kommer från Göteborg, men jag har bott här i många år.",
+        "I'm from Gothenburg, but I've lived here for many years."
+      ]
+    },
+    "student": {
+      "live": [
+        "Jag bor i en studentlägenhet.",
+        "I live in a student flat."
+      ],
+      "work": [
+        "Jag pluggar på universitetet.",
+        "I study at the university."
+      ],
+      "like": [
+        "Jag gillar att läsa och fika.",
+        "I like reading and having fika."
+      ],
+      "from": [
+        "Jag kommer från en annan stad.",
+        "I'm from another town."
+      ]
+    }
+  }
+}

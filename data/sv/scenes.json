@@ -1,0 +1,33 @@
+{
+  "note": "The goal of each place, for the hint a learner asks for (help, 0.9.73). goal_en is what the person is there to do; model_sv is one sentence that works there, with model_en its meaning. Every model_sv is checked by tools/test_dialogue.py (the talk must understand it in that place). Places without an entry get a generic hint. Tutor level does not change these texts.",
+  "food": {
+    "goal_sv": "Köp något till middagen och säg hur du vill betala.",
+    "goal_en": "Buy something for dinner and say how you want to pay.",
+    "model_sv": "Jag vill ha en liter mjölk, tack.",
+    "model_en": "I would like one litre of milk, please."
+  },
+  "cafe": {
+    "goal_sv": "Beställ något att dricka och säg om du vill ha mjölk.",
+    "goal_en": "Order something to drink and say whether you want milk.",
+    "model_sv": "Jag vill ha en kaffe, tack.",
+    "model_en": "I would like a coffee, please."
+  },
+  "ticket": {
+    "goal_sv": "Köp en biljett till Uppsala och fråga var tåget går.",
+    "goal_en": "Buy a ticket to Uppsala and ask where the train leaves from.",
+    "model_sv": "En enkel biljett till Uppsala, tack.",
+    "model_en": "A single ticket to Uppsala, please."
+  },
+  "clothes": {
+    "goal_sv": "Hitta något som passar och fråga om du får prova det.",
+    "goal_en": "Find something that fits and ask if you can try it on.",
+    "model_sv": "Kan jag prova den här, tack?",
+    "model_en": "Can I try this one, please?"
+  },
+  "gym": {
+    "goal_sv": "Fråga vad ett medlemskap kostar och när gymmet är öppet.",
+    "goal_en": "Ask what a membership costs and when the gym is open.",
+    "model_sv": "Vad kostar ett medlemskap?",
+    "model_en": "What does a membership cost?"
+  }
+}

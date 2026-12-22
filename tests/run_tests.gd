@@ -1,0 +1,187 @@
+# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
+# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
+# SPDX-License-Identifier: GPL-3.0-or-later
+## Headless unit tests for the learning engine.
+## Run from the project folder:
+##   godot --headless --path . --script res://tests/run_tests.gd
+## Exit code 0 = all passed.
+extends SceneTree
+
+const TextUtil := preload("res://scripts/core/text_util.gd")
+const Srs := preload("res://scripts/core/srs.gd")
+const AnswerChecker := preload("res://scripts/core/answer_checker.gd")
+const LessonPicker := preload("res://scripts/core/lesson_picker.gd")
+const PlacementTest := preload("res://scripts/core/placement.gd")
+const SideTalk := preload("res://scripts/core/side_talk.gd")
+
+var passed := 0
+var failed := 0
+
+
+func _init() -> void:
+	_test_text()
+	_test_srs()
+	_test_checker()
+	_test_picker()
+	_test_placement()
+	_test_content_pack()
+	_test_side_talk()
+	print("\n%d passed, %d failed" % [passed, failed])
+	quit(1 if failed > 0 else 0)
+
+
+func check(cond: bool, what: String) -> void:
+	if cond:
+		passed += 1
+	else:
+		failed += 1
+		print("FAIL: " + what)
+
+
+func _test_text() -> void:
+	check(TextUtil.normalize("  Hej, Jag heter Anna!  ") == "hej jag heter anna", "normalize strips punctuation and case")
+	check(TextUtil.normalize("Var finns mjölken?") == "var finns mjölken", "normalize keeps å ä ö")
+	check(TextUtil.levenshtein("kaffe", "kafe") == 1, "levenshtein chars")
+	check(TextUtil.levenshtein(["a", "b"], ["b", "a"]) == 2, "levenshtein arrays")
+	check(TextUtil.similarity("abc", "abc") == 1.0, "similarity identical")
+	check(TextUtil.pattern_regex("Jag heter *").search("jag heter anna maria") != null, "wildcard matches names")
+	check(TextUtil.pattern_regex("Jag heter *").search("jag heter") == null, "wildcard needs a word")
+
+
+func _test_srs() -> void:
+	var t := 1_000_000.0
+	var c := Srs.new_card(t)
+	check(Srs.is_due(c, t), "new card is due")
+	c = Srs.review(c, Srs.GOOD, t)
+	check(is_equal_approx(c.interval, 0.25), "first success: same-day review (before sleep)")
+	c = Srs.review(c, Srs.GOOD, t + 0.25 * Srs.DAY)
+	check(is_equal_approx(c.interval, 2.0), "second success: 2 days")
+	var before: float = c.interval
+	c = Srs.review(c, Srs.GOOD, t + 3 * Srs.DAY)
+	check(c.interval > before * 2.0, "intervals grow")
+	var lapsed := Srs.review(c, Srs.AGAIN, t + 10 * Srs.DAY)
+	check(lapsed.interval < 0.01 and lapsed.lapses == 1, "forgotten card comes back in minutes")
+	check(lapsed.ease < c.ease, "forgetting lowers ease")
+	check(absf(Srs.retrievability(c, c.due) - 0.9) < 0.001, "retrievability is 0.9 at due time")
+
+
+func _test_checker() -> void:
+	var acc := ["En kaffe, tack.", "Ett te, tack.", "Kan jag betala med kort?"]
+	check(AnswerChecker.check("en kaffe tack", acc, acc[0]).verdict == "correct", "exact (no punctuation) is correct")
+	check(AnswerChecker.check("En kafe, tack", acc, acc[0]).verdict == "close", "small spelling slip is accepted")
+	var g := AnswerChecker.check("En te, tack", acc, acc[0])
+	check(g.verdict == "wrong" and g.error_type == "gender", "en/ett mix-up detected")
+	var wo := AnswerChecker.check("Jag kan betala med kort?", acc, acc[2])
+	check(wo.verdict == "wrong" and wo.error_type == "word_order", "word order detected")
+	check(AnswerChecker.is_success(AnswerChecker.check("En kaffe", acc, acc[0])), "missing 'tack' is accepted")
+	check(AnswerChecker.check("Ja, en kaffe tack", acc, acc[0]).verdict == "correct", "polite filler words are fine")
+	var vocab := {"jag": true, "vill": true, "gärna": true, "ha": true, "en": true, "kaffe": true, "tack": true, "inte": true}
+	check(AnswerChecker.check("Jag vill gärna ha en kaffe, tack", ["Jag vill ha en kaffe, tack."], "Jag vill ha en kaffe, tack.", vocab).verdict == "alt", "extra known word is another valid way")
+	check(not AnswerChecker.is_success(AnswerChecker.check("Jag vill inte ha en kaffe", ["Jag vill ha en kaffe, tack."], "Jag vill ha en kaffe, tack.", vocab)), "'inte' changes the meaning")
+	check(AnswerChecker.check("En te, tack", ["Ett te, tack.", "Te, tack."], "Ett te, tack.").error_type == "gender", "gender caught before lenient matching")
+	var miss := AnswerChecker.check("Kan jag betala kort", acc, acc[2])
+	check(miss.verdict != "correct", "missing word not marked correct")
+	check(AnswerChecker.check("", acc, acc[0]).verdict == "empty", "empty answer")
+	var ty := AnswerChecker.check("Tak!", ["Tack!"], "Tack!")
+	check(ty.verdict == "close" and ty.message.contains("tack"), "one-letter typo is pointed out, not wrong")
+	check(AnswerChecker.check("Ja garna", ["Ja, gärna!"], "Ja, gärna!").verdict == "close", "missing å/ä/ö dots is a typo")
+	check(AnswerChecker.check("Hej jag heter Kim", ["Hej, jag heter *"], "Hej, jag heter Alex.").verdict == "correct", "wildcard reply")
+	check(AnswerChecker.check("Pizza", acc, acc[0]).error_type == "vocab", "unrelated answer is a vocab error")
+
+
+func _test_picker() -> void:
+	var form_index := {"hej": ["hej"], "vill": ["vilja"], "du": ["du"], "ha": ["ha"], "kaffe": ["kaffe"],
+		"en": ["en"], "tack": ["tack"], "te": ["te"], "ett": ["ett"], "jag": ["jag"]}
+	var exs := [
+		{"id": "a", "npc": "x", "topic": "cafe", "npc_line": "Hej! Vill du ha kaffe?", "model_reply": "En kaffe, tack.", "pictures": ["kaffe"], "skills": ["food"]},
+		{"id": "b", "npc": "x", "topic": "cafe", "npc_line": "Vill du ha te?", "model_reply": "Ett te, tack.", "pictures": [], "skills": ["grammar_gender"]},
+		{"id": "c", "npc": "x", "topic": "locked", "npc_line": "Hej", "model_reply": "Hej", "pictures": [], "skills": []},
+	]
+	var known := {"hej": true, "vilja": true, "du": true, "ha": true, "en": true, "tack": true, "ett": true, "jag": true}
+	var ctx := {"knowledge": known, "due": {}, "weak": {}, "recent": [], "max_new": 1, "friendship": 0,
+		"unlocked_topics": {"cafe": true}, "pictures_for": {"kaffe": "kaffe"}, "form_index": form_index, "names": {}}
+	var pick := LessonPicker.pick(exs, ctx)
+	check(not pick.is_empty() and pick.exchange.id == "a", "prefers the n+1 line whose new word has a picture")
+	check(pick.new_words == ["kaffe"], "exactly one new word")
+	ctx.weak = {"grammar_gender": 1.0}
+	known["kaffe"] = true
+	known["te"] = true
+	ctx.max_new = 0
+	pick = LessonPicker.pick(exs, ctx)
+	check(pick.exchange.id == "b", "weak skill gets extra practice")
+	ctx.recent = ["b"]
+	pick = LessonPicker.pick(exs, ctx)
+	check(pick.exchange.id == "a", "just-used line is avoided")
+	check(LessonPicker.score(exs[2], ctx).eligible == false, "locked topic is never chosen")
+	check(LessonPicker.allowed_new_words(100, 10, 0.9, 200) == 0, "over the 5% budget: no new words")
+	check(LessonPicker.allowed_new_words(100, 2, 0.99, 200) == 2, "too easy: stretch")
+	check(LessonPicker.allowed_new_words(100, 2, 0.9, 200) == 1, "normal: one new word")
+	check(LessonPicker.allowed_new_words(0, 0, 0.5, 3) == 1, "beginner bootstrap")
+
+
+func _test_placement() -> void:
+	var words: Array = []
+	for i in 100:
+		words.append({"id": "w%d" % i, "sv": "ord%d" % i, "forms": ["ord%d" % i], "en": "meaning %d" % i, "pos": "noun", "rank": i + 1})
+	# A learner who knows the first 60 words
+	var t := PlacementTest.new(words, 5, 42)
+	var guard := 0
+	while not t.finished and guard < 100:
+		guard += 1
+		var q: Dictionary = t.next_question()
+		if q.is_empty():
+			break
+		var knows: bool = int(q.word.rank) <= 60
+		if q.kind == "produce":
+			t.submit(q.word.sv if knows else "")
+		else:
+			t.submit(q.word.en if knows else "")
+	var r := t.result()
+	check(r.known_rank >= 40 and r.known_rank <= 60, "placement finds roughly the right level (got %d)" % r.known_rank)
+	check(r.questions <= 20, "placement is short (%d questions)" % r.questions)
+	var b := PlacementTest.new(words, 5, 1)
+	b.skip_as_beginner()
+	check(b.result().known_rank == 0, "beginner skip")
+	# A total beginner who answers "I don't know" stops quickly
+	var z := PlacementTest.new(words, 5, 3)
+	guard = 0
+	while not z.finished and guard < 100:
+		guard += 1
+		if z.next_question().is_empty():
+			break
+		z.submit("")
+	check(z.result().known_rank == 0 and z.results.size() <= 6, "beginner test ends fast")
+
+
+## Every accepted reply in the language pack must be accepted by the checker,
+## and every exchange must have something in its line the learner can learn from.
+func _test_content_pack() -> void:
+	var f := FileAccess.open("res://data/sv/exchanges.json", FileAccess.READ)
+	var data: Dictionary = JSON.parse_string(f.get_as_text())
+	var bad := 0
+	for e in data.exchanges:
+		for r in e.replies:
+			var probe: String = String(r).replace("*", "Kim")
+			if not AnswerChecker.is_success(AnswerChecker.check(probe, e.replies, e.model_reply)):
+				bad += 1
+				print("  reply not accepted: %s / %s" % [e.id, r])
+		if not AnswerChecker.is_success(AnswerChecker.check(e.model_reply, e.replies, e.model_reply)):
+			bad += 1
+			print("  model reply not accepted: %s" % e.id)
+	check(bad == 0, "all accepted replies pass the checker")
+
+
+## Side remarks inside a message: sentences are split, introductions and
+## questions are recognised, and commas stay inside one sentence.
+func _test_side_talk() -> void:
+	var parts := SideTalk.segments("jag heter ian. Hur mår du idag?")
+	check(parts.size() == 2 and parts[1] == "Hur mår du idag?", "segments split at . and ?")
+	check(SideTalk.segments("Hej, jag heter Ian").size() == 1, "commas do not split a sentence")
+	check(SideTalk.intro_name("jag heter ian") == "Ian", "jag heter gives the name")
+	check(SideTalk.intro_name("Mitt namn är Sara.") == "Sara", "mitt namn är gives the name")
+	check(SideTalk.intro_name("Jag är trött") == "", "jag är is not an introduction")
+	check(SideTalk.intro_name("Jag heter inte") == "", "a non-name after heter is ignored")
+	check(SideTalk.is_greeting("God morgon"), "god morgon is a greeting")
+	check(not SideTalk.is_greeting("Jag bor i Solberga och jobbar"), "long sentences are not greetings")
+	check(SideTalk.words_contain("hur mår du idag", ["Hur mår du?", "Hur är det?"]), "extra words still match a question")
+	check(not SideTalk.words_contain("tack", ["Tack!"]), "a single word variant does not match alone")

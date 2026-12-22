@@ -1,0 +1,2137 @@
+{
+  "language": "sv",
+  "note": "npc 'any' means every resident can say it. {npc} is replaced by the speaker's name, {me} by the learner's name. A '*' in a reply matches any words (used for the learner's own name).",
+  "exchanges": [
+    {
+      "id": "greet_name",
+      "opener": true,
+      "npc": "any",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.0",
+      "npc_line": "Hej! Jag heter {npc}. Vad heter du?",
+      "npc_line_en": "Hi! My name is {npc}. What's your name?",
+      "pictures": [],
+      "intent_en": "Tell them your name.",
+      "replies": [
+        "Jag heter *",
+        "Hej! Jag heter *",
+        "Hej, jag heter *",
+        "Hej jag heter *",
+        "Jag heter *.",
+        "Mitt namn är *",
+        "*"
+      ],
+      "model_reply": "Hej! Jag heter {me}.",
+      "followup": "Välkommen till Solberga!",
+      "followup_en": "Welcome to Solberga!",
+      "skills": [
+        "greetings"
+      ],
+      "model_reply_en": "Hi! My name is {me}."
+    },
+    {
+      "id": "greet_how",
+      "opener": true,
+      "npc": "any",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.0",
+      "npc_line": "Hej! Hur mår du?",
+      "npc_line_en": "Hi! How are you?",
+      "pictures": [],
+      "intent_en": "Say you're fine, thanks.",
+      "replies": [
+        "Bra, tack. Och du?",
+        "Jag mår bra, tack.",
+        "Bra tack",
+        "Bra, tack!",
+        "Jag mår bra, tack. Och du?",
+        "Bra, och du?",
+        "Jag mår bra.",
+        "Bra!",
+        "Det är bra, tack.",
+        "Jag mår bra, och du?",
+        "Bara bra, tack."
+      ],
+      "model_reply": "Bra, tack. Och du?",
+      "followup": "Bra, tack!",
+      "followup_en": "Good, thanks!",
+      "skills": [
+        "greetings",
+        "politeness"
+      ],
+      "model_reply_en": "Good, thanks. And you?"
+    },
+    {
+      "id": "greet_morning",
+      "opener": true,
+      "npc": "any",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.0",
+      "npc_line": "God morgon!",
+      "npc_line_en": "Good morning!",
+      "pictures": [],
+      "intent_en": "Say good morning back.",
+      "replies": [
+        "God morgon!",
+        "Hej!",
+        "God morgon",
+        "Hej, god morgon!"
+      ],
+      "model_reply": "God morgon!",
+      "followup": "Välkommen till Solberga!",
+      "followup_en": "Welcome to Solberga!",
+      "skills": [
+        "greetings"
+      ],
+      "model_reply_en": "Good morning!"
+    },
+    {
+      "id": "open_hej_van",
+      "npc": "any",
+      "topic": "greetings",
+      "opener": true,
+      "difficulty": 1, "level": "A1.1",
+      "npc_line": "Hej, vän!",
+      "npc_line_en": "Hi, friend!",
+      "pictures": [],
+      "intent_en": "Say hi back.",
+      "replies": [
+        "Hej!",
+        "Hej, hej!",
+        "Hej, vän!"
+      ],
+      "model_reply": "Hej!",
+      "model_reply_en": "Hi!",
+      "followup": "Kul att du är här!",
+      "followup_en": "Nice that you're here!",
+      "skills": [
+        "greetings"
+      ]
+    },
+    {
+      "id": "open_bra",
+      "npc": "any",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.1",
+      "npc_line": "Bra?",
+      "npc_line_en": "All good?",
+      "pictures": [],
+      "intent_en": "Say: good, thanks.",
+      "replies": [
+        "Bra, tack!",
+        "Bra, tack.",
+        "Bra tack",
+        "Bra!",
+        "Bra, tack. Och du?"
+      ],
+      "model_reply": "Bra, tack!",
+      "model_reply_en": "Good, thanks!",
+      "followup": "Bra att höra!",
+      "followup_en": "Good to hear!",
+      "skills": [
+        "greetings",
+        "politeness"
+      ]
+    },
+    {
+      "id": "open_och_du",
+      "npc": "any",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.1",
+      "npc_line": "Och du?",
+      "npc_line_en": "And you?",
+      "pictures": [],
+      "intent_en": "Say: good, thanks.",
+      "replies": [
+        "Bra, tack!",
+        "Bra, tack.",
+        "Bra tack",
+        "Jag mår bra, tack.",
+        "Bra, tack. Och du?"
+      ],
+      "model_reply": "Bra, tack!",
+      "model_reply_en": "Good, thanks!",
+      "followup": "Jag mår bra också!",
+      "followup_en": "I'm good too!",
+      "skills": [
+        "greetings",
+        "social"
+      ]
+    },
+    {
+      "id": "open_laget",
+      "npc": "any",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.1",
+      "npc_line": "Läget?",
+      "npc_line_en": "What's up?",
+      "pictures": [],
+      "intent_en": "Say: good, thanks.",
+      "replies": [
+        "Bra, tack!",
+        "Bra!",
+        "Ja, bra!"
+      ],
+      "model_reply": "Bra, tack!",
+      "model_reply_en": "Good, thanks!",
+      "followup": "Kul att höra!",
+      "followup_en": "Nice to hear!",
+      "skills": [
+        "greetings"
+      ]
+    },
+    {
+      "id": "greet_speak",
+      "opener": true,
+      "npc": "any",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.1",
+      "npc_line": "Pratar du svenska?",
+      "npc_line_en": "Do you speak Swedish?",
+      "pictures": [],
+      "intent_en": "Say: yes, a little.",
+      "replies": [
+        "Ja, lite.",
+        "Lite.",
+        "Ja, lite svenska.",
+        "Nej, inte så mycket.",
+        "Ja, jag pratar lite svenska.",
+        "Jag kan lite svenska.",
+        "Jag pratar lite svenska."
+      ],
+      "model_reply": "Ja, lite.",
+      "followup": "Bra! Vi pratar långsamt.",
+      "followup_en": "Good! We'll talk slowly.",
+      "skills": [
+        "greetings",
+        "social"
+      ],
+      "model_reply_en": "Yes, a little."
+    },
+    {
+      "id": "greet_understand",
+      "npc": "any",
+      "topic": "politeness",
+      "difficulty": 1, "level": "A1.2",
+      "repair_only": true,
+      "npc_line": "Förstår du?",
+      "npc_line_en": "Do you understand?",
+      "pictures": [],
+      "intent_en": "Ask them to say it again.",
+      "replies": [
+        "Kan du säga det igen?",
+        "Förlåt, kan du säga det igen?",
+        "Ursäkta, kan du säga det igen?",
+        "Nej, jag förstår inte.",
+        "Ja, jag förstår."
+      ],
+      "model_reply": "Kan du säga det igen?",
+      "followup": "Inga problem.",
+      "followup_en": "No problem.",
+      "skills": [
+        "politeness",
+        "questions"
+      ],
+      "model_reply_en": "Can you say that again?"
+    },
+    {
+      "id": "greet_bye",
+      "npc": "any",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.2",
+      "npc_line": "Hej då! Ha en bra dag!",
+      "npc_line_en": "Bye! Have a nice day!",
+      "pictures": [],
+      "intent_en": "Say: thanks, you too!",
+      "replies": [
+        "Tack, detsamma!",
+        "Hej då!",
+        "Tack, hej då!",
+        "Tack detsamma",
+        "Hej då, detsamma!",
+        "Hej då, ha en bra dag!",
+        "Tack, hej hej!"
+      ],
+      "model_reply": "Tack, detsamma!",
+      "followup": "Hej då!",
+      "followup_en": "Bye!",
+      "closing": true,
+      "skills": [
+        "greetings",
+        "politeness"
+      ],
+      "model_reply_en": "Thanks, you too!"
+    },
+    {
+      "id": "cafe_order",
+      "npc": "astrid",
+      "topic": "cafe",
+      "difficulty": 1, "level": "A1.2",
+      "npc_line": "Hej! Vad vill du ha?",
+      "npc_line_en": "Hi! What would you like?",
+      "pictures": [
+        "kaffe",
+        "kanelbulle",
+        "te"
+      ],
+      "intent_en": "Order something from the pictures.",
+      "replies": [
+        "En kaffe, tack.",
+        "Jag vill ha en kaffe, tack.",
+        "Kaffe, tack.",
+        "En kanelbulle, tack.",
+        "Ett te, tack.",
+        "Jag vill ha en kanelbulle, tack.",
+        "Jag vill ha ett te, tack.",
+        "Te, tack.",
+        "Kan jag få en kaffe?",
+        "Kan jag få en kaffe, tack?",
+        "En kanelbulle och en kaffe, tack.",
+        "Jag tar en kaffe, tack.",
+        "Kan jag ha en kopp kaffe?",
+        "Kan jag ha en kopp kaffe, tack?",
+        "Kan jag ha en kopp kaffe, tack.",
+        "En kopp kaffe, tack.",
+        "Jag vill ha en kopp kaffe, tack.",
+        "Jag tar en kopp kaffe, tack.",
+        "Kan jag ha en kanelbulle, tack?",
+        "Kan jag få en kopp te, tack?",
+        "En kopp te, tack."
+      ],
+      "model_reply": "En kaffe, tack.",
+      "followup": "Varsågod!",
+      "followup_en": "Here you go!",
+      "skills": [
+        "food",
+        "politeness",
+        "grammar_gender"
+      ],
+      "model_reply_en": "A coffee, please."
+    },
+    {
+      "id": "cafe_eat",
+      "npc": "astrid",
+      "topic": "cafe",
+      "difficulty": 1, "level": "A1.2",
+      "npc_line": "Vill du ha något att äta?",
+      "npc_line_en": "Would you like something to eat?",
+      "pictures": [
+        "kanelbulle",
+        "brod"
+      ],
+      "intent_en": "Say yes and ask for a cinnamon bun.",
+      "replies": [
+        "Ja, en kanelbulle, tack.",
+        "Ja tack.",
+        "Nej tack.",
+        "Ja, gärna.",
+        "Ja, gärna en kanelbulle.",
+        "En kanelbulle, tack."
+      ],
+      "model_reply": "Ja, en kanelbulle, tack.",
+      "followup": "En kanelbulle. Den är varm!",
+      "followup_en": "A cinnamon bun. It's warm!",
+      "skills": [
+        "food",
+        "politeness"
+      ],
+      "model_reply_en": "Yes, a cinnamon bun, please."
+    },
+    {
+      "id": "cafe_pay",
+      "npc": "astrid",
+      "topic": "cafe",
+      "difficulty": 2, "level": "A1.14",
+      "npc_line": "Det blir trettio kronor.",
+      "npc_line_en": "That will be thirty kronor.",
+      "pictures": [
+        "krona",
+        "kort"
+      ],
+      "intent_en": "Ask if you can pay by card.",
+      "replies": [
+        "Kan jag betala med kort?",
+        "Får jag betala med kort?",
+        "Kan jag betala med kort, tack?",
+        "Går det att betala med kort?"
+      ],
+      "model_reply": "Kan jag betala med kort?",
+      "followup": "Ja, visst.",
+      "followup_en": "Yes, of course.",
+      "skills": [
+        "numbers_money",
+        "questions",
+        "grammar_word_order"
+      ],
+      "model_reply_en": "Can I pay by card?"
+    },
+    {
+      "id": "cafe_milk",
+      "npc": "astrid",
+      "topic": "cafe",
+      "difficulty": 1, "level": "A1.2",
+      "npc_line": "Vill du ha mjölk i kaffet?",
+      "npc_line_en": "Would you like milk in your coffee?",
+      "pictures": [
+        "mjolk",
+        "kaffe"
+      ],
+      "intent_en": "Say yes, a little milk please.",
+      "replies": [
+        "Ja, lite mjölk, tack.",
+        "Ja tack.",
+        "Nej tack.",
+        "Ja, gärna.",
+        "Lite mjölk, tack."
+      ],
+      "model_reply": "Ja, lite mjölk, tack.",
+      "followup": "Varsågod!",
+      "followup_en": "Here you go!",
+      "skills": [
+        "food",
+        "politeness"
+      ],
+      "model_reply_en": "Yes, a little milk, please."
+    },
+    {
+      "id": "cafe_fika",
+      "plan": "fika",
+      "npc": "astrid",
+      "topic": "cafe",
+      "difficulty": 2, "level": "A1.15",
+      "min_friendship": 20,
+      "npc_line": "Vill du fika med mig?",
+      "npc_line_en": "Would you like to have fika with me?",
+      "pictures": [
+        "kaffe",
+        "kanelbulle"
+      ],
+      "intent_en": "Say yes, gladly!",
+      "replies": [
+        "Ja, gärna!",
+        "Ja, tack!",
+        "Ja gärna",
+        "Ja, jag vill gärna fika."
+      ],
+      "model_reply": "Ja, gärna!",
+      "followup": "Fika är viktigt i Sverige.",
+      "followup_en": "Fika is important in Sweden.",
+      "skills": [
+        "social",
+        "culture"
+      ],
+      "model_reply_en": "Yes, I'd love to!"
+    },
+    {
+      "id": "cafe_job",
+      "npc": "astrid",
+      "topic": "work",
+      "difficulty": 2, "level": "A1.16",
+      "min_friendship": 30,
+      "npc_line": "Vill du jobba här på måndag?",
+      "npc_line_en": "Would you like to work here on Monday?",
+      "pictures": [
+        "kaffe"
+      ],
+      "intent_en": "Say yes, you'd love to work here.",
+      "replies": [
+        "Ja, gärna!",
+        "Ja, jag vill jobba här.",
+        "Ja, jag vill gärna jobba här.",
+        "Ja tack!"
+      ],
+      "model_reply": "Ja, jag vill gärna jobba här.",
+      "followup": "Toppen! Kom klockan åtta.",
+      "followup_en": "Great! Come at eight o'clock.",
+      "skills": [
+        "work",
+        "grammar_word_order"
+      ],
+      "story": {
+        "flag": "got_job_trial",
+        "text": "Astrid offered you a trial shift at Konditori Kanel on Monday at eight. A real job, in Swedish!"
+      },
+      "model_reply_en": "Yes, I'd love to work here."
+    },
+    {
+      "id": "shop_help",
+      "npc": "maja",
+      "topic": "food",
+      "difficulty": 1, "level": "A1.3",
+      "npc_line": "Hej! Kan jag hjälpa dig?",
+      "npc_line_en": "Hi! Can I help you?",
+      "pictures": [
+        "mjolk"
+      ],
+      "intent_en": "Ask where the milk is.",
+      "replies": [
+        "Var finns mjölken?",
+        "Ursäkta, var finns mjölken?",
+        "Ja, var finns mjölken?",
+        "Ja tack, var finns mjölken?",
+        "Var är mjölken?",
+        "Ursäkta, var är mjölken?"
+      ],
+      "model_reply": "Var finns mjölken?",
+      "followup": "Mjölken finns där, till vänster.",
+      "followup_en": "The milk is over there, on the left.",
+      "followup_pictures": [
+        "vanster"
+      ],
+      "skills": [
+        "food",
+        "questions",
+        "directions"
+      ],
+      "model_reply_en": "Where is the milk?"
+    },
+    {
+      "id": "shop_look",
+      "npc": "maja",
+      "topic": "food",
+      "difficulty": 1, "level": "A1.3",
+      "npc_line": "Vad letar du efter?",
+      "npc_line_en": "What are you looking for?",
+      "pictures": [
+        "brod",
+        "ost"
+      ],
+      "intent_en": "Say you're looking for bread.",
+      "replies": [
+        "Jag letar efter bröd.",
+        "Bröd.",
+        "Jag letar efter bröd, tack.",
+        "Bröd, tack."
+      ],
+      "model_reply": "Jag letar efter bröd.",
+      "followup": "Bröd finns där, till höger.",
+      "followup_en": "Bread is over there, on the right.",
+      "followup_pictures": [
+        "hoger"
+      ],
+      "skills": [
+        "food",
+        "directions"
+      ],
+      "model_reply_en": "I'm looking for bread."
+    },
+    {
+      "id": "shop_price",
+      "npc": "maja",
+      "topic": "numbers",
+      "difficulty": 2, "level": "A1.17",
+      "npc_line": "Äpplen kostar tjugo kronor.",
+      "npc_line_en": "Apples cost twenty kronor.",
+      "pictures": [
+        "apple",
+        "banan",
+        "krona"
+      ],
+      "intent_en": "Ask how much the bananas cost.",
+      "replies": [
+        "Vad kostar bananerna?",
+        "Vad kostar en banan?",
+        "Ursäkta, vad kostar bananerna?",
+        "Och bananerna?"
+      ],
+      "model_reply": "Vad kostar bananerna?",
+      "followup": "Bananerna kostar femton kronor.",
+      "followup_en": "The bananas cost fifteen kronor.",
+      "skills": [
+        "numbers_money",
+        "questions",
+        "food"
+      ],
+      "model_reply_en": "How much are the bananas?"
+    },
+    {
+      "id": "shop_bag",
+      "npc": "maja",
+      "topic": "food",
+      "difficulty": 1, "level": "A1.3",
+      "npc_line": "Vill du ha en påse?",
+      "npc_line_en": "Would you like a bag?",
+      "pictures": [
+        "pase"
+      ],
+      "intent_en": "Say yes or no, politely.",
+      "replies": [
+        "Ja, tack.",
+        "Nej tack.",
+        "Ja, en påse, tack.",
+        "Nej, tack."
+      ],
+      "model_reply": "Ja, tack.",
+      "followup": "Den kostar två kronor.",
+      "followup_en": "It costs two kronor.",
+      "skills": [
+        "politeness",
+        "numbers_money"
+      ],
+      "model_reply_en": "Yes, please."
+    },
+    {
+      "id": "shop_receipt",
+      "npc": "maja",
+      "topic": "food",
+      "difficulty": 1, "level": "A1.3",
+      "npc_line": "Vill du ha kvittot?",
+      "npc_line_en": "Do you want the receipt?",
+      "pictures": [
+        "kvitto"
+      ],
+      "intent_en": "Say no, it's not needed.",
+      "replies": [
+        "Nej tack.",
+        "Nej, det behövs inte.",
+        "Ja tack.",
+        "Nej, tack, det behövs inte."
+      ],
+      "model_reply": "Nej, det behövs inte.",
+      "followup": "Ha en bra dag!",
+      "followup_en": "Have a nice day!",
+      "skills": [
+        "politeness"
+      ],
+      "model_reply_en": "No, that's not needed."
+    },
+    {
+      "id": "shop_new",
+      "npc": "maja",
+      "topic": "social",
+      "difficulty": 2, "level": "A1.18",
+      "min_friendship": 15,
+      "npc_line": "Är du ny här i Solberga?",
+      "npc_line_en": "Are you new here in Solberga?",
+      "pictures": [],
+      "intent_en": "Say yes, you're new here.",
+      "replies": [
+        "Ja, jag är ny här.",
+        "Ja.",
+        "Ja, jag är ny.",
+        "Ja, jag är ny här i Solberga."
+      ],
+      "model_reply": "Ja, jag är ny här.",
+      "followup": "Välkommen! Jag heter Maja.",
+      "followup_en": "Welcome! My name is Maja.",
+      "skills": [
+        "social",
+        "grammar_word_order"
+      ],
+      "story": {
+        "flag": "met_maja",
+        "text": "Maja smiled at you, then quickly looked down at the till. Maybe Solberga won't be so lonely after all."
+      },
+      "model_reply_en": "Yes, I'm new here."
+    },
+    {
+      "id": "station_ticket",
+      "npc": "erik",
+      "topic": "transport",
+      "difficulty": 2, "level": "A1.19",
+      "npc_line": "Ja? Vad vill du?",
+      "npc_line_en": "Yes? What do you want?",
+      "pictures": [
+        "biljett",
+        "tag"
+      ],
+      "intent_en": "Buy a ticket to Uppsala.",
+      "replies": [
+        "En biljett till Uppsala, tack.",
+        "Jag vill ha en biljett till Uppsala.",
+        "En biljett till Uppsala.",
+        "Jag vill ha en biljett till Uppsala, tack."
+      ],
+      "model_reply": "En biljett till Uppsala, tack.",
+      "followup": "Hundra kronor. Nästa!",
+      "followup_en": "A hundred kronor. Next!",
+      "skills": [
+        "transport",
+        "politeness",
+        "grammar_gender"
+      ],
+      "model_reply_en": "A ticket to Uppsala, please."
+    },
+    {
+      "id": "station_when",
+      "npc": "erik",
+      "topic": "transport",
+      "difficulty": 2, "level": "A1.20",
+      "npc_line": "Tåget går från spår tre.",
+      "npc_line_en": "The train leaves from platform three.",
+      "pictures": [
+        "tag"
+      ],
+      "intent_en": "Ask when the train leaves.",
+      "replies": [
+        "När går tåget?",
+        "Ursäkta, när går tåget?",
+        "Okej. När går tåget?",
+        "Tack. När går tåget?"
+      ],
+      "model_reply": "När går tåget?",
+      "followup": "Klockan tio. Det står på skylten.",
+      "followup_en": "At ten. It says so on the sign.",
+      "skills": [
+        "transport",
+        "questions",
+        "grammar_word_order"
+      ],
+      "model_reply_en": "When does the train leave?"
+    },
+    {
+      "id": "station_which",
+      "npc": "erik",
+      "topic": "transport",
+      "difficulty": 1, "level": "A1.4",
+      "npc_line": "Bussen eller tåget?",
+      "npc_line_en": "The bus or the train?",
+      "pictures": [
+        "buss",
+        "tag"
+      ],
+      "intent_en": "Choose one.",
+      "replies": [
+        "Tåget, tack.",
+        "Bussen, tack.",
+        "Jag tar tåget.",
+        "Jag tar bussen.",
+        "Tåget.",
+        "Bussen.",
+        "Jag tar tåget, tack.",
+        "Jag tar bussen, tack."
+      ],
+      "model_reply": "Jag tar tåget.",
+      "followup": "Hm. Okej.",
+      "followup_en": "Hm. Okay.",
+      "skills": [
+        "transport"
+      ],
+      "model_reply_en": "I'll take the train."
+    },
+    {
+      "id": "station_home",
+      "npc": "erik",
+      "topic": "transport",
+      "difficulty": 2, "level": "A2.0",
+      "min_friendship": 25,
+      "npc_line": "Du igen. Vart ska du idag?",
+      "npc_line_en": "You again. Where are you going today?",
+      "pictures": [],
+      "intent_en": "Say you're going home.",
+      "replies": [
+        "Jag ska hem.",
+        "Jag ska gå hem.",
+        "Hem.",
+        "Jag ska hem idag."
+      ],
+      "model_reply": "Jag ska hem.",
+      "followup": "Okej. Ha det bra.",
+      "followup_en": "Okay. Take care.",
+      "skills": [
+        "transport",
+        "grammar_word_order"
+      ],
+      "story": {
+        "flag": "erik_softened",
+        "text": "Erik almost smiled. Almost. Grumpy people warm up slowly in Solberga."
+      },
+      "model_reply_en": "I'm going home."
+    },
+    {
+      "id": "garden_what",
+      "npc": "linnea",
+      "topic": "garden",
+      "difficulty": 1, "level": "A1.4",
+      "npc_line": "Titta! Det här är en morot.",
+      "npc_line_en": "Look! This is a carrot.",
+      "pictures": [
+        "morot",
+        "jordgubbe"
+      ],
+      "intent_en": "Point at the strawberries and ask what this is.",
+      "replies": [
+        "Vad är det här?",
+        "Vad är det?",
+        "Och vad är det här?"
+      ],
+      "model_reply": "Vad är det här?",
+      "followup": "Det är jordgubbar! De är söta.",
+      "followup_en": "They're strawberries! They're sweet.",
+      "followup_pictures": [
+        "jordgubbe"
+      ],
+      "skills": [
+        "food",
+        "questions"
+      ],
+      "model_reply_en": "What is this?"
+    },
+    {
+      "id": "garden_want",
+      "npc": "linnea",
+      "topic": "garden",
+      "difficulty": 1, "level": "A1.4",
+      "npc_line": "Vill du ha potatis?",
+      "npc_line_en": "Would you like some potatoes?",
+      "pictures": [
+        "potatis"
+      ],
+      "intent_en": "Say yes, gladly.",
+      "replies": [
+        "Ja, gärna!",
+        "Ja tack!",
+        "Nej tack.",
+        "Ja, tack."
+      ],
+      "model_reply": "Ja, gärna!",
+      "followup": "Ta så mycket du vill.",
+      "followup_en": "Take as much as you like.",
+      "skills": [
+        "food",
+        "politeness"
+      ],
+      "model_reply_en": "Yes, I'd love some!",
+      "gives": [{"id": "potatis", "n": 2, "unless": ["nej"]}]
+    },
+    {
+      "id": "garden_choose",
+      "npc": "linnea",
+      "topic": "garden",
+      "difficulty": 2, "level": "A2.1",
+      "npc_line": "Jag har morötter och potatis. Vad vill du ha?",
+      "npc_line_en": "I have carrots and potatoes. What would you like?",
+      "pictures": [
+        "morot",
+        "potatis"
+      ],
+      "intent_en": "Choose one.",
+      "replies": [
+        "Morötter, tack.",
+        "Jag vill ha morötter.",
+        "Potatis, tack.",
+        "Jag vill ha potatis.",
+        "Jag vill ha morötter, tack.",
+        "Jag vill ha potatis, tack."
+      ],
+      "model_reply": "Jag vill ha morötter, tack.",
+      "followup": "Varsågod! Från min trädgård.",
+      "followup_en": "Here you go! From my garden.",
+      "skills": [
+        "food",
+        "politeness"
+      ],
+      "model_reply_en": "I'd like carrots, please.",
+      "gives": [{"id": "morot", "n": 2, "when": ["mor"]}, {"id": "potatis", "n": 2, "when": ["potatis"]}]
+    },
+    {
+      "id": "garden_help",
+      "npc": "linnea",
+      "topic": "garden",
+      "difficulty": 2, "level": "A2.2",
+      "min_friendship": 10,
+      "npc_line": "Kan du hjälpa mig? Vattna jordgubbarna, tack.",
+      "npc_line_en": "Can you help me? Water the strawberries, please.",
+      "pictures": [
+        "jordgubbe",
+        "vatten"
+      ],
+      "intent_en": "Say yes, of course.",
+      "replies": [
+        "Ja, gärna.",
+        "Ja, visst!",
+        "Visst!",
+        "Ja visst",
+        "Ja, jag kan hjälpa dig."
+      ],
+      "model_reply": "Ja, visst!",
+      "followup": "Tack! Du är snäll.",
+      "followup_en": "Thanks! You're kind.",
+      "skills": [
+        "social",
+        "politeness"
+      ],
+      "model_reply_en": "Yes, of course!"
+    },
+    {
+      "id": "lib_borrow",
+      "npc": "omar",
+      "topic": "library",
+      "difficulty": 1, "level": "A1.4",
+      "npc_line": "Hej! Vill du låna en bok?",
+      "npc_line_en": "Hi! Would you like to borrow a book?",
+      "pictures": [
+        "bok"
+      ],
+      "intent_en": "Ask if you may borrow this book.",
+      "replies": [
+        "Får jag låna den här boken?",
+        "Ja, gärna.",
+        "Ja, tack.",
+        "Ja, får jag låna den här boken?",
+        "Kan jag låna den här boken?",
+        "Kan jag låna boken?",
+        "Får jag låna boken?"
+      ],
+      "model_reply": "Får jag låna den här boken?",
+      "followup": "Ja, visst. Du får låna den i tre veckor.",
+      "followup_en": "Yes, of course. You can borrow it for three weeks.",
+      "skills": [
+        "questions",
+        "grammar_word_order"
+      ],
+      "model_reply_en": "May I borrow this book?"
+    },
+    {
+      "id": "lib_lang",
+      "npc": "omar",
+      "topic": "library",
+      "difficulty": 1, "level": "A1.4",
+      "npc_line": "Vill du läsa på svenska eller engelska?",
+      "npc_line_en": "Do you want to read in Swedish or English?",
+      "pictures": [
+        "bok"
+      ],
+      "intent_en": "Choose Swedish.",
+      "replies": [
+        "På svenska, tack.",
+        "Svenska.",
+        "Jag vill läsa på svenska.",
+        "På svenska.",
+        "Svenska, tack."
+      ],
+      "model_reply": "På svenska, tack.",
+      "followup": "Bra! Den här boken är lätt.",
+      "followup_en": "Good! This book is easy.",
+      "skills": [
+        "social"
+      ],
+      "model_reply_en": "In Swedish, please."
+    },
+    {
+      "id": "lib_club",
+      "npc": "omar",
+      "topic": "library",
+      "difficulty": 2, "level": "A2.3",
+      "min_friendship": 15,
+      "npc_line": "Vi har bokklubb på torsdag. Vill du komma?",
+      "npc_line_en": "We have a book club on Thursday. Would you like to come?",
+      "pictures": [
+        "bok"
+      ],
+      "intent_en": "Say yes, you'd like to come.",
+      "replies": [
+        "Ja, gärna!",
+        "Ja, jag vill komma.",
+        "Ja, jag vill gärna komma.",
+        "Nej tack."
+      ],
+      "model_reply": "Ja, jag vill gärna komma.",
+      "followup": "Toppen! Klockan sex.",
+      "followup_en": "Great! At six o'clock.",
+      "skills": [
+        "social",
+        "grammar_word_order"
+      ],
+      "story": {
+        "flag": "book_club",
+        "text": "Omar invited you to the Thursday book club. Your first friend group in Sweden?"
+      },
+      "model_reply_en": "Yes, I'd love to come."
+    },
+    {
+      "id": "hair_cut",
+      "npc": "sanna",
+      "topic": "hair",
+      "difficulty": 1, "level": "A1.5",
+      "npc_line": "Hej! Ska jag klippa håret idag?",
+      "npc_line_en": "Hi! Shall I cut your hair today?",
+      "pictures": [
+        "har"
+      ],
+      "intent_en": "Say yes, a little short please.",
+      "replies": [
+        "Ja, lite kort, tack.",
+        "Ja, tack.",
+        "Ja, kort, tack.",
+        "Ja tack",
+        "Ja, gärna."
+      ],
+      "model_reply": "Ja, lite kort, tack.",
+      "followup": "Lite kort? Inga problem.",
+      "followup_en": "A little short? No problem.",
+      "skills": [
+        "politeness"
+      ],
+      "model_reply_en": "Yes, a little short, please."
+    },
+    {
+      "id": "hair_length",
+      "npc": "sanna",
+      "topic": "hair",
+      "difficulty": 1, "level": "A1.5",
+      "npc_line": "Kort eller långt?",
+      "npc_line_en": "Short or long?",
+      "pictures": [
+        "har"
+      ],
+      "intent_en": "Choose short or long.",
+      "replies": [
+        "Kort, tack.",
+        "Långt, tack.",
+        "Lite kortare, tack.",
+        "Kort.",
+        "Långt."
+      ],
+      "model_reply": "Lite kortare, tack.",
+      "followup": "Okej!",
+      "followup_en": "Okay!",
+      "skills": [
+        "politeness"
+      ],
+      "model_reply_en": "A bit shorter, please."
+    },
+    {
+      "id": "hair_gossip",
+      "npc": "sanna",
+      "topic": "social",
+      "difficulty": 2, "level": "A2.3",
+      "min_friendship": 20,
+      "npc_line": "Vet du vad? Maja tycker om dig!",
+      "npc_line_en": "You know what? Maja likes you!",
+      "pictures": [],
+      "intent_en": "React: Really? Is it true?",
+      "replies": [
+        "Verkligen?",
+        "Är det sant?",
+        "Va? Verkligen?",
+        "Verkligen? Är det sant?",
+        "Va?",
+        "Är det sant? Verkligen?",
+        "Nej! Verkligen?"
+      ],
+      "model_reply": "Är det sant?",
+      "followup": "Ja! Men säg inget!",
+      "followup_en": "Yes! But don't say anything!",
+      "skills": [
+        "social",
+        "questions"
+      ],
+      "story": {
+        "flag": "gossip_maja",
+        "text": "Sanna winked. Was she serious? You suddenly feel very nervous about buying milk."
+      },
+      "model_reply_en": "Is that true?"
+    },
+    {
+      "id": "gym_before",
+      "npc": "viktor",
+      "topic": "gym",
+      "difficulty": 2, "level": "A2.4",
+      "npc_line": "Är du ny? Har du tränat förut?",
+      "npc_line_en": "Are you new? Have you worked out before?",
+      "pictures": [],
+      "intent_en": "Say: no, not so much.",
+      "replies": [
+        "Nej, inte så mycket.",
+        "Ja, lite.",
+        "Nej.",
+        "Ja.",
+        "Ja, jag har tränat förut."
+      ],
+      "model_reply": "Nej, inte så mycket.",
+      "followup": "Hm. Vi får se.",
+      "followup_en": "Hm. We'll see.",
+      "skills": [
+        "social"
+      ],
+      "model_reply_en": "No, not that much."
+    },
+    {
+      "id": "gym_more",
+      "npc": "viktor",
+      "topic": "gym",
+      "difficulty": 2, "level": "A2.5",
+      "npc_line": "Tio till! Orkar du?",
+      "npc_line_en": "Ten more! Can you manage?",
+      "pictures": [],
+      "intent_en": "Say yes, you can!",
+      "replies": [
+        "Ja, jag orkar!",
+        "Ja!",
+        "Nej, jag är trött.",
+        "Ja, jag orkar."
+      ],
+      "model_reply": "Ja, jag orkar!",
+      "followup": "Bra jobbat!",
+      "followup_en": "Good job!",
+      "skills": [
+        "social",
+        "grammar_word_order"
+      ],
+      "model_reply_en": "Yes, I can do it!"
+    },
+    {
+      "id": "dance_ask",
+      "npc": "bosse",
+      "topic": "social",
+      "difficulty": 1, "level": "A1.5",
+      "npc_line": "Hej! Vill du dansa?",
+      "npc_line_en": "Hi! Do you want to dance?",
+      "pictures": [],
+      "intent_en": "Say yes, gladly!",
+      "replies": [
+        "Ja, gärna!",
+        "Ja!",
+        "Nej tack.",
+        "Ja, jag vill dansa."
+      ],
+      "model_reply": "Ja, gärna!",
+      "followup": "Kom! Musiken är bra ikväll.",
+      "followup_en": "Come on! The music is good tonight.",
+      "skills": [
+        "social"
+      ],
+      "model_reply_en": "Yes, I'd love to!"
+    },
+    {
+      "id": "dance_drink",
+      "npc": "bosse",
+      "topic": "social",
+      "difficulty": 1, "level": "A1.5",
+      "npc_line": "Vad vill du dricka? Vi har vatten och saft.",
+      "npc_line_en": "What would you like to drink? We have water and saft.",
+      "pictures": [
+        "vatten",
+        "saft"
+      ],
+      "intent_en": "Choose a drink.",
+      "replies": [
+        "Vatten, tack.",
+        "Saft, tack.",
+        "Jag vill ha saft.",
+        "Jag vill ha vatten.",
+        "Jag vill ha saft, tack.",
+        "Jag vill ha vatten, tack."
+      ],
+      "model_reply": "Saft, tack.",
+      "followup": "Varsågod!",
+      "followup_en": "Here you go!",
+      "skills": [
+        "food",
+        "politeness"
+      ],
+      "model_reply_en": "Saft, please."
+    },
+    {
+      "id": "goran_rain",
+      "npc": "goran",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.5",
+      "npc_line": "Usch, det regnar igen.",
+      "npc_line_en": "Ugh, it's raining again.",
+      "pictures": [],
+      "intent_en": "Agree, and say it's cold too.",
+      "replies": [
+        "Ja, och det är kallt.",
+        "Ja, det regnar mycket.",
+        "Ja, usch!",
+        "Ja, det är kallt idag.",
+        "Usch, ja."
+      ],
+      "model_reply": "Ja, och det är kallt.",
+      "model_reply_en": "Yes, and it's cold.",
+      "followup": "Typiskt svenskt väder.",
+      "followup_en": "Typical Swedish weather.",
+      "skills": [
+        "social",
+        "culture"
+      ],
+      "weather": "rain"
+    },
+    {
+      "id": "goran_sun",
+      "npc": "goran",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.6",
+      "npc_line": "Solen skiner idag. Äntligen!",
+      "npc_line_en": "The sun is shining today. Finally!",
+      "pictures": [],
+      "intent_en": "Say: yes, it's lovely!",
+      "replies": [
+        "Ja, det är skönt!",
+        "Ja, äntligen!",
+        "Ja, vad skönt!",
+        "Ja, det är så skönt."
+      ],
+      "model_reply": "Ja, det är skönt!",
+      "model_reply_en": "Yes, it's lovely!",
+      "followup": "Hm. Vi får se.",
+      "followup_en": "Hm. We'll see.",
+      "skills": [
+        "social"
+      ],
+      "weather": "sun"
+    },
+    {
+      "id": "elsa_music",
+      "npc": "elsa",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.6",
+      "npc_line": "Hej! Gillar du musik?",
+      "npc_line_en": "Hi! Do you like music?",
+      "pictures": [],
+      "intent_en": "Say yes, you like music.",
+      "replies": [
+        "Ja, jag gillar musik!",
+        "Ja, mycket!",
+        "Ja!",
+        "Nej, inte så mycket.",
+        "Ja, jag gillar musik mycket."
+      ],
+      "model_reply": "Ja, jag gillar musik!",
+      "model_reply_en": "Yes, I like music!",
+      "followup": "Jag spelar gitarr! Kom till dansbanan på lördag!",
+      "followup_en": "I play guitar! Come to the dance pavilion on Saturday!",
+      "skills": [
+        "social"
+      ]
+    },
+    {
+      "id": "elsa_study",
+      "npc": "elsa",
+      "topic": "greetings",
+      "difficulty": 2, "level": "A2.6",
+      "npc_line": "Jag pluggar svenska också. Det är svårt, eller hur?",
+      "npc_line_en": "I'm studying Swedish too. It's hard, isn't it?",
+      "pictures": [],
+      "intent_en": "Say: yes, a little hard.",
+      "replies": [
+        "Ja, lite svårt.",
+        "Ja, det är svårt!",
+        "Ja, det är lite svårt.",
+        "Nej, det är lätt!"
+      ],
+      "model_reply": "Ja, lite svårt.",
+      "model_reply_en": "Yes, a little hard.",
+      "followup": "Vi kan öva tillsammans!",
+      "followup_en": "We can practise together!",
+      "skills": [
+        "social",
+        "questions"
+      ]
+    },
+    {
+      "id": "nils_library",
+      "npc": "nils",
+      "topic": "politeness",
+      "difficulty": 1, "level": "A1.6",
+      "npc_line": "Ursäkta, var ligger biblioteket?",
+      "npc_line_en": "Excuse me, where is the library?",
+      "pictures": [
+        "bok",
+        "hoger"
+      ],
+      "intent_en": "Tell him: it's over there, on the right.",
+      "replies": [
+        "Det ligger där, till höger.",
+        "Där borta, till höger.",
+        "Till höger.",
+        "Det ligger till höger.",
+        "Där, till höger."
+      ],
+      "model_reply": "Det ligger där, till höger.",
+      "model_reply_en": "It's over there, on the right.",
+      "followup": "Tack så mycket! Ha en bra dag!",
+      "followup_en": "Thank you so much! Have a nice day!",
+      "skills": [
+        "directions",
+        "politeness"
+      ]
+    },
+    {
+      "id": "nils_station",
+      "npc": "nils",
+      "topic": "politeness",
+      "difficulty": 2, "level": "A2.7",
+      "npc_line": "Förlåt, jag är vilse. Var är stationen?",
+      "npc_line_en": "Sorry, I'm lost. Where is the station?",
+      "pictures": [
+        "tag"
+      ],
+      "intent_en": "Tell him: it's straight ahead.",
+      "replies": [
+        "Den är rakt fram.",
+        "Rakt fram!",
+        "Där, rakt fram.",
+        "Stationen är rakt fram."
+      ],
+      "model_reply": "Den är rakt fram.",
+      "model_reply_en": "It's straight ahead.",
+      "followup": "Toppen, tack!",
+      "followup_en": "Great, thanks!",
+      "skills": [
+        "directions"
+      ]
+    },
+    {
+      "id": "fatima_buns",
+      "npc": "fatima",
+      "topic": "cafe",
+      "difficulty": 1, "level": "A1.6",
+      "npc_line": "Gillar du kanelbullar?",
+      "npc_line_en": "Do you like cinnamon buns?",
+      "pictures": [
+        "kanelbulle"
+      ],
+      "intent_en": "Say yes, you love them!",
+      "replies": [
+        "Ja, jag älskar kanelbullar!",
+        "Ja!",
+        "Ja, mycket!",
+        "Ja, jag gillar kanelbullar.",
+        "Ja, gärna!"
+      ],
+      "model_reply": "Ja, jag älskar kanelbullar!",
+      "model_reply_en": "Yes, I love cinnamon buns!",
+      "followup": "Jag också! Konditoriet har de bästa.",
+      "followup_en": "Me too! The café has the best ones.",
+      "skills": [
+        "food"
+      ]
+    },
+    {
+      "id": "fatima_fika",
+      "plan": "fika",
+      "npc": "fatima",
+      "topic": "cafe",
+      "difficulty": 1, "level": "A1.6",
+      "npc_line": "Ska vi fika någon dag?",
+      "npc_line_en": "Shall we have fika some day?",
+      "pictures": [
+        "kaffe",
+        "kanelbulle"
+      ],
+      "intent_en": "Say yes, gladly!",
+      "replies": [
+        "Ja, gärna!",
+        "Ja, det vill jag!",
+        "Ja, gärna någon dag.",
+        "Ja, tack!"
+      ],
+      "model_reply": "Ja, gärna!",
+      "model_reply_en": "Yes, I'd love to!",
+      "followup": "Vad trevligt! Jag bakar något gott.",
+      "followup_en": "How nice! I'll bake something good.",
+      "skills": [
+        "social",
+        "culture"
+      ]
+    },
+    {
+      "id": "leo_hi",
+      "npc": "leo",
+      "topic": "greetings",
+      "opener": true,
+      "difficulty": 1, "level": "A1.7",
+      "npc_line": "Tjena! Läget?",
+      "npc_line_en": "Hey! What's up?",
+      "pictures": [],
+      "intent_en": "Say: good! And you?",
+      "replies": [
+        "Bra! Och du?",
+        "Det är bra!",
+        "Tjena! Bra, och du?",
+        "Bra, och du?",
+        "Lugnt!"
+      ],
+      "model_reply": "Bra! Och du?",
+      "model_reply_en": "Good! And you?",
+      "followup": "Lugnt, lugnt.",
+      "followup_en": "All good, all good.",
+      "skills": [
+        "greetings",
+        "social"
+      ]
+    },
+    {
+      "id": "leo_skate",
+      "npc": "leo",
+      "topic": "greetings",
+      "difficulty": 2, "level": "A2.8",
+      "npc_line": "Kan du åka skateboard?",
+      "npc_line_en": "Can you skateboard?",
+      "pictures": [],
+      "intent_en": "Say: no, not very well.",
+      "replies": [
+        "Nej, inte så bra.",
+        "Ja, lite.",
+        "Nej.",
+        "Nej, inte alls.",
+        "Ja!"
+      ],
+      "model_reply": "Nej, inte så bra.",
+      "model_reply_en": "No, not very well.",
+      "followup": "Jag kan lära dig!",
+      "followup_en": "I can teach you!",
+      "skills": [
+        "social"
+      ]
+    },
+    {
+      "id": "ingrid_new",
+      "npc": "ingrid",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.7",
+      "npc_line": "Är du den nya i stan?",
+      "npc_line_en": "Are you the new one in town?",
+      "pictures": [],
+      "intent_en": "Say yes, you're new here.",
+      "replies": [
+        "Ja, jag är ny här.",
+        "Ja, det är jag.",
+        "Ja!",
+        "Ja, jag är ny."
+      ],
+      "model_reply": "Ja, jag är ny här.",
+      "model_reply_en": "Yes, I'm new here.",
+      "followup": "Välkommen! Jag bor där borta.",
+      "followup_en": "Welcome! I live over there.",
+      "skills": [
+        "social"
+      ]
+    },
+    {
+      "id": "ingrid_where",
+      "npc": "ingrid",
+      "topic": "greetings",
+      "difficulty": 2, "level": "A2.9",
+      "npc_line": "Och var bor du?",
+      "npc_line_en": "And where do you live?",
+      "pictures": [
+        "tag"
+      ],
+      "intent_en": "Say you live near the station.",
+      "replies": [
+        "Jag bor nära stationen.",
+        "Nära stationen.",
+        "Jag bor här i Solberga.",
+        "I Solberga."
+      ],
+      "model_reply": "Jag bor nära stationen.",
+      "model_reply_en": "I live near the station.",
+      "followup": "Vad trevligt! Då är vi grannar.",
+      "followup_en": "How nice! Then we're neighbours.",
+      "skills": [
+        "social",
+        "directions"
+      ]
+    },
+    {
+      "id": "mohammed_bus",
+      "npc": "mohammed",
+      "topic": "numbers",
+      "difficulty": 1, "level": "A1.7",
+      "npc_line": "Bussen går om fem minuter.",
+      "npc_line_en": "The bus leaves in five minutes.",
+      "pictures": [
+        "buss"
+      ],
+      "intent_en": "Ask where the bus goes.",
+      "replies": [
+        "Vart går bussen?",
+        "Vart går den?",
+        "Ursäkta, vart går bussen?",
+        "Okej, vart går bussen?"
+      ],
+      "model_reply": "Vart går bussen?",
+      "model_reply_en": "Where does the bus go?",
+      "followup": "Till Uppsala. Hoppa på!",
+      "followup_en": "To Uppsala. Hop on!",
+      "skills": [
+        "transport",
+        "questions"
+      ]
+    },
+    {
+      "id": "mohammed_joke",
+      "npc": "mohammed",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.7",
+      "npc_line": "Vet du varför bussen är så glad?",
+      "npc_line_en": "Do you know why the bus is so happy?",
+      "pictures": [],
+      "intent_en": "Say: no, why?",
+      "replies": [
+        "Nej, varför?",
+        "Nej?",
+        "Varför?",
+        "Nej, varför då?"
+      ],
+      "model_reply": "Nej, varför?",
+      "model_reply_en": "No, why?",
+      "followup": "För att den är full av vänner!",
+      "followup_en": "Because it's full of friends!",
+      "skills": [
+        "social",
+        "questions"
+      ]
+    },
+    {
+      "id": "goran_cloudy",
+      "npc": "goran",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.7",
+      "npc_line": "Det blir nog regn snart.",
+      "npc_line_en": "It'll probably rain soon.",
+      "pictures": [],
+      "intent_en": "Say: maybe, we'll see.",
+      "replies": [
+        "Kanske. Vi får se.",
+        "Vi får se.",
+        "Kanske!",
+        "Ja, kanske."
+      ],
+      "model_reply": "Kanske. Vi får se.",
+      "model_reply_en": "Maybe. We'll see.",
+      "followup": "Hm. Jag har alltid ett paraply.",
+      "followup_en": "Hm. I always have an umbrella.",
+      "skills": [
+        "social"
+      ],
+      "weather": "cloudy"
+    },
+    {
+      "id": "goran_young",
+      "npc": "goran",
+      "topic": "greetings",
+      "difficulty": 2, "level": "A2.10",
+      "npc_line": "När jag var ung var allt bättre.",
+      "npc_line_en": "When I was young, everything was better.",
+      "pictures": [],
+      "intent_en": "Ask: really?",
+      "replies": [
+        "Verkligen?",
+        "Är det sant?",
+        "Jaså?",
+        "Verkligen? Varför?"
+      ],
+      "model_reply": "Verkligen?",
+      "model_reply_en": "Really?",
+      "followup": "Ja! Kaffe kostade en krona!",
+      "followup_en": "Yes! Coffee cost one krona!",
+      "skills": [
+        "social",
+        "questions"
+      ]
+    },
+    {
+      "id": "elsa_concert",
+      "npc": "elsa",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.8",
+      "npc_line": "Jag har en konsert ikväll! Vill du komma?",
+      "npc_line_en": "I have a concert tonight! Do you want to come?",
+      "pictures": [],
+      "intent_en": "Say yes, gladly!",
+      "replies": [
+        "Ja, gärna!",
+        "Ja, jag vill komma!",
+        "Ja, tack!",
+        "Klockan hur mycket?"
+      ],
+      "model_reply": "Ja, gärna!",
+      "model_reply_en": "Yes, I'd love to!",
+      "followup": "Toppen! Klockan sju på dansbanan.",
+      "followup_en": "Great! At seven at the dance pavilion.",
+      "skills": [
+        "social"
+      ]
+    },
+    {
+      "id": "elsa_fav",
+      "npc": "elsa",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.8",
+      "npc_line": "Vad är din favoritmat?",
+      "npc_line_en": "What's your favourite food?",
+      "pictures": [
+        "jordgubbe",
+        "ost",
+        "potatis"
+      ],
+      "intent_en": "Name a food you like.",
+      "replies": [
+        "Kanelbullar!",
+        "Jag gillar ost.",
+        "Potatis!",
+        "Jag älskar jordgubbar.",
+        "Pizza!",
+        "Min favoritmat är *"
+      ],
+      "model_reply": "Jag älskar jordgubbar.",
+      "model_reply_en": "I love strawberries.",
+      "followup": "Mm! Jag också!",
+      "followup_en": "Mm! Me too!",
+      "skills": [
+        "food"
+      ]
+    },
+    {
+      "id": "nils_buy",
+      "npc": "nils",
+      "topic": "politeness",
+      "difficulty": 1, "level": "A1.8",
+      "npc_line": "Var kan jag köpa en kanelbulle?",
+      "npc_line_en": "Where can I buy a cinnamon bun?",
+      "pictures": [
+        "kanelbulle"
+      ],
+      "intent_en": "Tell him: at the café, over there.",
+      "replies": [
+        "På konditoriet, där borta.",
+        "På konditoriet.",
+        "Där borta, på konditoriet.",
+        "Konditori Kanel, där borta."
+      ],
+      "model_reply": "På konditoriet, där borta.",
+      "model_reply_en": "At the café, over there.",
+      "followup": "Ah, tack! Jag är så hungrig.",
+      "followup_en": "Ah, thanks! I'm so hungry.",
+      "skills": [
+        "directions",
+        "food"
+      ]
+    },
+    {
+      "id": "nils_from",
+      "npc": "nils",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.8",
+      "npc_line": "Jag kommer från Norge. Och du?",
+      "npc_line_en": "I'm from Norway. And you?",
+      "pictures": [],
+      "intent_en": "Say where you're from.",
+      "replies": [
+        "Jag kommer från *",
+        "Från *",
+        "Jag är från *"
+      ],
+      "model_reply": "Jag kommer från Kanada.",
+      "model_reply_en": "I'm from Canada.",
+      "followup": "Kul! Välkommen till Sverige!",
+      "followup_en": "Cool! Welcome to Sweden!",
+      "skills": [
+        "social"
+      ]
+    },
+    {
+      "id": "fatima_recipe",
+      "npc": "fatima",
+      "topic": "cafe",
+      "difficulty": 1, "level": "A1.8",
+      "npc_line": "Jag bakar kanelbullar varje lördag.",
+      "npc_line_en": "I bake cinnamon buns every Saturday.",
+      "pictures": [
+        "kanelbulle"
+      ],
+      "intent_en": "Say: wow, nice!",
+      "replies": [
+        "Vad trevligt!",
+        "Wow, vad gott!",
+        "Vad kul!",
+        "Mm, vad gott!"
+      ],
+      "model_reply": "Vad trevligt!",
+      "model_reply_en": "How nice!",
+      "followup": "Du får smaka nästa gång!",
+      "followup_en": "You can taste next time!",
+      "skills": [
+        "food",
+        "social"
+      ]
+    },
+    {
+      "id": "fatima_family",
+      "npc": "fatima",
+      "topic": "greetings",
+      "difficulty": 2, "level": "A2.11",
+      "npc_line": "Har du familj här i Sverige?",
+      "npc_line_en": "Do you have family here in Sweden?",
+      "pictures": [],
+      "intent_en": "Say no, they're at home.",
+      "replies": [
+        "Nej, de är hemma.",
+        "Nej, inte här.",
+        "Nej.",
+        "Ja, lite."
+      ],
+      "model_reply": "Nej, de är hemma.",
+      "model_reply_en": "No, they're at home.",
+      "followup": "Ring dem ofta! Det är viktigt.",
+      "followup_en": "Call them often! It's important.",
+      "detail_reply": "Aha, din familj kommer från {place}. Bor de kvar där?",
+      "detail_reply_en": "Oh, your family comes from {place}. Do they still live there?",
+      "skills": [
+        "social"
+      ]
+    },
+    {
+      "id": "leo_music",
+      "npc": "leo",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.9",
+      "npc_line": "Lyssnar du på musik?",
+      "npc_line_en": "Do you listen to music?",
+      "pictures": [],
+      "intent_en": "Say yes, a lot!",
+      "replies": [
+        "Ja, mycket!",
+        "Ja!",
+        "Ja, varje dag.",
+        "Nej, inte så mycket."
+      ],
+      "model_reply": "Ja, mycket!",
+      "model_reply_en": "Yes, a lot!",
+      "followup": "Samma här! Musik är livet.",
+      "followup_en": "Same here! Music is life.",
+      "skills": [
+        "social"
+      ]
+    },
+    {
+      "id": "leo_hungry",
+      "npc": "leo",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.9",
+      "npc_line": "Jag är så hungrig. Har du mat?",
+      "npc_line_en": "I'm so hungry. Do you have food?",
+      "pictures": [],
+      "intent_en": "Say no, sorry!",
+      "replies": [
+        "Nej, förlåt!",
+        "Nej, tyvärr.",
+        "Förlåt, nej.",
+        "Nej, inte idag."
+      ],
+      "model_reply": "Nej, förlåt!",
+      "model_reply_en": "No, sorry!",
+      "followup": "Lugnt. Jag köper en kanelbulle.",
+      "followup_en": "No worries. I'll buy a cinnamon bun.",
+      "skills": [
+        "politeness",
+        "food"
+      ]
+    },
+    {
+      "id": "ingrid_gossip",
+      "npc": "ingrid",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.9",
+      "npc_line": "Har du träffat Astrid på konditoriet?",
+      "npc_line_en": "Have you met Astrid at the café?",
+      "pictures": [],
+      "intent_en": "Say yes, she's nice.",
+      "replies": [
+        "Ja, hon är snäll.",
+        "Ja!",
+        "Ja, hon är trevlig.",
+        "Nej, inte än."
+      ],
+      "model_reply": "Ja, hon är snäll.",
+      "model_reply_en": "Yes, she's kind.",
+      "followup": "Ja, men hennes kaffe är för starkt!",
+      "followup_en": "Yes, but her coffee is too strong!",
+      "skills": [
+        "social"
+      ]
+    },
+    {
+      "id": "ingrid_weather",
+      "npc": "ingrid",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.9",
+      "npc_line": "Vilket fint väder idag!",
+      "npc_line_en": "What lovely weather today!",
+      "pictures": [],
+      "intent_en": "Agree: yes, lovely!",
+      "replies": [
+        "Ja, det är skönt!",
+        "Ja, verkligen!",
+        "Ja, vad fint!",
+        "Ja, så fint."
+      ],
+      "model_reply": "Ja, verkligen!",
+      "model_reply_en": "Yes, really!",
+      "followup": "Man ska vara ute när solen skiner.",
+      "followup_en": "You should be outside when the sun shines.",
+      "skills": [
+        "social"
+      ],
+      "weather": "sun"
+    },
+    {
+      "id": "mohammed_ticket",
+      "npc": "mohammed",
+      "topic": "numbers",
+      "difficulty": 1, "level": "A1.10",
+      "npc_line": "En biljett kostar trettio kronor.",
+      "npc_line_en": "A ticket costs thirty kronor.",
+      "pictures": [
+        "biljett",
+        "kort"
+      ],
+      "intent_en": "Ask if you can pay by card.",
+      "replies": [
+        "Kan jag betala med kort?",
+        "Får jag betala med kort?",
+        "Går det med kort?"
+      ],
+      "model_reply": "Kan jag betala med kort?",
+      "model_reply_en": "Can I pay by card?",
+      "followup": "Ja, visst! Inga problem.",
+      "followup_en": "Yes, of course! No problem.",
+      "skills": [
+        "numbers_money",
+        "questions"
+      ]
+    },
+    {
+      "id": "mohammed_rain",
+      "npc": "mohammed",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.10",
+      "npc_line": "Det regnar! Bra att jag kör buss idag.",
+      "npc_line_en": "It's raining! Good thing I'm driving the bus today.",
+      "pictures": [
+        "buss"
+      ],
+      "intent_en": "Say: yes, lucky you!",
+      "replies": [
+        "Ja, vad bra!",
+        "Ja, tur för dig!",
+        "Haha, ja!",
+        "Ja, det är bra."
+      ],
+      "model_reply": "Ja, tur för dig!",
+      "model_reply_en": "Yes, lucky you!",
+      "followup": "Hoppa på, det är torrt här!",
+      "followup_en": "Hop on, it's dry in here!",
+      "skills": [
+        "social"
+      ],
+      "weather": "rain"
+    },
+    {
+      "id": "nature_tree",
+      "npc": "sven",
+      "topic": "nature",
+      "difficulty": 1, "level": "A1.10",
+      "npc_line": "Titta! Det här är ett träd. En gran.",
+      "npc_line_en": "Look! This is a tree. A spruce.",
+      "pictures": [
+        "trad",
+        "blomma"
+      ],
+      "intent_en": "Point at the flower and ask what it is.",
+      "replies": [
+        "Vad är det här?",
+        "Och vad är det här?",
+        "Vad är det?"
+      ],
+      "model_reply": "Vad är det här?",
+      "model_reply_en": "What is this?",
+      "followup": "Det är en blomma. En blåklocka!",
+      "followup_en": "It's a flower. A bluebell!",
+      "skills": [
+        "nature",
+        "questions"
+      ],
+      "followup_pictures": [
+        "blomma"
+      ]
+    },
+    {
+      "id": "nature_rock",
+      "npc": "sven",
+      "topic": "nature",
+      "difficulty": 1, "level": "A1.10",
+      "npc_line": "Akta dig för stenen!",
+      "npc_line_en": "Watch out for the rock!",
+      "pictures": [
+        "sten"
+      ],
+      "intent_en": "Say: thanks! What a big rock!",
+      "replies": [
+        "Tack! Vilken stor sten!",
+        "Okej, tack!",
+        "Tack!",
+        "Oj, tack!"
+      ],
+      "model_reply": "Tack! Vilken stor sten!",
+      "model_reply_en": "Thanks! What a big rock!",
+      "followup": "Ja, den är jättegammal.",
+      "followup_en": "Yes, it's ancient.",
+      "skills": [
+        "nature",
+        "questions"
+      ]
+    },
+    {
+      "id": "nature_mushroom",
+      "npc": "sven",
+      "topic": "nature",
+      "difficulty": 1, "level": "A1.10",
+      "npc_line": "Den här svampen är giftig. Ät den inte!",
+      "npc_line_en": "This mushroom is poisonous. Don't eat it!",
+      "pictures": [
+        "svamp"
+      ],
+      "intent_en": "Promise you won't eat it.",
+      "replies": [
+        "Okej, jag äter den inte.",
+        "Okej, tack!",
+        "Jag äter den inte.",
+        "Nej, aldrig!"
+      ],
+      "model_reply": "Okej, jag äter den inte.",
+      "model_reply_en": "Okay, I won't eat it.",
+      "followup": "Bra! Kantareller är goda, men inte den här.",
+      "followup_en": "Good! Chanterelles are tasty, but not this one.",
+      "skills": [
+        "nature",
+        "questions"
+      ]
+    },
+    {
+      "id": "nature_lake",
+      "npc": "sven",
+      "topic": "nature",
+      "difficulty": 1, "level": "A1.11",
+      "npc_line": "Där borta är en sjö. Vill du bada?",
+      "npc_line_en": "Over there is a lake. Do you want to swim?",
+      "pictures": [
+        "sjo"
+      ],
+      "intent_en": "Say: no, it's too cold!",
+      "replies": [
+        "Nej, det är för kallt!",
+        "Ja, gärna!",
+        "Nej tack!",
+        "Nej, för kallt."
+      ],
+      "model_reply": "Nej, det är för kallt!",
+      "model_reply_en": "No, it's too cold!",
+      "followup": "Haha! Svenskar badar ändå.",
+      "followup_en": "Haha! Swedes swim anyway.",
+      "skills": [
+        "nature",
+        "questions"
+      ]
+    },
+    {
+      "id": "nature_bird",
+      "npc": "kalle",
+      "topic": "nature",
+      "difficulty": 1, "level": "A1.11",
+      "npc_line": "Hör du fågeln? Den sjunger.",
+      "npc_line_en": "Do you hear the bird? It's singing.",
+      "pictures": [
+        "fagel"
+      ],
+      "intent_en": "Say: yes, it's lovely!",
+      "replies": [
+        "Ja, den är fin!",
+        "Ja, jag hör den.",
+        "Ja, vad fint!",
+        "Ja!"
+      ],
+      "model_reply": "Ja, jag hör den.",
+      "model_reply_en": "Yes, I hear it.",
+      "followup": "Det är en talgoxe. Min favoritfågel!",
+      "followup_en": "It's a great tit. My favourite bird!",
+      "skills": [
+        "nature",
+        "questions"
+      ]
+    },
+    {
+      "id": "nature_berries",
+      "npc": "kalle",
+      "topic": "nature",
+      "difficulty": 1, "level": "A1.11",
+      "npc_line": "Blåbär! Vill du smaka?",
+      "npc_line_en": "Blueberries! Want to taste?",
+      "pictures": [
+        "bar"
+      ],
+      "intent_en": "Say yes, please!",
+      "replies": [
+        "Ja, gärna!",
+        "Ja tack!",
+        "Mm, ja!",
+        "Ja, tack!"
+      ],
+      "model_reply": "Ja, gärna!",
+      "model_reply_en": "Yes, I'd love to!",
+      "followup": "Här! De är söta, eller hur?",
+      "followup_en": "Here! They're sweet, aren't they?",
+      "skills": [
+        "nature",
+        "questions"
+      ]
+    },
+    {
+      "id": "nature_moose",
+      "npc": "annika",
+      "topic": "nature",
+      "difficulty": 1, "level": "A1.11",
+      "npc_line": "Har du sett en älg?",
+      "npc_line_en": "Have you seen a moose?",
+      "pictures": [
+        "alg"
+      ],
+      "intent_en": "Say: no, not yet.",
+      "replies": [
+        "Nej, inte än.",
+        "Nej, aldrig!",
+        "Nej.",
+        "Ja!"
+      ],
+      "model_reply": "Nej, inte än.",
+      "model_reply_en": "No, not yet.",
+      "followup": "De är jättestora! Titta på skylten.",
+      "followup_en": "They're huge! Look at the sign.",
+      "skills": [
+        "nature",
+        "questions"
+      ]
+    },
+    {
+      "id": "nature_allemans",
+      "npc": "annika",
+      "topic": "nature",
+      "difficulty": 2, "level": "A2.12",
+      "npc_line": "I Sverige får alla gå i skogen. Det heter allemansrätten.",
+      "npc_line_en": "In Sweden everyone may walk in the forest. It's called the right of public access.",
+      "pictures": [
+        "trad"
+      ],
+      "intent_en": "Say: how nice!",
+      "replies": [
+        "Vad bra!",
+        "Vad fint!",
+        "Vad bra, tack!",
+        "Toppen!"
+      ],
+      "model_reply": "Vad bra!",
+      "model_reply_en": "How good!",
+      "followup": "Men ta hand om naturen!",
+      "followup_en": "But take care of nature!",
+      "skills": [
+        "nature",
+        "questions"
+      ]
+    },
+    {
+      "id": "elsa_gillar_musik_too",
+      "npc": "elsa",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.11",
+      "npc_line": "Jag gillar musik också!",
+      "npc_line_en": "I like music too!",
+      "pictures": [],
+      "intent_en": "Say yes: you like music too.",
+      "replies": [
+        "Ja, jag också!",
+        "Ja, jag gillar musik också.",
+        "Kul!",
+        "Ja!"
+      ],
+      "model_reply": "Ja, jag också!",
+      "model_reply_en": "Yes, me too!",
+      "followup": "Kul att höra!",
+      "followup_en": "Nice to hear!",
+      "skills": [
+        "social"
+      ],
+      "min_known": 58,
+      "after_greeting": true
+    },
+    {
+      "id": "fatima_har_familj",
+      "npc": "fatima",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.12",
+      "npc_line": "Jag har familj också!",
+      "npc_line_en": "I have family too!",
+      "pictures": [],
+      "intent_en": "Say: me too.",
+      "replies": [
+        "Ja, jag har familj också!",
+        "Ja, jag också!",
+        "Ja!",
+        "Nej."
+      ],
+      "model_reply": "Ja, jag har familj också!",
+      "model_reply_en": "Yes, I have family too!",
+      "followup": "Mm, det är viktigt!",
+      "followup_en": "Mm, that's important!",
+      "skills": [
+        "social"
+      ],
+      "min_known": 58,
+      "after_greeting": true
+    },
+    {
+      "id": "ingrid_hur_stan",
+      "npc": "ingrid",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.12",
+      "npc_line": "Hur är stan?",
+      "npc_line_en": "How is the town?",
+      "pictures": [],
+      "intent_en": "Say the town is good.",
+      "replies": [
+        "Stan är bra!",
+        "Den är bra!",
+        "Ja, stan är bra.",
+        "Bra, tack!"
+      ],
+      "model_reply": "Stan är bra!",
+      "model_reply_en": "The town is good!",
+      "followup": "Bra! Välkommen!",
+      "followup_en": "Good! Welcome!",
+      "skills": [
+        "social"
+      ],
+      "min_known": 58,
+      "after_greeting": true
+    },
+    {
+      "id": "leo_ar_du_har",
+      "npc": "leo",
+      "topic": "greetings",
+      "difficulty": 1, "level": "A1.12",
+      "npc_line": "Är du här nu?",
+      "npc_line_en": "Are you here now?",
+      "pictures": [],
+      "intent_en": "Say yes, you are here.",
+      "replies": [
+        "Ja, jag är här nu!",
+        "Ja, jag är här.",
+        "Ja!",
+        "Nej, inte nu."
+      ],
+      "model_reply": "Ja, jag är här nu!",
+      "model_reply_en": "Yes, I'm here now!",
+      "followup": "Kul att du är här!",
+      "followup_en": "Good that you're here!",
+      "skills": [
+        "social"
+      ],
+      "min_known": 58,
+      "after_greeting": true
+    }
+  ]
+}

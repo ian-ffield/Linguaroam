@@ -1,0 +1,2 @@
+All music was composed and synthesised in code by tools/compose_music.py for LinguaRoam.
+Original work, released under CC0 1.0 (public domain). No samples or third-party material.

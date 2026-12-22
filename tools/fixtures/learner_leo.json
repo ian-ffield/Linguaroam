@@ -1,0 +1,40 @@
+{
+  "about": "Learner block copied read-only from the browser save (IndexedDB /userfs, linguaroam_default.json) just before the live Leo talk on the served build 0.9.83 (76 lines). It includes the four lines of the live Ingrid talk. Weather is not stored in the save; the parity test runs every weather value.",
+  "now": 1797096213.031,
+  "weather": "unknown",
+  "learner": {
+    "errors": {},
+    "friendship": {"ingrid": 37, "leo": 18, "sanna": 18},
+    "history": ["greet_morning", "greet_morning", "open_hej_van", "open_bra", "greet_morning", "open_hej_van", "open_bra", "open_laget", "greet_morning", "open_laget", "open_bra", "open_och_du"],
+    "placement": {"cefr": "Pre-A1 (beginner)", "date": "2026-12-12", "known_rank": 0, "questions": 0},
+    "recent_results": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    "skills": {
+      "greetings": {"err": 0, "ok": 12, "recent": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+      "politeness": {"err": 0, "ok": 3, "recent": [1, 1, 1]},
+      "social": {"err": 0, "ok": 1, "recent": [1]}
+    },
+    "stats": {"correct": 12, "hints": 0, "replies": 12, "shadowing": 0, "spoken": 0},
+    "words": {
+      "att": {"card": {"due": 1797092485.931, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797092485.931, "prod": 0, "rec": 0.35, "seen": 7},
+      "bra": {"card": {"due": 1803846140.976, "ease": 2.5, "interval": 78.125, "lapses": 0, "last": 1797096140.976, "reps": 6}, "first": 1797092496.823, "prod": 1, "rec": 1, "seen": 7},
+      "du": {"card": {"due": 1797092485.931, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797092485.931, "prod": 0, "rec": 0.35, "seen": 3},
+      "god": {"card": {"due": 1798176053.986, "ease": 2.5, "interval": 12.5, "lapses": 0, "last": 1797096053.986, "reps": 4}, "first": 1797090581.798, "prod": 1, "rec": 1, "seen": 4},
+      "hej": {"card": {"due": 1797267726.42, "ease": 2.5, "interval": 2, "lapses": 0, "last": 1797094926.42, "reps": 2}, "first": 1797092464.767, "prod": 0.5, "rec": 0.7, "seen": 2},
+      "här": {"card": {"due": 1797092485.931, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797092485.931, "prod": 0, "rec": 0.1, "seen": 2},
+      "höra": {"card": {"due": 1797092516.528, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797092516.528, "prod": 0, "rec": 0.25, "seen": 5},
+      "jag": {"card": {"due": 1797096140.983, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797096140.983, "prod": 0, "rec": 0.05, "seen": 1},
+      "kul": {"card": {"due": 1797092485.931, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797092485.931, "prod": 0, "rec": 0.2, "seen": 4},
+      "läge": {"card": {"due": 1797094960.252, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797094960.252, "prod": 0, "rec": 0.5, "seen": 2},
+      "morgon": {"card": {"due": 1798176053.986, "ease": 2.5, "interval": 12.5, "lapses": 0, "last": 1797096053.986, "reps": 4}, "first": 1797090581.798, "prod": 1, "rec": 1, "seen": 4},
+      "må": {"card": {"due": 1797096140.983, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797096140.983, "prod": 0, "rec": 0.05, "seen": 1},
+      "och": {"card": {"due": 1797096124.11, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797096124.11, "prod": 0, "rec": 0.25, "seen": 1},
+      "också": {"card": {"due": 1797096140.983, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797096140.983, "prod": 0, "rec": 0.05, "seen": 1},
+      "tack": {"card": {"due": 1803846140.976, "ease": 2.5, "interval": 78.125, "lapses": 0, "last": 1797096140.976, "reps": 6}, "first": 1797092516.52, "prod": 1, "rec": 0.6, "seen": 0},
+      "till": {"card": {"due": 1797090617.051, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797090617.051, "prod": 0, "rec": 0.2, "seen": 4},
+      "vara": {"card": {"due": 1797092485.931, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797092485.931, "prod": 0, "rec": 0.1, "seen": 2},
+      "välkommen": {"card": {"due": 1797090617.051, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797090617.051, "prod": 0, "rec": 0.2, "seen": 4},
+      "vän": {"card": {"due": 1797092464.767, "ease": 2.5, "interval": 0, "lapses": 0, "last": 0, "reps": 0}, "first": 1797092464.767, "prod": 0, "rec": 0.5, "seen": 2}
+    }
+  },
+  "live_talks": {}
+}

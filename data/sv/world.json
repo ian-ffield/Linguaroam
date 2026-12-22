@@ -1,0 +1,959 @@
+{
+  "language": "sv",
+  "town": "Solberga",
+  "country_en": "Sweden",
+  "intro_en": "The train hisses to a stop. A sign on the platform says SOLBERGA C. You have one suitcase, a phone at 4% battery, and a note from your aunt: \"Go to Konditori Kanel on the square. Ask for Astrid. She might have work for you.\"\n\nNobody here speaks to you in English unless you ask. The people of Solberga are kind, mostly. Some are grumpy. One of them might become more than a friend.\n\nWalk around. Talk to people. Every word you hear is chosen so you understand almost all of it, with one or two new words you can figure out from the pictures and the situation.",
+  "districts": [
+    {
+      "id": "torget",
+      "name": "Torget",
+      "name_en": "The town square",
+      "unlock_level": 1,
+      "rect": [
+        -24,
+        -24,
+        48,
+        40
+      ],
+      "music": "torget",
+      "announce_rect": [
+        -13,
+        -17,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "stationen",
+      "name": "Stationen",
+      "name_en": "The train station",
+      "unlock_level": 1,
+      "rect": [
+        -20,
+        16,
+        40,
+        30
+      ],
+      "music": "stationen"
+    },
+    {
+      "id": "kolonin",
+      "name": "Gemenskapsträdgården",
+      "name_en": "The community gardens",
+      "unlock_level": 2,
+      "rect": [
+        -66,
+        -18,
+        40,
+        36
+      ],
+      "music": "kolonin",
+      "gate": [
+        -25,
+        0,
+        90
+      ]
+    },
+    {
+      "id": "parken",
+      "name": "Parken",
+      "name_en": "The park (gym and dance pavilion)",
+      "unlock_level": 4,
+      "rect": [
+        26,
+        -20,
+        40,
+        40
+      ],
+      "music": "parken",
+      "gate": [
+        25,
+        0,
+        90
+      ]
+    },
+    {
+      "id": "hamnen",
+      "name": "Hamnen",
+      "name_en": "The harbour (ferry to other countries)",
+      "unlock_level": 6,
+      "rect": [
+        -20,
+        -70,
+        40,
+        44
+      ],
+      "music": "hamnen",
+      "gate": [
+        0,
+        -25,
+        0
+      ]
+    },
+    {
+      "id": "skogen",
+      "name": "Skogen",
+      "name_en": "The forest nature trail",
+      "unlock_level": 2,
+      "rect": [
+        -66,
+        17,
+        40,
+        20
+      ],
+      "music": "skogen"
+    },
+    {
+      "id": "stad",
+      "name": "Centrum",
+      "name_en": "The city centre",
+      "unlock_level": 1,
+      "rect": [
+        -120,
+        -120,
+        240,
+        240
+      ],
+      "music": ""
+    },
+    {
+      "id": "norr",
+      "name": "Norra stadsdelen",
+      "name_en": "The north side of the city",
+      "unlock_level": 1,
+      "rect": [
+        -400,
+        -400,
+        800,
+        280
+      ],
+      "music": ""
+    },
+    {
+      "id": "soder",
+      "name": "Södra stadsdelen",
+      "name_en": "The south side of the city",
+      "unlock_level": 1,
+      "rect": [
+        -400,
+        120,
+        800,
+        280
+      ],
+      "music": ""
+    },
+    {
+      "id": "vaster",
+      "name": "Västra stadsdelen",
+      "name_en": "The west side of the city",
+      "unlock_level": 1,
+      "rect": [
+        -400,
+        -120,
+        280,
+        240
+      ],
+      "music": ""
+    },
+    {
+      "id": "ostra",
+      "name": "Östra stadsdelen",
+      "name_en": "The east side of the city",
+      "unlock_level": 1,
+      "rect": [
+        120,
+        -120,
+        280,
+        240
+      ],
+      "music": ""
+    }
+  ],
+  "buildings": [
+    {
+      "id": "station",
+      "sign": "Solberga C",
+      "sub": "Biljetter · Spår 1–3",
+      "pos": [
+        0,
+        30
+      ],
+      "size": [
+        14,
+        8
+      ],
+      "rot": 180,
+      "color": "yellow",
+      "district": "stationen",
+      "sign_en": "Solberga Central station",
+      "sub_en": "Tickets · Platforms 1–3",
+      "style": "tower",
+      "awning": false,
+      "door": "shop",
+      "resident": "erik"
+    },
+    {
+      "id": "cafe",
+      "sign": "Konditori Kanel",
+      "sub": "Öppet 7–18 · Välkommen!",
+      "pos": [
+        -9.5,
+        -21.5
+      ],
+      "size": [
+        8,
+        7
+      ],
+      "rot": 90,
+      "color": "red",
+      "district": "torget",
+      "sign_en": "Kanel Pastry Shop (konditori = café-bakery, kanel = cinnamon)",
+      "sub_en": "Open 7–18 · Welcome!",
+      "style": "gable",
+      "awning": true,
+      "door": "cafe",
+      "resident": "astrid"
+    },
+    {
+      "id": "shop",
+      "sign": "Solberga Livs",
+      "sub": "Öppet 8–22 · Mat & dryck",
+      "pos": [
+        19,
+        -13
+      ],
+      "size": [
+        9,
+        7
+      ],
+      "rot": 270,
+      "color": "white",
+      "district": "torget",
+      "sign_en": "Solberga Grocery (livs = groceries)",
+      "sub_en": "Open 8–22 · Food & drink",
+      "style": "flat",
+      "awning": true,
+      "door": "shop",
+      "resident": "maja"
+    },
+    {
+      "id": "salon",
+      "sign": "Frisör Sanna",
+      "sub": "Klippning · Drop-in",
+      "pos": [
+        -23.5,
+        14
+      ],
+      "size": [
+        7,
+        6
+      ],
+      "rot": 180,
+      "color": "yellow",
+      "district": "torget",
+      "sign_en": "Sanna's Hairdresser (frisör = hairdresser)",
+      "sub_en": "Haircuts · Drop-in (no appointment)",
+      "style": "tall",
+      "awning": false,
+      "door": "shop",
+      "resident": "sanna"
+    },
+    {
+      "id": "library",
+      "sign": "Bibliotek",
+      "sub": "Låna böcker gratis",
+      "pos": [
+        15,
+        14
+      ],
+      "size": [
+        9,
+        7
+      ],
+      "rot": 180,
+      "color": "red",
+      "district": "torget",
+      "sign_en": "Library",
+      "sub_en": "Borrow books for free",
+      "style": "tower",
+      "awning": false,
+      "door": "class",
+      "resident": "omar"
+    },
+    {
+      "id": "testcenter",
+      "sign": "Språkcentrum",
+      "sub": "Språktest · Nivåprov",
+      "pos": [
+        8.5,
+        -22.5
+      ],
+      "size": [
+        10,
+        6
+      ],
+      "rot": 0,
+      "color": "white",
+      "district": "torget",
+      "sign_en": "Language Centre",
+      "sub_en": "Language test · Level exam",
+      "style": "flat",
+      "awning": false,
+      "door": "class",
+      "resident": "karin"
+    },
+    {
+      "id": "gym",
+      "sign": "Solberga Gym",
+      "sub": "Träna 6–22",
+      "pos": [
+        34,
+        -13
+      ],
+      "size": [
+        10,
+        8
+      ],
+      "rot": 0,
+      "color": "white",
+      "district": "parken",
+      "sign_en": "Solberga Gym",
+      "sub_en": "Work out 6–22",
+      "style": "flat",
+      "awning": false,
+      "door": "shop",
+      "resident": "viktor"
+    },
+    {
+      "id": "pavilion",
+      "resident": "bosse",
+      "sign": "Dansbanan",
+      "sub": "Dans ikväll!",
+      "pos": [
+        44,
+        15
+      ],
+      "size": [
+        9,
+        9
+      ],
+      "rot": 180,
+      "color": "pavilion",
+      "district": "parken",
+      "door": "pavilion",
+      "sign_en": "The Dance Pavilion",
+      "sub_en": "Dancing tonight!"
+    },
+    {
+      "id": "shed",
+      "resident": "linnea",
+      "sign": "Gemenskapsträdgården",
+      "sub": "Välkommen till trädgården",
+      "pos": [
+        -29,
+        -11
+      ],
+      "size": [
+        5,
+        4
+      ],
+      "rot": 0,
+      "color": "red",
+      "district": "kolonin",
+      "sign_en": "The Community Gardens",
+      "sub_en": "Welcome to the garden",
+      "style": "gable",
+      "awning": false,
+      "door": "shed"
+    },
+    {
+      "id": "terminal",
+      "sign": "Färjeterminal",
+      "sub": "Färja till Åbo (Finland) · Kommer snart",
+      "pos": [
+        -30,
+        -44.5
+      ],
+      "size": [
+        12,
+        6
+      ],
+      "rot": 180,
+      "color": "white",
+      "district": "hamnen",
+      "sign_en": "Ferry Terminal",
+      "sub_en": "Ferry to Turku (Finland) · Coming soon",
+      "style": "flat",
+      "awning": false,
+      "door": "shop"
+    },
+    {
+      "id": "sfi",
+      "sign": "SFI – Svenska för invandrare",
+      "sub": "Klassrum · Lektioner",
+      "pos": [
+        -11.5,
+        21
+      ],
+      "size": [
+        8,
+        6
+      ],
+      "rot": 90,
+      "color": "yellow",
+      "district": "stationen",
+      "sign_en": "SFI: Swedish for Immigrants (free Swedish classes)",
+      "sub_en": "Classroom · Lessons",
+      "style": "tall",
+      "awning": false,
+      "door": "class",
+      "resident": "eva"
+    }
+  ],
+  "street_signs": [
+    {
+      "text": "Torget",
+      "pos": [
+        6.5,
+        14
+      ],
+      "rot": 0,
+      "text_en": "The town square"
+    },
+    {
+      "text": "Cykelbana",
+      "pos": [
+        -7,
+        22
+      ],
+      "rot": 90,
+      "text_en": "Bike lane"
+    },
+    {
+      "text": "Hållplats",
+      "pos": [
+        8,
+        20
+      ],
+      "rot": 0,
+      "text_en": "Bus stop"
+    },
+    {
+      "text": "Utgång",
+      "pos": [
+        -10,
+        27
+      ],
+      "rot": 0,
+      "text_en": "Exit"
+    },
+    {
+      "text": "Gemenskapsträdgården →",
+      "pos": [
+        -18.5,
+        9.5
+      ],
+      "rot": 90,
+      "text_en": "Community gardens →"
+    },
+    {
+      "text": "Parken →",
+      "pos": [
+        26,
+        -9.5
+      ],
+      "rot": -90,
+      "text_en": "The park →"
+    },
+    {
+      "text": "Hamnen ↓",
+      "pos": [
+        -4.2,
+        -23
+      ],
+      "rot": 90,
+      "text_en": "The harbour ↓"
+    },
+    {
+      "text": "Naturstig ↑",
+      "pos": [
+        -34,
+        15
+      ],
+      "rot": 90,
+      "text_en": "Nature trail ↑ (into the forest)"
+    },
+    {
+      "text": "Gångväg under bron →",
+      "pos": [
+        10.5,
+        -37
+      ],
+      "rot": 90,
+      "text_en": "Footpath under the bridge, to the north →"
+    },
+    {
+      "text": "Gångväg under bron ←",
+      "pos": [
+        -10.5,
+        -37
+      ],
+      "rot": -90,
+      "text_en": "Footpath under the bridge, to the north ←"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "astrid",
+      "gender": "f",
+      "voice_pitch": 0.94,
+      "hair_style": "bun",
+      "outfit": "dress",
+      "lashes": true,
+      "name": "Astrid",
+      "role": "Konditori owner",
+      "role_sv": "Konditor",
+      "pos": [
+        -4,
+        -21.5
+      ],
+      "mood": "kind",
+      "skin": "#F2C9A0",
+      "hair": "#C8C8C8",
+      "shirt": "#E58FA0",
+      "building": "cafe",
+      "bio_en": "Runs the café on the square. Warm, patient, always has a cinnamon bun ready. Might have a job for you.",
+      "build": "average",
+      "height": 0.9
+    },
+    {
+      "id": "maja",
+      "gender": "f",
+      "voice_pitch": 1.06,
+      "hair_style": "ponytail",
+      "outfit": "shirt",
+      "lashes": true,
+      "name": "Maja",
+      "role": "Works at the grocery store",
+      "role_sv": "Butiksbiträde",
+      "pos": [
+        13.5,
+        -13
+      ],
+      "mood": "shy",
+      "skin": "#F5D2B8",
+      "hair": "#D9A441",
+      "shirt": "#7FB6E8",
+      "building": "shop",
+      "bio_en": "Quiet, a little shy, laughs at her own jokes before she finishes them.",
+      "build": "slim",
+      "height": 0.92
+    },
+    {
+      "id": "erik",
+      "gender": "m",
+      "voice_pitch": 0.9,
+      "hair_style": "short",
+      "outfit": "shirt",
+      "name": "Erik",
+      "role": "Ticket clerk",
+      "role_sv": "Biljettförsäljare",
+      "pos": [
+        4.0,
+        25.0
+      ],
+      "mood": "grumpy",
+      "skin": "#E8B892",
+      "hair": "#5A4632",
+      "shirt": "#3D5A80",
+      "building": "station",
+      "bio_en": "Has worked at the station for 31 years. Does not enjoy small talk. Yet.",
+      "build": "round",
+      "height": 1.0
+    },
+    {
+      "id": "linnea",
+      "gender": "f",
+      "voice_pitch": 1.0,
+      "hair_style": "long",
+      "outfit": "dress",
+      "lashes": true,
+      "name": "Linnea",
+      "role": "Neighbour and gardener",
+      "role_sv": "Trädgårdsodlare",
+      "pos": [
+        -42.5,
+        -10
+      ],
+      "mood": "kind",
+      "skin": "#F0C4A4",
+      "hair": "#B5562B",
+      "shirt": "#8FC28A",
+      "building": "shed",
+      "bio_en": "Grows more strawberries than any one person could eat. Loves teaching the names of things.",
+      "build": "average",
+      "height": 1.0
+    },
+    {
+      "id": "omar",
+      "gender": "m",
+      "voice_pitch": 1.02,
+      "hair_style": "curly",
+      "outfit": "shirt",
+      "name": "Omar",
+      "role": "Librarian",
+      "role_sv": "Bibliotekarie",
+      "pos": [
+        15,
+        8.5
+      ],
+      "mood": "kind",
+      "skin": "#B57D52",
+      "hair": "#1F1A17",
+      "shirt": "#E8C66A",
+      "building": "library",
+      "bio_en": "Moved to Solberga twelve years ago and remembers exactly how hard it was. Runs the Thursday book club.",
+      "build": "slim",
+      "height": 1.12
+    },
+    {
+      "id": "sanna",
+      "gender": "f",
+      "voice_pitch": 1.08,
+      "hair_style": "long",
+      "outfit": "shirt",
+      "lashes": true,
+      "name": "Sanna",
+      "role": "Hairdresser",
+      "role_sv": "Frisör",
+      "pos": [
+        -23.5,
+        8.5
+      ],
+      "mood": "chatty",
+      "skin": "#F7D6C0",
+      "hair": "#2E2A5C",
+      "shirt": "#C77DDB",
+      "building": "salon",
+      "bio_en": "Knows everything about everyone. Shares most of it.",
+      "build": "slim",
+      "height": 1.04
+    },
+    {
+      "id": "viktor",
+      "gender": "m",
+      "voice_pitch": 1.06,
+      "hair_style": "short",
+      "outfit": "shirt",
+      "name": "Viktor",
+      "role": "Gym regular",
+      "role_sv": "Gymmedlem",
+      "pos": [
+        34,
+        -18
+      ],
+      "mood": "grumpy",
+      "skin": "#EBC1A0",
+      "hair": "#E8D27A",
+      "shirt": "#D9534F",
+      "building": "gym",
+      "bio_en": "Competitive and a bit rude at first. Respects people who keep showing up.",
+      "build": "muscular",
+      "height": 1.14
+    },
+    {
+      "id": "bosse",
+      "gender": "m",
+      "voice_pitch": 0.86,
+      "hair_style": "bald",
+      "outfit": "shirt",
+      "name": "Bosse",
+      "role": "Runs the dance pavilion",
+      "role_sv": "Dansledare",
+      "pos": [
+        44,
+        8.5
+      ],
+      "mood": "kind",
+      "skin": "#E3AE88",
+      "hair": "#8B8B8B",
+      "shirt": "#F0A04B",
+      "building": "pavilion",
+      "bio_en": "Has played the same twenty songs every Saturday since 1989. Everyone dances anyway.",
+      "build": "round",
+      "height": 0.94
+    },
+    {
+      "id": "karin",
+      "gender": "f",
+      "voice_pitch": 0.98,
+      "hair_style": "bun",
+      "outfit": "shirt",
+      "lashes": true,
+      "name": "Karin",
+      "role": "Language examiner",
+      "role_sv": "Språkexaminator",
+      "pos": [
+        8.5,
+        -17.5
+      ],
+      "mood": "kind",
+      "skin": "#F1CBA8",
+      "hair": "#6B4226",
+      "shirt": "#5DA399",
+      "building": "testcenter",
+      "special": "test_center",
+      "bio_en": "Runs level tests at the Språkcentrum. Take a test here when you feel ready to prove your level.",
+      "build": "average",
+      "height": 1.07
+    },
+    {
+      "id": "eva",
+      "gender": "f",
+      "voice_pitch": 1.0,
+      "hair_style": "curly",
+      "outfit": "dress",
+      "lashes": true,
+      "build": "average",
+      "height": 1.02,
+      "name": "Eva",
+      "role": "SFI teacher",
+      "role_sv": "SFI-lärare",
+      "pos": [
+        -7,
+        21
+      ],
+      "mood": "kind",
+      "skin": "#C68B59",
+      "hair": "#2E2A5C",
+      "shirt": "#E8C66A",
+      "building": "sfi",
+      "special": "classroom",
+      "bio_en": "Teaches the free Swedish class. Endlessly patient, loves bad puns in three languages."
+    },
+    {
+      "id": "sven",
+      "gender": "m",
+      "voice_pitch": 0.92,
+      "hair_style": "short",
+      "outfit": "shirt",
+      "build": "muscular",
+      "height": 1.1,
+      "name": "Sven",
+      "role": "Nature guide",
+      "role_sv": "Naturguide",
+      "pos": [
+        -38,
+        20.5
+      ],
+      "mood": "kind",
+      "skin": "#E3AE88",
+      "hair": "#8B5A2B",
+      "shirt": "#3F7D4A",
+      "building": "",
+      "bio_en": "Knows every tree, bird and mushroom in the forest, and loves teaching their names."
+    }
+  ],
+  "garden_plots": [
+    [
+      -62,
+      -11.5
+    ],
+    [
+      -36,
+      -11.5
+    ],
+    [
+      -62,
+      11.5
+    ],
+    [
+      -36,
+      11.5
+    ],
+    [-21, -12],
+    [
+      -49,
+      12
+    ],
+    [70, -14],
+    [
+      -19,
+      -19
+    ],
+    [
+      -15,
+      30
+    ]
+  ],
+  "parents_call": [
+    "Mom: Hi sweetheart! We miss you. How is Sweden? Are people nice?\nYou: Mostly! The station guy is grumpy though.\nDad: Give him time. Have you tried those cinnamon buns yet?",
+    "Dad: So, are you speaking Swedish all day now?\nYou: Trying! I ordered coffee without any English today.\nMom: That's wonderful. Remember to sleep properly, it helps the words stick.",
+    "Mom: Your aunt said you might have a job at a café?\nYou: A trial shift! I'm nervous.\nDad: You'll be fine. Just smile and say... what's thank you again?\nYou: Tack!",
+    "Mom: You sound tired. Are you eating?\nYou: Linnea from the garden keeps giving me potatoes.\nDad: Ha! Then you'll never starve. Call us on Sunday?"
+  ],
+  "townsfolk": [
+    {
+      "id": "goran",
+      "name": "Göran",
+      "role": "Retired, always complaining about the weather",
+      "role_sv": "Pensionär",
+      "gender": "m",
+      "voice_pitch": 0.88,
+      "mood": "grumpy",
+      "build": "round",
+      "height": 0.95,
+      "hair_style": "bald",
+      "outfit": "shirt"
+    },
+    {
+      "id": "elsa",
+      "name": "Elsa",
+      "role": "Music student, very cheerful",
+      "role_sv": "Student",
+      "gender": "f",
+      "voice_pitch": 1.08,
+      "mood": "chatty",
+      "build": "slim",
+      "height": 0.96,
+      "hair_style": "ponytail",
+      "outfit": "dress"
+    },
+    {
+      "id": "nils",
+      "name": "Nils",
+      "role": "A visitor who keeps getting lost",
+      "role_sv": "Turist",
+      "gender": "m",
+      "voice_pitch": 1.0,
+      "mood": "shy",
+      "build": "average",
+      "height": 1.1,
+      "hair_style": "curly",
+      "outfit": "shirt"
+    },
+    {
+      "id": "fatima",
+      "name": "Fatima",
+      "role": "Loves baking and fika",
+      "role_sv": "Granne",
+      "gender": "f",
+      "voice_pitch": 0.98,
+      "mood": "kind",
+      "build": "average",
+      "height": 1.0,
+      "hair_style": "bun",
+      "outfit": "dress"
+    },
+    {
+      "id": "leo",
+      "name": "Leo",
+      "role": "Teenager on a skateboard, talks slang",
+      "role_sv": "Skejtare",
+      "gender": "m",
+      "voice_pitch": 1.06,
+      "mood": "chatty",
+      "build": "slim",
+      "height": 1.04,
+      "hair_style": "short",
+      "outfit": "shirt"
+    },
+    {
+      "id": "ingrid",
+      "name": "Ingrid",
+      "role": "Curious neighbour, knows everyone",
+      "role_sv": "Granne",
+      "gender": "f",
+      "voice_pitch": 0.94,
+      "mood": "chatty",
+      "build": "round",
+      "height": 0.92,
+      "hair_style": "bun",
+      "outfit": "shirt"
+    },
+    {
+      "id": "mohammed",
+      "name": "Mohammed",
+      "role": "Bus driver on his break, loves jokes",
+      "role_sv": "Busschaufför",
+      "gender": "m",
+      "voice_pitch": 0.96,
+      "mood": "kind",
+      "build": "muscular",
+      "height": 1.08,
+      "hair_style": "short",
+      "outfit": "shirt"
+    },
+    {
+      "id": "kalle",
+      "name": "Kalle",
+      "role": "Hiker who loves birds",
+      "role_sv": "Vandrare",
+      "gender": "m",
+      "voice_pitch": 1.02,
+      "mood": "chatty",
+      "build": "slim",
+      "height": 1.06,
+      "hair_style": "curly",
+      "outfit": "shirt",
+      "area": "forest"
+    },
+    {
+      "id": "annika",
+      "name": "Annika",
+      "role": "Hiker, knows the forest rules",
+      "role_sv": "Vandrare",
+      "gender": "f",
+      "voice_pitch": 1.0,
+      "mood": "kind",
+      "build": "average",
+      "height": 0.98,
+      "hair_style": "ponytail",
+      "outfit": "shirt",
+      "area": "forest"
+    }
+  ],
+  "forest_trail": [
+    [
+      -38,
+      18
+    ],
+    [
+      -44,
+      23
+    ],
+    [
+      -54,
+      23
+    ],
+    [
+      -61,
+      28
+    ],
+    [
+      -58,
+      34
+    ],
+    [
+      -47,
+      35
+    ],
+    [
+      -36,
+      32
+    ],
+    [
+      -31,
+      25
+    ],
+    [
+      -38,
+      18
+    ]
+  ],
+  "lake": [
+    -51,
+    29,
+    3.2
+  ]
+}

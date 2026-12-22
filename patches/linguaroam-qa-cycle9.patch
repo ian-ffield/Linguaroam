@@ -1,0 +1,438 @@
+diff -ruN base_qa10/scripts/ui/conversation_panel.gd work_qa11/scripts/ui/conversation_panel.gd
+--- base_qa10/scripts/ui/conversation_panel.gd	2026-12-12 21:31:29.018009844 +0000
++++ work_qa11/scripts/ui/conversation_panel.gd	2026-12-12 21:31:29.056167994 +0000
+@@ -57,6 +57,7 @@
+ var _talk_new_ids: Array = []     # new words already introduced in this talk: a repeat is not new again (QA cycle 7)
+ var _talk_budget_ids: Array = []  # QA cycle 8: words the picker counted as new in this talk (line and reply)
+ var _talk_start_known: int = 0    # QA cycle 8: known words when this talk started (fixed for the whole talk)
++var _talk_max_new: int = 0        # QA cycle 9: new-word budget when this talk started (fixed for the whole talk)
+ var _exhausted := false           # nothing more fits this talk, so New topic is not offered (QA cycle 4)
+ var _goodbye_said := false        # the line on screen is a goodbye ("closing"): the talk ends after it (QA cycle 5)
+ var model := ""            # the example answer, with {me} filled in
+@@ -369,6 +370,9 @@
+ 	_talk_new_ids = []
+ 	_talk_budget_ids = []
+ 	_talk_start_known = Learner.known_count()
++	# QA cycle 9: the budget is decided once, here. Session counts and success move during a talk (expose, push_result),
++	# and reading them per line let a talk's budget change under the learner mid-talk (Segment E).
++	_talk_max_new = Learner.allowed_new_words()
+ 	_exhausted = false
+ 	_goodbye_said = false
+ 	_in_chat = false
+@@ -592,7 +596,7 @@
+ 	return {
+ 		"knowledge": knowledge, "due": Learner.due_set(), "weak": Learner.weak_skills(),
+ 		"known_count": _talk_start_known, "talk_left": talk_left,
+-		"recent": Learner.data.history, "max_new": Learner.allowed_new_words(),
++		"recent": Learner.data.history, "max_new": _talk_max_new,
+ 		"friendship": Learner.friendship(npc.id), "unlocked_topics": Progress.unlocked_topics(),
+ 		"pictures_for": Content.pictures_for, "form_index": Content.form_index, "names": Content.names,
+ 		"verb_forms": Content.verb_forms,
+diff -ruN base_qa10/scripts/ui/phone.gd work_qa11/scripts/ui/phone.gd
+--- base_qa10/scripts/ui/phone.gd	2026-12-12 21:31:29.018590208 +0000
++++ work_qa11/scripts/ui/phone.gd	2026-12-12 21:31:29.055629809 +0000
+@@ -220,7 +220,7 @@
+ 	badge.add_theme_color_override("font_color", Color.WHITE)
+ 	badge.add_theme_font_size_override("font_size", 13)
+ 	var bsb := StyleBoxFlat.new()
+-	bsb.bg_color = Color("#E53935")
++	bsb.bg_color = Color("#C62828")   # QA cycle 9 (C-01): was #E53935, 4.23:1 with the white 13 px count; now 5.62:1
+ 	bsb.set_corner_radius_all(10)
+ 	bsb.content_margin_left = 6
+ 	bsb.content_margin_right = 6
+diff -ruN base_qa10/scripts/world/city.gd work_qa11/scripts/world/city.gd
+--- base_qa10/scripts/world/city.gd	2026-12-12 21:31:29.019727170 +0000
++++ work_qa11/scripts/world/city.gd	2026-12-12 21:31:29.057218803 +0000
+@@ -204,7 +204,7 @@
+ 
+ ## Colours for the sign boards.
+ const SIGN_BOARDS := ["#2E6F40", "#8C2F39", "#1D3557", "#E9C46A", "#F4A261", "#264653", "#6D597A",
+-	"#B56576", "#3A7CA5", "#F7F3E8", "#5C4033"]
++	"#9E5263", "#2F6E96", "#F7F3E8", "#5C4033"]   # QA cycle 9 (C-02): the rose and blue were 4.05 and 4.48:1 with the ink; now 5.37 and 5.44:1
+ 
+ ## How far the city is built around you, in chunks (set by the graphics level).
+ var radius := 2
+@@ -1101,7 +1101,7 @@
+ 	var cx := (x0 + x1) * 0.5
+ 	var cz := (z0 + z1) * 0.5
+ 	var fuel := kind == "fuel"
+-	var brand := Color("#D7263D") if fuel else Color("#2A9D8F")
++	var brand := Color("#D7263D") if fuel else Color("#1E7A6F")   # QA cycle 9 (C-03): was #2A9D8F, white sign 3.32:1; now 5.16:1
+ 	var white := Color("#F6F3EA")
+ 	var steel := Color("#5B6572")
+ 	# Concrete apron over the whole block, with white bays painted on it
+diff -ruN base_qa10/scripts/world/interior.gd work_qa11/scripts/world/interior.gd
+--- base_qa10/scripts/world/interior.gd	2026-12-12 21:31:29.020090501 +0000
++++ work_qa11/scripts/world/interior.gd	2026-12-12 21:31:29.057562587 +0000
+@@ -47,7 +47,7 @@
+ 	"furniture": [Color("#6B5A3A"), Color("#FFFFFF")], "bike": [Color("#2B6E4E"), Color("#FFFFFF")],
+ 	"gym": [Color("#2B2F36"), Color("#FF8A3D")], "library": [Color("#3A4F7A"), Color("#FFFFFF")],
+ 	"sfi": [Color("#3A4F7A"), Color("#FFFFFF")], "class": [Color("#2F4F3F"), Color("#F4F4EE")],
+-	"home": [Color("#5B7C99"), Color("#FFFFFF")], "pavilion": [Color("#A4553C"), Color("#FFF2D5")],
++	"home": [Color("#4F6C86"), Color("#FFFFFF")], "pavilion": [Color("#A4553C"), Color("#FFF2D5")],
+ 	"shed": [Color("#6B4E2E"), Color("#FFF2D5")], "salon": [Color("#B0457A"), Color("#FFFFFF")],
+ 	"testcenter": [Color("#3A4F7A"), Color("#FFFFFF")], "hospital": [Color("#C8102E"), Color("#FFFFFF")],
+ 	"bakery": [Color("#8A5A2B"), Color("#FFF3DC")], "pharmacy": [Color("#1E7A5A"), Color("#FFFFFF")],
+diff -ruN base_qa10/tools/learner_port.py work_qa11/tools/learner_port.py
+--- base_qa10/tools/learner_port.py	2026-12-12 21:31:29.025697005 +0000
++++ work_qa11/tools/learner_port.py	2026-12-12 21:31:29.062880667 +0000
+@@ -15,7 +15,7 @@
+                         _next_exchange (the over-budget rule), _present (exposes the NPC line only),
+                         _respond (exposes the followup; friendship +6, or +3 for grumpy people)
+ 
+-Not modelled: session token counts (they matter only once 25 words are known), placement seeding,
++Session token counts and success history are modelled (QA cycle 9); the new-word budget is frozen per talk. Not modelled: placement seeding,
+ pictures on screen, and the free-talk path. Every simulated answer is correct, as in the live check.
+ """
+ import os
+@@ -90,6 +90,9 @@
+         self.skills = {k: {"ok": int(v.get("ok", 0)), "err": int(v.get("err", 0)),
+                            "recent": list(v.get("recent", []))} for k, v in learner.get("skills", {}).items()}
+         self.recent_results = list(learner.get("recent_results", []))
++        # QA cycle 9: session counters (learner.gd session_tokens, session_new): every word heard this run, and the new ones.
++        self.session_tokens = 0
++        self.session_new = 0
+         self.friendship_by_npc = {k: int(v) for k, v in learner.get("friendship", {}).items()}
+         self.names_told = dict(learner.get("names_told") or {})
+ 
+@@ -118,11 +121,24 @@
+             return 0.9
+         return sum(int(x) for x in h) / len(h)
+ 
++    def push_result(self, success_without_help):
++        """learner.gd push_result(): the last 20 replies, right without help or not (QA cycle 9: the port did not record them)."""
++        self.recent_results.append(1 if success_without_help else 0)
++        while len(self.recent_results) > 20:
++            self.recent_results.pop(0)
++
+     def allowed_new_words(self):
+-        """LessonPicker.allowed_new_words with no session counts (ratio 0)."""
+-        success = self.success_rate()
+-        if len(self.knowledge()) < 25:
++        """LessonPicker.allowed_new_words (learner.gd allowed_new_words), with the learner's live counts."""
++        return self.allowed_new_words_with(self.success_rate(), len(self.knowledge()))
++
++    def allowed_new_words_with(self, success, known):
++        """As allowed_new_words, with the success rate and known count given by the caller (talk start, QA cycle 9).
++        The session ratio is always read live: it is a per-line guard (see lesson_picker.gd)."""
++        if known < 25:
+             return 2 if success >= 0.6 else 1
++        ratio = self.session_new / max(1.0, float(self.session_tokens))
++        if ratio > 0.05:
++            return 0
+         if success > 0.97:
+             return 2
+         if success < 0.85:
+@@ -152,6 +168,8 @@
+ 
+     def expose(self, lemmas, new_ids):
+         """learner.gd expose(): +0.25 for a word new in this line, +0.05 for a known one."""
++        self.session_tokens += len(lemmas)
++        self.session_new += len(new_ids)
+         for lid in lemmas:
+             w = self._word(lid)
+             w["seen"] += 1
+@@ -191,6 +209,7 @@
+     introduced = set()  # new words already introduced in this talk (QA cycle 7, see _present in conversation_panel.gd)
+     budget_ids = set()  # QA cycle 8: words the picker counted as new in this talk (npc line and reply), for the per-talk limit
+     start_count = len(L.knowledge())  # QA cycle 8: fresh status is set when the talk starts, not as words are learned in it
++    max_new0 = L.allowed_new_words()  # QA cycle 9: the new-word budget is decided once, at talk start (conversation_panel.gd open)
+     knows_name = bool(L.names_told.get(npc_id))
+     for i in range(max_turns):
+         cands = []
+@@ -213,6 +232,7 @@
+                 continue
+             cands.append(e)
+         ctx = L.context(npc_id, data)
++        ctx["max_new"] = max_new0   # QA cycle 9: frozen for the talk, as known_count is
+         # QA cycle 8 (mirrors conversation_panel.gd _context): words met earlier in this talk are familiar for the
+         # picker, but the learner's record is not changed; the per-talk limit applies to fresh learners.
+         ctx["known_count"] = start_count
+@@ -233,6 +253,7 @@
+         said.append(ex["id"])
+         reply = replies.get(i, ex["model_reply"])
+         L.record_reply(lemmas_of(data, reply), ex.get("skills", []), True, ex["id"])
++        L.push_result(True)   # QA cycle 9: a right reply on the first try, as conversation_panel.gd _check_reply
+         L.expose(lemmas_of(data, ex.get("followup", "")), [])
+         grumpy = L.moods.get(npc_id, "kind") == "grumpy"
+         L.add_friendship(npc_id, 3 if grumpy else 6)
+diff -ruN base_qa10/tools/lesson_picker_port.py work_qa11/tools/lesson_picker_port.py
+--- base_qa10/tools/lesson_picker_port.py	2026-12-12 21:31:29.026639418 +0000
++++ work_qa11/tools/lesson_picker_port.py	2026-12-12 21:31:29.063791182 +0000
+@@ -240,6 +240,14 @@
+             problems.append("conversation_panel.gd no longer has: %s" % needle)
+     if "_visit_used.has(String(e.get(\"id\", \"\")))" not in panel:
+         problems.append("conversation_panel.gd no longer leaves out lines already said in the talk")
++    # QA cycle 9: the new-word budget is decided at talk start, and the session ratio and success history feed it.
++    for needle in ["_talk_max_new = Learner.allowed_new_words()", "\"max_new\": _talk_max_new",
++                   "Learner.push_result(ok and not used_help)"]:
++        if needle not in panel:
++            problems.append("conversation_panel.gd no longer has: %s" % needle)
++    for needle in ["var ratio := float(session_new) / maxf(1.0, float(session_tokens))", "if ratio > 0.05:"]:
++        if needle not in picker:
++            problems.append("lesson_picker.gd no longer has: %s" % needle)
+     return problems
+ 
+ 
+diff -ruN base_qa10/tools/test_body.py work_qa11/tools/test_body.py
+--- base_qa10/tools/test_body.py	2026-12-12 21:31:29.026777603 +0000
++++ work_qa11/tools/test_body.py	2026-12-12 21:31:29.063931205 +0000
+@@ -8,6 +8,22 @@
+ import sys
+ 
+ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview"))
++
++# Run on its own (python3 tools/test_body.py), the helpers come from here. Run from test_geometry.py, it gets them
++# from test_geometry.py instead (see the exec at the end of that file), and this block is skipped.
++if "gd2py" not in globals():
++    import numpy as np
++    import gd2py
++    STANDALONE = True
++    _failures = []
++    _checked = [0]
++
++    def check(ok, what):
++        _checked[0] += 1
++        if not ok:
++            _failures.append(what)
++            print("FAIL  " + what)
++
+ import preview_character as pc
+ import raster
+ 
+@@ -124,3 +140,9 @@
+ for name in ("HIP_Y", "SHOULDER_Y", "HEAD_Y", "ARM_REST"):
+     m = re.search(r"^const %s := ([0-9.]+)" % name, src, re.M)
+     check(m is not None and abs(float(m.group(1)) - getattr(Plan, name)) < 1e-9, "cute_character.gd: %s is the same as in body_plan.gd" % name)
++
++# Standalone run only: the totals and exit code that test_geometry.py would otherwise print.
++if globals().get("STANDALONE"):
++    print("")
++    print("%d checks, %d failed" % (_checked[0], len(_failures)))
++    sys.exit(1 if _failures else 0)
+diff -ruN base_qa10/tools/test_contrast.py work_qa11/tools/test_contrast.py
+--- base_qa10/tools/test_contrast.py	1970-01-01 00:00:00.000000000 +0000
++++ work_qa11/tools/test_contrast.py	2026-12-12 21:31:29.063978220 +0000
+@@ -0,0 +1,110 @@
++#!/usr/bin/env python3
++# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
++# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""QA cycle 9: WCAG 2.x contrast of the text the game draws. Run: python3 tools/test_contrast.py
++
++The colours are read from the source files, so the test measures what the game sets. Normal text needs 4.5:1
++(WCAG 1.4.3). Every text colour here is treated as normal text, which is the stricter reading. Nothing is rendered:
++the figures are the declared colours, and the blending that the source applies is shown where it matters.
++"""
++import os
++import re
++import sys
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++FAILS, COUNT = [], [0]
++NEED = 4.5
++
++
++def read(rel):
++    return open(os.path.join(ROOT, rel), encoding="utf-8").read()
++
++
++def hexc(h):
++    h = h.lstrip("#")
++    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
++
++
++def lin(c):
++    return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
++
++
++def lum(rgb):
++    r, g, b = (lin(x) for x in rgb)
++    return 0.2126 * r + 0.7152 * g + 0.0722 * b
++
++
++def ratio(a, b):
++    la, lb = lum(a), lum(b)
++    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
++
++
++def check(name, fg, bg, need=NEED):
++    COUNT[0] += 1
++    r = ratio(fg, bg)
++    if r < need:
++        FAILS.append(name)
++        print("FAIL %s: %.2f:1 (needs %.1f)" % (name, r, need))
++    return r
++
++
++WHITE = (1.0, 1.0, 1.0)
++
++# --- The window theme (scripts/ui/ui_theme.gd) ----------------------------------------------------
++theme = read("scripts/ui/ui_theme.gd")
++col = {m.group(1): m.group(2) for m in re.finditer(r'^const (\w+) := Color\("(#[0-9A-Fa-f]{6})"\)', theme, re.M)}
++# The pairs the game draws: window text sits on PANEL (ui_window.gd, WindowChrome is ui_theme.gd), and the loading
++# screen is BG (main.gd). GOOD is never drawn on BG, so it is not checked there.
++for text in ("TEXT", "MUTED", "WARN", "ACCENT", "GOOD"):
++    check("theme %s on PANEL" % text, hexc(col[text]), hexc(col["PANEL"]))
++for text in ("TEXT", "MUTED"):
++    check("theme %s on BG (loading screen)" % text, hexc(col[text]), hexc(col["BG"]))
++check("theme TEXT on tooltip TIP", hexc(col["TEXT"]), hexc(col["TIP"]))
++check("theme MUTED on tooltip TIP", hexc(col["MUTED"]), hexc(col["TIP"]))
++
++# --- The phone (scripts/ui/phone.gd) --------------------------------------------------------------
++phone = read("scripts/ui/phone.gd")
++screen = re.search(r'scr\.bg_color = Color\("(#[0-9A-Fa-f]{6})"\)', phone).group(1)
++badge = re.search(r'bsb\.bg_color = Color\("(#[0-9A-Fa-f]{6})"\)', phone).group(1)
++check("phone: the white unread count on its red badge (13 px, normal text)", WHITE, hexc(badge))
++for c, label in (("#DDE6F3", "date and carrier"), ("#C9D6EA", "app names in English")):
++    check("phone: %s on the screen" % label, hexc(c), hexc(screen))
++check("phone: white app names on the screen", WHITE, hexc(screen))
++
++# --- City: shop boards and their ink (scripts/world/city.gd) --------------------------------------
++city = read("scripts/world/city.gd")
++boards = re.findall(r'"(#[0-9A-Fa-f]{6})"', re.search(r"const SIGN_BOARDS := \[(.*?)\]", city, re.S).group(1))
++LIGHT_INK, DARK_INK = hexc("#FFFDF5"), hexc("#2B2B2B")
++for b in boards:
++    rgb = hexc(b)
++    # The rule the three sign builders use: a board darker than half luminance (Godot's get_luminance) takes light ink.
++    gl = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
++    ink = LIGHT_INK if gl < 0.5 else DARK_INK
++    check("city: the sign ink on board %s" % b, ink, rgb)
++brand_fuel, brand_charge = re.search(
++    r'var brand := Color\("(#[0-9A-Fa-f]{6})"\) if fuel else Color\("(#[0-9A-Fa-f]{6})"\)', city).groups()
++check("city: the fuel station sign (white on brand)", WHITE, hexc(brand_fuel))
++check("city: the charging station sign (white on brand)", WHITE, hexc(brand_charge))
++
++# --- Interior signs and plates (scripts/world/interior.gd) ----------------------------------------
++interior = read("scripts/world/interior.gd")
++block = interior[interior.index("const PLATES"):]
++block = block[:block.index("\n\n")]
++pairs = re.findall(r'"(\w+)": \[Color\("(#[0-9A-Fa-f]{6})"\), Color\("(#[0-9A-Fa-f]{6})"\)\]', block)
++COUNT[0] += 0
++if len(pairs) != 18:
++    FAILS.append("interior: found %d plate pairs, expected 18" % len(pairs))
++    print("FAIL interior: found %d plate pairs, expected 18" % len(pairs))
++for key, bg, fg in pairs:
++    check("interior: plate '%s' letters" % key, hexc(fg), hexc(bg))
++
++# --- Statue plaques and gold lettering (scripts/world/city.gd) ------------------------------------
++brass = re.search(r'const BRASS := Color\("(#[0-9A-Fa-f]{6})"\)', city).group(1)
++gold = re.search(r'const GOLD_LEAF := Color\("(#[0-9A-Fa-f]{6})"\)', city).group(1)
++sdark = re.search(r'const SIGN_DARK := Color\("(#[0-9A-Fa-f]{6})"\)', city).group(1)
++check("city: statue plaque letters on brass", hexc("#2B2118"), hexc(brass))
++check("city: gold lettering on the dark fascia", hexc(gold), hexc(sdark))
++
++print("Checks: %d, failed: %d" % (COUNT[0], len(FAILS)))
++sys.exit(1 if FAILS else 0)
+diff -ruN base_qa10/tools/test_session_budget.py work_qa11/tools/test_session_budget.py
+--- base_qa10/tools/test_session_budget.py	1970-01-01 00:00:00.000000000 +0000
++++ work_qa11/tools/test_session_budget.py	2026-12-12 21:31:29.060827249 +0000
+@@ -0,0 +1,108 @@
++#!/usr/bin/env python3
++# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
++# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""QA cycle 9: the session new-word guard, reply success history, and the per-talk budget.
++Run from anywhere: python3 tools/test_session_budget.py
++
++Rules under test:
++  1. Above 25 known words, a session whose new words are more than 5% of the words heard gets no new words
++     (lesson_picker.gd allowed_new_words). The port did not model this rule, so it could not see it.
++  2. Success history comes from replies: conversation_panel.gd calls Learner.push_result, so the port must too.
++  3. A talk's new-word budget is decided once, when the talk starts (conversation_panel.gd open()). It must not
++     move while the talk runs, even though the session counts it is computed from do move during the talk.
++
++Checks 1 and 2 fail on the port as it was before cycle 9. Check 3b fails on it too, because the session counts it
++needs did not exist. Check 3a fails if the freeze (learner_port.py talk, ctx["max_new"] = max_new0) is removed.
++"""
++import json
++import os
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++ROOT = os.path.dirname(HERE)
++sys.path.insert(0, HERE)
++
++import lesson_picker_port as lp  # noqa: E402
++import learner_port as lr  # noqa: E402
++
++_failures = 0
++_checked = 0
++
++
++def check(label, cond, detail=""):
++    global _failures, _checked
++    _checked += 1
++    if not cond:
++        _failures += 1
++    print("%s %s%s" % ("ok  " if cond else "FAIL", label, ("  -- " + detail) if (detail and not cond) else ""))
++
++
++LEX = sorted(json.load(open(os.path.join(ROOT, "data", "sv", "lexicon.json"), encoding="utf-8"))["words"],
++             key=lambda w: w["rank"])
++data = lp.Data(ROOT)
++
++
++def learner_upto(top):
++    base = {"words": {}, "history": [], "skills": {}, "recent_results": [], "friendship": {}}
++    L = lr.Learner(base, now=1_000_000.0)
++    for w in LEX:
++        if w["rank"] <= top:
++            L.words[w["id"]] = {"rec": 0.8, "card": None, "seen": 2}
++    return L
++
++
++# --- 1. The session ratio guard -------------------------------------------------------------------------------
++L = learner_upto(58)
++L.session_tokens, L.session_new = 100, 10          # 10% of the words heard this session were new
++check("1a. over the 5% ratio, a 58-known learner gets no new words", L.allowed_new_words() == 0,
++      "budget %s" % L.allowed_new_words())
++
++L = learner_upto(58)
++L.session_tokens, L.session_new = 100, 4           # 4%: under the guard
++check("1b. under the 5% ratio, the budget is kept", L.allowed_new_words() >= 1,
++      "budget %s" % L.allowed_new_words())
++
++L = learner_upto(20)
++L.session_tokens, L.session_new = 100, 50          # the guard starts at 25 known words, not before
++check("1c. a learner under 25 known is not held by the ratio", L.allowed_new_words() >= 1,
++      "budget %s" % L.allowed_new_words())
++
++# --- 2. Success history from replies --------------------------------------------------------------------------
++L = learner_upto(58)
++has_push = hasattr(L, "push_result")
++if has_push:
++    for _ in range(20):
++        L.push_result(True)
++check("2a. right replies move the success rate (push_result exists and is fed)",
++      has_push and L.success_rate() == 1.0, "success %s" % (L.success_rate() if has_push else "no push_result"))
++check("2b. a streak of right replies lifts the 58-known budget to 2",
++      has_push and L.allowed_new_words() == 2, "budget %s" % (L.allowed_new_words() if has_push else "n/a"))
++
++# --- 3. The budget is fixed for the talk ----------------------------------------------------------------------
++seen = []
++orig_pick = lp.pick
++L = learner_upto(58)
++
++
++def spy(data_, cands, ctx):
++    seen.append((ctx.get("max_new"), getattr(L, "session_new", 0), getattr(L, "session_tokens", 0)))
++    return orig_pick(data_, cands, ctx)
++
++
++lp.pick = spy
++try:
++    turns, reason = lr.talk(data, L, "annika")
++finally:
++    lp.pick = orig_pick
++
++check("3-setup. the spy saw the talk's picks", len(seen) >= 2, "picks %d" % len(seen))
++budgets = [m for m, _, _ in seen]
++check("3a. the talk's new-word budget is the same at every pick", len(set(budgets)) == 1,
++      "budgets seen %s" % budgets)
++check("3b. the session counts did move during the talk, so 3a means something",
++      len(seen) >= 2 and seen[-1][1] > seen[0][1],
++      "session_new went %s -> %s" % (seen[0][1], seen[-1][1]) if seen else "no picks")
++
++print("Checks: %d, failed: %d" % (_checked, _failures))
++sys.exit(1 if _failures else 0)

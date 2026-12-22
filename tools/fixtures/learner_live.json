@@ -1,0 +1,271 @@
+{
+ "about": "Learner state copied from the browser save (IndexedDB /userfs, linguaroam_default.json, learner block) on the served build 0.9.83 (76 lines). Read-only copy; no game code changed.",
+ "now": 1797094673.925,
+ "learner": {
+  "words": {
+   "att": {
+    "card": {
+     "due": 1797092485.931,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797092485.931,
+    "prod": 0,
+    "rec": 0.1,
+    "seen": 2
+   },
+   "bra": {
+    "card": {
+     "due": 1797114116.52,
+     "ease": 2.5,
+     "interval": 0.25,
+     "lapses": 0,
+     "last": 1797092516.52,
+     "reps": 1
+    },
+    "first": 1797092496.823,
+    "prod": 0.25,
+    "rec": 0.4,
+    "seen": 2
+   },
+   "du": {
+    "card": {
+     "due": 1797092485.931,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797092485.931,
+    "prod": 0,
+    "rec": 0.05,
+    "seen": 1
+   },
+   "god": {
+    "card": {
+     "due": 1797524553.512,
+     "ease": 2.5,
+     "interval": 5,
+     "lapses": 0,
+     "last": 1797092553.512,
+     "reps": 3
+    },
+    "first": 1797090581.798,
+    "prod": 0.75,
+    "rec": 0.85,
+    "seen": 3
+   },
+   "hej": {
+    "card": {
+     "due": 1797114085.921,
+     "ease": 2.5,
+     "interval": 0.25,
+     "lapses": 0,
+     "last": 1797092485.921,
+     "reps": 1
+    },
+    "first": 1797092464.767,
+    "prod": 0.25,
+    "rec": 0.35,
+    "seen": 1
+   },
+   "här": {
+    "card": {
+     "due": 1797092485.931,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797092485.931,
+    "prod": 0,
+    "rec": 0.05,
+    "seen": 1
+   },
+   "höra": {
+    "card": {
+     "due": 1797092516.528,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797092516.528,
+    "prod": 0,
+    "rec": 0.05,
+    "seen": 1
+   },
+   "kul": {
+    "card": {
+     "due": 1797092485.931,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797092485.931,
+    "prod": 0,
+    "rec": 0.05,
+    "seen": 1
+   },
+   "morgon": {
+    "card": {
+     "due": 1797524553.512,
+     "ease": 2.5,
+     "interval": 5,
+     "lapses": 0,
+     "last": 1797092553.512,
+     "reps": 3
+    },
+    "first": 1797090581.798,
+    "prod": 0.75,
+    "rec": 0.85,
+    "seen": 3
+   },
+   "tack": {
+    "card": {
+     "due": 1797114116.52,
+     "ease": 2.5,
+     "interval": 0.25,
+     "lapses": 0,
+     "last": 1797092516.52,
+     "reps": 1
+    },
+    "first": 1797092516.52,
+    "prod": 0.25,
+    "rec": 0.1,
+    "seen": 0
+   },
+   "till": {
+    "card": {
+     "due": 1797090617.051,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797090617.051,
+    "prod": 0,
+    "rec": 0.15,
+    "seen": 3
+   },
+   "vara": {
+    "card": {
+     "due": 1797092485.931,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797092485.931,
+    "prod": 0,
+    "rec": 0.05,
+    "seen": 1
+   },
+   "välkommen": {
+    "card": {
+     "due": 1797090617.051,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797090617.051,
+    "prod": 0,
+    "rec": 0.15,
+    "seen": 3
+   },
+   "vän": {
+    "card": {
+     "due": 1797092464.767,
+     "ease": 2.5,
+     "interval": 0,
+     "lapses": 0,
+     "last": 0,
+     "reps": 0
+    },
+    "first": 1797092464.767,
+    "prod": 0,
+    "rec": 0.25,
+    "seen": 1
+   }
+  },
+  "history": [
+   "greet_morning",
+   "greet_morning",
+   "open_hej_van",
+   "open_bra",
+   "greet_morning"
+  ],
+  "skills": {
+   "greetings": {
+    "err": 0,
+    "ok": 5,
+    "recent": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "politeness": {
+    "err": 0,
+    "ok": 1,
+    "recent": [
+     1
+    ]
+   }
+  },
+  "recent_results": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "friendship": {
+   "ingrid": 12,
+   "leo": 18
+  },
+  "names_told": {}
+ },
+ "weather": "sun",
+ "live_talks": {
+  "sanna": {
+   "note": "Live talk in the served build 0.9.83 (76 lines). Talk started with 'Talk to the nearest person' / click on Sanna. Typed replies: Hej / Bra tack / Bra tack. Each typed reply was checked by the game.",
+   "typed": [
+    "Hej",
+    "Bra tack",
+    "Bra tack"
+   ],
+   "lines": [
+    "open_hej_van",
+    "open_bra",
+    "open_laget"
+   ],
+   "shown": [
+    "Hej, vän!",
+    "Bra?",
+    "Läget?"
+   ],
+   "followups_shown": [
+    "Kul att du är här!",
+    "Bra att höra!",
+    "Kul att höra!"
+   ],
+   "end": "nothing more to ask",
+   "friendship_after": 18
+  }
+ }
+}

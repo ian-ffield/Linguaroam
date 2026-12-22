@@ -1,0 +1,186 @@
+{
+ "note": "Each node is a topic. A node unlocks when your level is high enough and the nodes it requires are unlocked. Conversations about a topic only start once its node is unlocked.",
+ "nodes": [
+  {
+   "id": "greetings",
+   "title": "Greetings & names",
+   "level": 1,
+   "requires": [],
+   "pos": [
+    0.08,
+    0.5
+   ],
+   "tip": "Say hello, goodbye, and introduce yourself."
+  },
+  {
+   "id": "politeness",
+   "title": "Please, thanks, sorry",
+   "level": 1,
+   "requires": [],
+   "pos": [
+    0.08,
+    0.2
+   ],
+   "tip": "The small polite words Swedes use all the time."
+  },
+  {
+   "id": "cafe",
+   "title": "Fika & café",
+   "level": 1,
+   "requires": [
+    "greetings"
+   ],
+   "pos": [
+    0.26,
+    0.5
+   ],
+   "tip": "Order coffee and cinnamon buns. Fika is a daily Swedish ritual."
+  },
+  {
+   "id": "food",
+   "title": "Groceries",
+   "level": 2,
+   "requires": [
+    "cafe"
+   ],
+   "pos": [
+    0.44,
+    0.35
+   ],
+   "tip": "Find things in the shop and ask for help."
+  },
+  {
+   "id": "numbers",
+   "title": "Numbers & prices",
+   "level": 2,
+   "requires": [
+    "cafe"
+   ],
+   "pos": [
+    0.44,
+    0.65
+   ],
+   "tip": "Understand prices and pay."
+  },
+  {
+   "id": "garden",
+   "title": "Garden & vegetables",
+   "level": 2,
+   "requires": [
+    "food"
+   ],
+   "pos": [
+    0.62,
+    0.2
+   ],
+   "tip": "Learn food names while helping Linnea in her garden."
+  },
+  {
+   "id": "transport",
+   "title": "Trains & buses",
+   "level": 3,
+   "requires": [
+    "numbers"
+   ],
+   "pos": [
+    0.62,
+    0.8
+   ],
+   "tip": "Buy tickets and ask when the train leaves."
+  },
+  {
+   "id": "library",
+   "title": "Library & reading",
+   "level": 3,
+   "requires": [
+    "greetings"
+   ],
+   "pos": [
+    0.26,
+    0.85
+   ],
+   "tip": "Borrow books written for learners."
+  },
+  {
+   "id": "hair",
+   "title": "Hairdresser",
+   "level": 4,
+   "requires": [
+    "politeness"
+   ],
+   "pos": [
+    0.26,
+    0.15
+   ],
+   "tip": "Explain how you want your hair cut."
+  },
+  {
+   "id": "social",
+   "title": "Friends & parties",
+   "level": 4,
+   "requires": [
+    "greetings",
+    "cafe"
+   ],
+   "pos": [
+    0.62,
+    0.5
+   ],
+   "tip": "Small talk, invitations, gossip and dancing."
+  },
+  {
+   "id": "gym",
+   "title": "Gym",
+   "level": 5,
+   "requires": [
+    "social"
+   ],
+   "pos": [
+    0.8,
+    0.65
+   ],
+   "tip": "Talk to people while you work out."
+  },
+  {
+   "id": "work",
+   "title": "Your job",
+   "level": 5,
+   "requires": [
+    "cafe",
+    "social"
+   ],
+   "pos": [
+    0.8,
+    0.35
+   ],
+   "tip": "Get a job and talk to customers."
+  },
+  {
+   "id": "ferry",
+   "title": "Ferry abroad",
+   "level": 6,
+   "requires": [
+    "transport",
+    "social"
+   ],
+   "pos": [
+    0.94,
+    0.5
+   ],
+   "tip": "Take the boat to another country and start another language (coming in a later version)."
+  },
+  {
+   "id": "nature",
+   "title": "Forest & nature",
+   "level": 2,
+   "requires": [
+    "greetings"
+   ],
+   "pos": [
+    0.44,
+    0.1
+   ],
+   "tip": "Trees, flowers, birds and berries on the forest trail. Ask Sven the nature guide."
+  }
+ ]
+}

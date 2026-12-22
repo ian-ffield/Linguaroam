@@ -1,0 +1,54 @@
+Voice recordings. Each sentence is one file per voice: <md5 of the sentence>__<voice>.wav.
+
+Every voice is a Kokoro Swedish model, rendered on the developer's machine. Nothing else is needed to play.
+
+viktor (male): Viktor, Kokoro Swedish model, https://huggingface.co/okasi/kokoro-swedish-viktor-onnx-q8
+  (from Joakim/kokoro-sv-voices, https://huggingface.co/Joakim/kokoro-sv-voices).
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  Trained on speech synthesized with VoxCPM2 (openbmb, Apache-2.0) from a designed voice, not a real person's voice.
+  Fine-tuned from a model trained on real NST and LibriVox speech.
+
+bjorn (male): speaker Björn in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.
+
+lars (male): speaker Lars in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.
+
+nils (male): speaker Nils in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.
+
+anton (male): speaker Anton in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.
+
+oskar (male): speaker Oskar in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.
+
+alice (female): speaker Alice in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.
+
+elsa (female): speaker Elsa in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.
+
+ebba (female): speaker Ebba in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.
+
+stina (female): speaker Stina in the shared Swedish Kokoro model, https://huggingface.co/Joakim/kokoro-sv-voices.
+  Licence Apache-2.0, inheriting Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M).
+  The model was fine-tuned on 23 real Swedish speakers from NST (CC0, per the Piper nst model card)
+  and LibriVox (public domain), per the model card. The card does not list per-speaker licences.

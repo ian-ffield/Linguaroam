@@ -1,0 +1,201 @@
+diff -ruN a/scripts/autoload/learner.gd b/scripts/autoload/learner.gd
+--- a/scripts/autoload/learner.gd	2026-12-12 21:31:36.000000000 +0000
++++ b/scripts/autoload/learner.gd	2026-12-12 21:54:25.309627672 +0000
+@@ -81,7 +81,8 @@
+ 	var out: Array = []
+ 	for id in data.words:
+ 		var w: Dictionary = data.words[id]
+-		if w.has("card") and Srs.is_due(w.card, t):
++		var card = w.get("card")
++		if card is Dictionary and Srs.is_due(card, t):
+ 			out.append(id)
+ 	return out
+ 
+@@ -130,7 +131,7 @@
+ 	var t := now()
+ 	for id in Content.lemmas_in(result.get("best", ex.model_reply)):
+ 		var w: Dictionary = data.words.get(id, {"rec": 0.0, "prod": 0.0, "seen": 0, "first": t, "card": Srs.new_card(t)})
+-		w.card = Srs.review(w.get("card", Srs.new_card(t)), grade, t)
++		w.card = Srs.review(Srs.card_of(w, Srs.new_card(t)), grade, t)
+ 		if ok:
+ 			w.prod = minf(1.0, float(w.get("prod", 0.0)) + (0.1 if used_help else 0.25))
+ 			w.rec = minf(1.0, float(w.get("rec", 0.0)) + 0.1)
+@@ -177,7 +178,7 @@
+ func record_review(id: String, grade: int) -> void:
+ 	var t := now()
+ 	var w: Dictionary = data.words.get(id, {"rec": 0.0, "prod": 0.0, "seen": 0, "first": t})
+-	w.card = Srs.review(w.get("card", Srs.new_card(t)), grade, t)
++	w.card = Srs.review(Srs.card_of(w, Srs.new_card(t)), grade, t)
+ 	if grade >= Srs.GOOD:
+ 		w.prod = minf(1.0, float(w.get("prod", 0.0)) + 0.2)
+ 		w.rec = minf(1.0, float(w.get("rec", 0.0)) + 0.1)
+diff -ruN a/scripts/core/srs.gd b/scripts/core/srs.gd
+--- a/scripts/core/srs.gd	2026-12-12 21:31:36.000000000 +0000
++++ b/scripts/core/srs.gd	2026-12-12 21:54:23.025627590 +0000
+@@ -77,3 +77,10 @@
+ 
+ static func is_due(card: Dictionary, now: float) -> bool:
+ 	return float(card.get("due", 0.0)) <= now
++
++
++## The card stored on a word, or fallback when there is none. A save can hold "card": null, and get("card", default)
++## returns that null rather than the default, so the type is checked here.
++static func card_of(word: Dictionary, fallback: Dictionary) -> Dictionary:
++	var c = word.get("card")
++	return c if c is Dictionary else fallback
+diff -ruN a/scripts/ui/progress_window.gd b/scripts/ui/progress_window.gd
+--- a/scripts/ui/progress_window.gd	2026-12-12 21:31:36.000000000 +0000
++++ b/scripts/ui/progress_window.gd	2026-12-12 21:54:29.069627806 +0000
+@@ -153,8 +153,9 @@
+ 	for id in ids:
+ 		var w: Dictionary = Learner.data.words[id]
+ 		var info: Dictionary = Content.word_by_id.get(id, {})
+-		var r := Srs.retrievability(w.get("card", {}), now)
+-		var due := Srs.is_due(w.get("card", {}), now)
++		var card := Srs.card_of(w, {})
++		var r := Srs.retrievability(card, now)
++		var due := w.get("card") is Dictionary and Srs.is_due(card, now)
+ 		if float(w.get("rec", 0)) >= Learner.KNOWN_AT:
+ 			known += 1
+ 		_words.add_item("%-14s %-36s understand %3d%%   say %3d%%   %s" % [
+diff -ruN a/scripts/ui/service_window.gd b/scripts/ui/service_window.gd
+--- a/scripts/ui/service_window.gd	2026-12-12 21:31:36.000000000 +0000
++++ b/scripts/ui/service_window.gd	2026-12-12 21:57:02.073633278 +0000
+@@ -120,7 +120,10 @@
+ 
+ func _on_row(action: Callable) -> void:
+ 	if action.is_valid():
+-		var text := String(action.call())
++		# An action may return null (nothing to say). String(null) is an invalid call, which stopped this function before
++		# the list was rebuilt. Any other result is shown as text, as before.
++		var result = action.call()
++		var text := "" if result == null else str(result)
+ 		if text != "":
+ 			message.emit(text)
+ 	_rebuild()
+diff -ruN a/scripts/ui/ui_theme.gd b/scripts/ui/ui_theme.gd
+--- a/scripts/ui/ui_theme.gd	2026-12-12 21:31:36.000000000 +0000
++++ b/scripts/ui/ui_theme.gd	2026-12-12 21:54:38.861628156 +0000
+@@ -107,6 +107,15 @@
+ 	t.set_stylebox("fill", "ProgressBar", box(Color("#4CAF50"), Color("#3B8E3F"), 1, 0, 0, 0))
+ 	t.set_color("font_color", "ProgressBar", TEXT)
+ 
++	# Item lists (My words, classroom topics). Without these the list drew engine-default grey text on a dark grey
++	# row: 1.25:1 for the word column in the cycle-10 browser measurement (C-05). Dark text on the field colour.
++	t.set_stylebox("panel", "ItemList", box(FIELD, BORDER, 1, 0, 6, 4))
++	t.set_stylebox("focus", "ItemList", focus_box())
++	t.set_stylebox("selected", "ItemList", box(ACCENT_LIGHT, ACCENT, 1, 0, 6, 4))
++	t.set_stylebox("selected_focus", "ItemList", box(ACCENT_LIGHT, ACCENT, 1, 0, 6, 4))
++	for c in ["font_color", "font_hovered_color", "font_selected_color", "font_hovered_selected_color"]:
++		t.set_color(c, "ItemList", TEXT)
++
+ 	# Tabs
+ 	t.set_stylebox("tab_selected", "TabContainer", box(PANEL, BORDER, 1, 0, 12, 4))
+ 	t.set_stylebox("tab_unselected", "TabContainer", box(Color("#DEDBD3"), BORDER, 1, 0, 12, 4))
+diff -ruN a/tools/test_card_guards.py b/tools/test_card_guards.py
+--- a/tools/test_card_guards.py	1970-01-01 00:00:00.000000000 +0000
++++ b/tools/test_card_guards.py	2026-12-12 21:57:03.281633321 +0000
+@@ -0,0 +1,81 @@
++#!/usr/bin/env python3
++# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
++# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""QA cycle 10: guards for a word's card, and for the service list's action result.
++Run from anywhere: python3 tools/test_card_guards.py
++
++These are source-pattern checks. Godot is not available to run the game here, so the GDScript is read, not executed.
++Each check fails on the source as it was before cycle 10 and passes after the fix. The browser build needs a re-export
++before any of this is seen running, so the result is "needs re-export, not browser-verified".
++
++Rules under test:
++  1. A word's "card" can be JSON null. dict.get("card", default) returns that null, not the default, and a has() check
++     passes for a null value. Srs.is_due(null) is a runtime error on every clock tick (learner.gd due_lemmas, called
++     from main.gd _refresh_status). A word with no card is not due, as in learner_port.py (due_set: "if w[card] and ...").
++  2. My words (progress_window.gd) must treat a word with no card the same way as the Reviews count: not "review due".
++  3. service_window.gd _on_row: an action may return null. String(null) is an invalid call that stops the function
++     before the list is rebuilt. A null result now shows nothing; any other result is shown as text, as before.
++"""
++import os
++import re
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++ROOT = os.path.dirname(HERE)
++
++_failures = 0
++_checked = 0
++
++
++def read(rel):
++    return open(os.path.join(ROOT, rel), encoding="utf-8").read()
++
++
++def check(name, ok, detail=""):
++    global _failures, _checked
++    _checked += 1
++    if not ok:
++        _failures += 1
++    print("%s %s%s" % ("ok  " if ok else "FAIL", name, ("  (%s)" % detail) if (detail and not ok) else ""))
++
++
++srs = read("scripts/core/srs.gd")
++learner = read("scripts/autoload/learner.gd")
++progress = read("scripts/ui/progress_window.gd")
++service = read("scripts/ui/service_window.gd")
++
++# --- 1. The card is a Dictionary or it is absent -------------------------------------------------
++check("1a. srs.gd defines card_of(word, fallback)",
++      re.search(r"static func card_of\(word: Dictionary, fallback: Dictionary\) -> Dictionary:", srs) is not None)
++check("1b. card_of returns the card only when it is a Dictionary",
++      re.search(r"return c if c is Dictionary else fallback", srs) is not None)
++
++due_fn = re.search(r"func due_lemmas\(\) -> Array:(.*?)\n\n\n", learner, re.S)
++due_body = due_fn.group(1) if due_fn else ""
++check("1c. due_lemmas does not use the has()-only guard (it passes a null card through)",
++      "w.has(\"card\") and Srs.is_due(w.card" not in due_body, "old guard still present")
++check("1d. due_lemmas checks that the card is a Dictionary before is_due",
++      re.search(r"card is Dictionary and Srs\.is_due\(card, t\)", due_body) is not None)
++
++for rel, src in (("scripts/autoload/learner.gd", learner), ("scripts/ui/progress_window.gd", progress)):
++    check("1e. %s has no get(\"card\", default) passed to Srs (null would bypass the default)" % rel,
++          re.search(r"get\(\"card\", ", src) is None)
++    check("1f. %s has no Srs.is_due(w.card) on an unchecked value" % rel,
++          re.search(r"Srs\.is_due\(w\.card", src) is None)
++
++check("1g. learner.gd review writers use card_of (both record_reply and record_review)",
++      len(re.findall(r"Srs\.review\(Srs\.card_of\(w, Srs\.new_card\(t\)\), grade, t\)", learner)) == 2)
++
++# --- 2. My words: a word with no card is not "review due" ----------------------------------------
++check("2a. progress_window.gd marks a word due only when it has a card",
++      re.search(r"var due := w\.get\(\"card\"\) is Dictionary and Srs\.is_due\(card, now\)", progress) is not None)
++
++# --- 3. Service list: a null action result is not a String ----------------------------------------
++check("3a. service_window.gd no longer calls String() on an action result",
++      re.search(r"String\(action\.call\(\)\)", service) is None)
++check("3b. service_window.gd shows nothing for a null result and str() for the rest",
++      re.search(r"var text := \"\" if result == null else str\(result\)", service) is not None)
++
++print("Checks: %d, failed: %d" % (_checked, _failures))
++sys.exit(1 if _failures else 0)
+diff -ruN a/tools/test_contrast.py b/tools/test_contrast.py
+--- a/tools/test_contrast.py	2026-12-12 21:31:36.000000000 +0000
++++ b/tools/test_contrast.py	2026-12-12 21:54:51.989628626 +0000
+@@ -106,5 +106,18 @@
+ check("city: statue plaque letters on brass", hexc("#2B2118"), hexc(brass))
+ check("city: gold lettering on the dark fascia", hexc(gold), hexc(sdark))
+ 
++# --- Item lists: My words and the classroom topics (ui_theme.gd, ItemList) -----------------------
++# Cycle 10 (C-05): the list had no theme entries, so its text was engine-default grey on a dark grey row (1.25:1).
++# The text and selection colours must be set by the theme, and each must pass on the field it sits on.
++item_fg = re.search(r'set_color\(c, "ItemList", (\w+)\)', theme)
++item_bg = re.search(r'set_stylebox\("panel", "ItemList", box\((\w+),', theme)
++item_sel = re.search(r'set_stylebox\("selected", "ItemList", box\((\w+),', theme)
++if not (item_fg and item_bg and item_sel):
++    FAILS.append("ItemList: the theme does not set its text and field colours")
++    print("FAIL ItemList: the theme does not set its text and field colours")
++else:
++    check("theme ItemList text on its field", hexc(col[item_fg.group(1)]), hexc(col[item_bg.group(1)]))
++    check("theme ItemList text on the selected row", hexc(col[item_fg.group(1)]), hexc(col[item_sel.group(1)]))
++
+ print("Checks: %d, failed: %d" % (COUNT[0], len(FAILS)))
+ sys.exit(1 if FAILS else 0)

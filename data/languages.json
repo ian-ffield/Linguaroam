@@ -1,0 +1,27 @@
+{
+ "source": "US Department of State, Foreign Service Institute: https://www.state.gov/national-foreign-affairs-training-center/foreign-language-training. Class hours assume about 23 class hours plus 17 self-study hours per week to reach professional working proficiency (ILR 3, roughly CEFR B2/C1). This app aims for B2.",
+ "languages": [
+  {"code":"es-ES","name":"Spanish (European)","fsi_category":1,"fsi_weeks":30,"class_hours":690,"available":false},
+  {"code":"es-MX","name":"Spanish (Mexican)","fsi_category":1,"fsi_weeks":30,"class_hours":690,"available":false},
+  {"code":"fr","name":"French","fsi_category":1,"fsi_weeks":30,"class_hours":690,"available":false},
+  {"code":"de","name":"German","fsi_category":2,"fsi_weeks":36,"class_hours":828,"available":false},
+  {"code":"it","name":"Italian","fsi_category":1,"fsi_weeks":24,"class_hours":552,"available":false},
+  {"code":"pt-BR","name":"Portuguese (Brazilian)","fsi_category":1,"fsi_weeks":24,"class_hours":552,"available":false},
+  {"code":"sv","name":"Swedish","fsi_category":1,"fsi_weeks":24,"class_hours":552,"available":true},
+  {"code":"nl","name":"Dutch","fsi_category":1,"fsi_weeks":24,"class_hours":552,"available":false},
+  {"code":"da","name":"Danish","fsi_category":1,"fsi_weeks":24,"class_hours":552,"available":false},
+  {"code":"no","name":"Norwegian","fsi_category":1,"fsi_weeks":24,"class_hours":552,"available":false},
+  {"code":"tr","name":"Turkish","fsi_category":3,"fsi_weeks":44,"class_hours":1012,"available":false},
+  {"code":"ru","name":"Russian","fsi_category":3,"fsi_weeks":44,"class_hours":1012,"available":false},
+  {"code":"id","name":"Indonesian","fsi_category":2,"fsi_weeks":36,"class_hours":828,"available":false},
+  {"code":"pl","name":"Polish","fsi_category":3,"fsi_weeks":44,"class_hours":1012,"available":false},
+  {"code":"ja","name":"Japanese","fsi_category":4,"fsi_weeks":88,"class_hours":2200,"available":false},
+  {"code":"zh-CN","name":"Mandarin","fsi_category":4,"fsi_weeks":88,"class_hours":2200,"available":false},
+  {"code":"el","name":"Greek","fsi_category":3,"fsi_weeks":44,"class_hours":1012,"available":false},
+  {"code":"ko","name":"Korean","fsi_category":4,"fsi_weeks":88,"class_hours":2200,"available":false},
+  {"code":"fi","name":"Finnish","fsi_category":3,"fsi_weeks":44,"class_hours":1012,"available":false},
+  {"code":"ar","name":"Arabic","fsi_category":4,"fsi_weeks":88,"class_hours":2200,"available":false},
+  {"code":"yue","name":"Cantonese","fsi_category":4,"fsi_weeks":88,"class_hours":2200,"available":false},
+  {"code":"th","name":"Thai","fsi_category":3,"fsi_weeks":44,"class_hours":1012,"available":false}
+ ]
+}

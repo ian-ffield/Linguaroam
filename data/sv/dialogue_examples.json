@@ -1,0 +1,57 @@
+{
+  "note": "Five example talks (0.9.73), one per kind of exchange the design asks for. Each has what the learner says, the checks the reply must pass (npc_has, npc_hasnt, tip_has), and the language skill the exchange practises. Played by tools/test_dialogue.py, so the examples stay true to the engine. level is the learner's tutor level (1 to 4) and sets the word budget (tutor.gd, word_cap).",
+  "examples": [
+    {
+      "kind": "successful exchange",
+      "who": "astrid",
+      "level": 2,
+      "you": "Jag vill ha en kaffe, tack.",
+      "npc_has": ["kaffe", "Det blir"],
+      "npc_hasnt": ["Vad menar du"],
+      "understood": true,
+      "skill": "A complete request with a polite marker (tack). The answer confirms the order and the price, so the learner hears the number they need next."
+    },
+    {
+      "kind": "partially understood",
+      "who": "astrid",
+      "level": 2,
+      "you": "Jag vill ha en kaffe och en fisk, tack.",
+      "npc_has": ["kaffe"],
+      "npc_hasnt": ["Vad menar du"],
+      "understood": true,
+      "skill": "The talk acts on the part it can: the coffee is sold and priced, and the learner hears the number they need next. Known gap, not yet fixed: the fish is not mentioned, so the learner is not told it was missed. Open item in the design doc (an unstocked item inside a multi-item order)."
+    },
+    {
+      "kind": "unclear message",
+      "who": "astrid",
+      "level": 2,
+      "you": "Blåbär sjunger mig.",
+      "npc_has": ["Vad menar du med «sjunger»"],
+      "npc_hasnt": ["Jag förstår", "Jaså"],
+      "understood": false,
+      "skill": "Repair in Swedish: the talk asks what the learner means, quoting the part it did not follow, instead of guessing. The learner practises asking for clarification («Vad menar du?», «Jag förstår inte»)."
+    },
+    {
+      "kind": "learner mistake",
+      "who": "astrid",
+      "level": 2,
+      "you": "Jag vill köper en kaffe.",
+      "npc_has": ["kaffe"],
+      "npc_hasnt": ["Vad menar du"],
+      "tip_has": "köpa",
+      "understood": true,
+      "skill": "Verb form after a modal (vill, kan, får, ska, måste): the talk gets the meaning and then gives one recast, so the form is noticed without stopping the sale. Detailed corrections add the rule behind it."
+    },
+    {
+      "kind": "request for help",
+      "who": "astrid",
+      "level": 2,
+      "you": "Hjälp mig, tack!",
+      "npc_has": ["hjälp"],
+      "npc_hasnt": ["Vad menar du"],
+      "tip_has": "Goal:",
+      "understood": true,
+      "skill": "A hint, not the answer: the first request names the goal of the place in English, and the next request gives one sentence to try. The learner practises the words for asking for help and for what they want."
+    }
+  ]
+}

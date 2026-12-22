@@ -1,0 +1,53 @@
+{
+  "note": "Different ways of saying the same thing (0.9.73). Each phrase is said to a fresh talk in the place named, after a greeting, and the answer must contain answer_has and must not be a repair (Vad menar du). A group covers one intent: the talk should answer the intent, not the exact words. Add a phrase when a learner is likely to say it; a failure means the engine misses a way of saying it.",
+  "groups": [
+    {
+      "intent": "price of a good",
+      "who": "maja",
+      "answer_has": "kronor",
+      "say": ["Hur mycket kostar mjölken?", "Vad kostar mjölken?", "Vad är priset på mjölken?", "Mjölken, hur mycket kostar den?"]
+    },
+    {
+      "intent": "where a good is",
+      "who": "maja",
+      "answer_has": "mjölk",
+      "say": ["Var finns mjölken?", "Var hittar jag mjölken?", "Var ligger mjölken?"]
+    },
+    {
+      "intent": "paying by card",
+      "who": "maja",
+      "answer_has": "kort",
+      "say": ["Kan jag betala med kort?", "Går det bra med kort?", "Tar ni kort?"]
+    },
+    {
+      "intent": "thanks",
+      "who": "maja",
+      "answer_has": "Ingen orsak",
+      "say": ["Tack så mycket!", "Tusen tack!", "Tack!"]
+    },
+    {
+      "intent": "ask for help",
+      "who": "astrid",
+      "answer_has": "hjälp",
+      "say": ["Kan du hjälpa mig?", "Jag behöver hjälp.", "Hjälp mig, tack."]
+    },
+    {
+      "intent": "ask to repeat the last thing said (the answer carries the line again)",
+      "who": "erik",
+      "answer_has": "Hej",
+      "say": ["Vad sa du?", "Kan du säga det igen?", "Kan du upprepa det?"]
+    },
+    {
+      "intent": "ask what a word means",
+      "who": "maja",
+      "answer_has": "milk",
+      "say": ["Vad betyder mjölk?", "Vad betyder ordet mjölk?", "Vad är mjölk på engelska?"]
+    },
+    {
+      "intent": "ask to speak more slowly",
+      "who": "maja",
+      "answer_has": "långsammare",
+      "say": ["Kan du prata långsammare?", "Lite långsammare, tack.", "Kan du tala långsammare?"]
+    }
+  ]
+}
