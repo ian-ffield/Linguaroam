@@ -16,7 +16,7 @@ This pass is **partial**. Source fixes, tests and the portrait measurements are 
 | Python | 3.13.18; Pillow 13.0.0; fontTools 4.67.0; numpy 2.5.3 |
 | Godot | Not installed. No re-export possible. Every change below is "needs re-export, not browser-verified". |
 | Browser | Claude's built-in browser (Browser pane). built-in-browser skill read first. |
-| Web folder | /home/user/Downloads/linguaroam-web (the owner's connected folder; not modified) |
+| Web folder | <web-folder> (the owner's connected folder; not modified) |
 | Engine that made the export | Godot 4.7.2 (PCK header). The pin is 4.4 and was not changed (O-5). |
 
 ## Changes (in /tmp/qa/r33/work; patch: linguaroam-qa12-cycle10.patch)
