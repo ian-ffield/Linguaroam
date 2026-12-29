@@ -35,7 +35,7 @@ td.build_glossary(ENG)
 TUTOR = td.TUTOR
 CEFR = td.load_module("cefr.gd")
 ENGLISH_MARKS = [" the ", " I ", " you ", " and ", " is ", " want ", " please ", " what ", " sorry "]
-GOODBYE = ["hej då", "hejdå", "adjö", "vi ses", "ha det bra", "ha en bra dag", "tack för hjälp", "tack för idag"]
+GOODBYE = ["hej då", "hejdå", "adjö", "vi ses", "ha det bra", "ha en bra dag", "tack för hjälp", "tack för idag", "tack, hej", "tack och hej"]
 BANDS = ["A1", "A2", "B1", "B2", "C1", "C2"]
 
 # Hand-written scenarios with rules. hasnt: words no reply may contain. has: words the last reply must contain.

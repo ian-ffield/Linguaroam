@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
+# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Plays the conversations in tools/ingame/conversations.json through the real talk engine in Godot.
+
+Godot runs tools/ingame/ingame_talk.gd headless, which calls scripts/core/dialogue.gd itself. The Python mirror
+(tools/test_dialogue.py) plays the same talks; every NPC line must match the Godot line exactly, and every reply
+must fit the word cap for the learner's level.
+
+Usage:  python3 tools/test_ingame_talk.py       (GODOT env var, or the default path below)
+        python3 tools/test_ingame_talk.py -v    (also prints every talk)
+
+Godot runs in a temporary HOME and XDG_DATA_HOME, so the owner's save folder is not touched.
+Exit code 0 = every talk ran and the mirror agrees, 1 = a line differs or is too long, 2 = Godot did not run.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import test_dialogue as t  # the Python mirror, and ctx_for (the game's talk context, as the harness builds it)
+
+VERBOSE = "-v" in sys.argv
+GODOT = (os.environ.get("GODOT") or shutil.which("godot") or shutil.which("godot4")
+         or os.path.expanduser("~/Downloads/Godot_v4.7.2-stable_linux.x86_64"))
+CONVERSATIONS = os.path.join(ROOT, "tools", "ingame", "conversations.json")
+
+
+def talk_ctx(conv: dict) -> dict:
+    return t.ctx_for(conv["who"], at_work=conv.get("at_work", True), **conv.get("more", {}))
+
+
+def mirror_npc_lines(eng, conv: dict) -> list:
+    """The NPC's lines in the Python mirror, up to the talk's end, as the engine gives them."""
+    ctx = talk_ctx(conv)
+    st = eng["new_state"]()
+    lines = [str(eng["opening"](st, ctx)["sv"])]
+    for line in conv["lines"]:
+        r = eng["turn"](line, st, ctx)
+        lines.append(str(r["sv"]))
+        if r["close"]:
+            break
+    return lines
+
+
+def main() -> int:
+    convs = json.load(open(CONVERSATIONS, encoding="utf-8"))["conversations"]
+    eng = t.load_engine()
+    t.build_glossary(eng)
+    payload = {"conversations": [{"id": c["id"], "ctx": talk_ctx(c), "lines": c["lines"]} for c in convs]}
+    tmp = tempfile.mkdtemp(prefix="ingame-talk-")
+    home, data = os.path.join(tmp, "home"), os.path.join(tmp, "data")
+    os.makedirs(home)
+    os.makedirs(data)
+    payload_path, out_path = os.path.join(tmp, "payload.json"), os.path.join(tmp, "out.json")
+    with open(payload_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False)
+    cmd = [GODOT, "--headless", "--path", ROOT, "--script", "res://tools/ingame/ingame_talk.gd", "--", payload_path, out_path]
+    try:
+        res = subprocess.run(cmd, env=dict(os.environ, HOME=home, XDG_DATA_HOME=data),
+                             capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print("Godot did not run: %s" % e)
+        return 2
+    if res.returncode != 0 or not os.path.exists(out_path):
+        print("Godot failed (exit %d)" % res.returncode)
+        print(res.stdout[-2000:])
+        print(res.stderr[-2000:])
+        return 2
+    got = json.load(open(out_path, encoding="utf-8"))["conversations"]
+
+    problems = []
+    learner_lines = 0
+    for conv, g in zip(convs, got):
+        turns = g["turns"]
+        learner_lines += sum(1 for x in turns if x["who"] == "you")
+        godot_lines = [x["text"] for x in turns if x["who"] == "npc"]
+        mirror_lines = mirror_npc_lines(eng, conv)
+        level = int(talk_ctx(conv).get("tutor", {}).get("level", 2))
+        cap = t.TUTOR.word_cap(level)
+        if VERBOSE:
+            print("== %s (%s, level %d)" % (conv["id"], conv["who"], level))
+            for x in turns:
+                tag = "  You " if x["who"] == "you" else "  " + conv["who"].title() + " "
+                extra = ""
+                if x["who"] == "npc" and not x.get("understood", True):
+                    extra += "   [not understood]"
+                if x["who"] == "npc" and x.get("close"):
+                    extra += "   [talk ends]"
+                print(tag + x["text"] + extra)
+        if godot_lines != mirror_lines:
+            problems.append("%s: the Godot engine and the Python mirror differ:\n    godot:  %s\n    mirror: %s"
+                            % (conv["id"], godot_lines, mirror_lines))
+        for line in godot_lines:
+            if t.TUTOR.word_count(line) > cap:
+                problems.append("%s: %d words, more than %d for level %d: %s"
+                                % (conv["id"], t.TUTOR.word_count(line), cap, level, line))
+    print("ingame talks: %d conversations, %d learner lines, Godot ran them all" % (len(got), learner_lines))
+    for p in problems:
+        print("FAIL " + p)
+    print("mirror and word caps: %s" % ("OK" if not problems else "%d problem(s)" % len(problems)))
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1015,6 +1015,18 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	# "Har du några tips för att lära mig svenska?": a tip for learning Swedish (round 28)
 	if _any(f, ["tips"]) and _any(f, ["svenska", "lara"]):
 		return [{"k": "statement", "sv": "Prata lite varje dag, även när det känns svårt. Det hjälper mest!", "en": "Talk a little every day, even when it feels hard. That helps the most!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad heter jag?": the name the learner told the talk (round 29). Without one, the talk asks
+	if _ph(f, "vad heter jag") and "?" in seg:
+		var my_name: String = str(st.get("you_name", ""))
+		if my_name != "":
+			return [{"k": "statement", "sv": "Du heter " + my_name + "!", "en": "Your name is " + my_name + "!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		return [{"k": "statement", "sv": "Det vet jag inte. Berätta!", "en": "I don't know. Tell me!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Hur länge har du jobbat här?": how long the person has worked here, not lived (round 29)
+	if _ph(f, "hur lange har du") and _any(f, ["jobbat", "arbetat"]):
+		return [{"k": "statement", "sv": "Jag har jobbat här i många år!", "en": "I have worked here for many years!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad betyder «ta det lugnt»?": an idiom the talk explains (round 29)
+	if _any(f, ["betyder"]) and _any(f, ["lugnt"]) and _any(f, ["ta"]):
+		return [{"k": "statement", "sv": "Det betyder att man inte ska stressa.", "en": "It means not to rush.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Hur var din helg?": a short answer about the weekend (round 28)
 	if _ph(f, "hur var din helg") or _ph(f, "hur var helgen"):
 		return [{"k": "statement", "sv": "Den var lugn och bra. Och din?", "en": "It was calm and good. And yours?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
@@ -1073,6 +1085,8 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 		return [{"k": "statement", "sv": "Välkommen till Solberga! Det är en fin liten stad.", "en": "Welcome to Solberga! It's a nice little town.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 # "Vad ska du göra idag?" asked of the talk: it is working today (0.9.91)
 	if _ph(f, "vad ska du gora idag") or _ph(f, "vad gor du idag"):
+		if str(ctx.get("service", "")) == "":
+			return [{"k": "statement", "sv": "Inte så mycket idag. Och du?", "en": "Not much today. And you?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		return [{"k": "statement", "sv": "Jag jobbar här idag.", "en": "I'm working here today.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 # "Vad kostar det att träna?" at the gym: the weekly price of a card, and the offer (0.9.91)
 	if str(ctx.get("service", "")) == "gym" and _any(f, ["kostar", "pris"]) and _any(f, ["trana", "gymmet", "medlem"]) and "?" in seg:
@@ -1292,7 +1306,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 			return out
 
 	# --- goodbyes
-	if _ph(f, "hej da") or "hejda" in f or "adjo" in f or _goodbye_vi_ses(f, st) or _ph(f, "ha det bra") or _ph(f, "ha det sa bra") \
+	if _ph(f, "hej da") or "hejda" in f or "adjo" in f or (_any(f, ["hej"]) and _any(f, ["tack"]) and len(f) <= 2) or _goodbye_vi_ses(f, st) or _ph(f, "ha det bra") or _ph(f, "ha det sa bra") \
 			or _ph(f, "ha en bra dag") or _ph(f, "ha en fin dag") or _ph(f, "ha en trevlig dag") or _ph(f, "god natt") or _ph(f, "vi hors") or _ph(f, "pa aterseende") or "bye" in f:
 		out.append({"k": "bye"})
 		return out
@@ -3529,7 +3543,8 @@ static func _unsold_words(f: Array, here: Array, all: Array) -> Array:
 		var head: String = ""
 		var j: int = i + 1
 		while j < len(f) and not (str(f[j]) in ORDER_BREAKS):
-			head = str(f[j])
+			if str(f[j]) != "ocksa":
+				head = str(f[j])
 			j += 1
 		if head == "" or len(find_products([head], here)) > 0 or len(find_products([head], all)) > 0:
 			continue
@@ -4001,8 +4016,8 @@ const FEELING_REPLY: Dictionary = {
 	"ledig": ["Vad bra! Vad ska du göra?", "How nice! What will you do?"],
 }
 ## Things that are broken or bad, and things that are good (folded), for "min cykel är trasig".
-const FUNCTION_WORDS: Array = ["jag", "du", "han", "hon", "det", "den", "en", "ett", "ar", "har", "ha", "ska", "vill", "min", "mitt", "din", "och", "att", "i", "pa", "med", "for", "som", "inte", "men", "nu", "kan", "var", "fran", "hos", "sa"]
-const TOLERATED: Array = ["much", "thank", "thanks", "kronor", "kaka", "choklad", "bulle", "brod", "mjolk", "ost", "smor", "frukt", "banan", "tomat", "gurka", "apple", "applen", "applena", "kott", "te", "vatten", "gradde", "kex", "kilo", "pase", "lott", "lotten", "resan", "resa", "taget", "bussen", "buss", "biljett", "biljetten", "spar", "perrong", "stationen", "pengar", "tillbaka", "kort", "kontant", "pris", "billig", "dyr", "dyrt", "galler", "lovar", "sondag", "lordag", "mandag", "tisdag", "onsdag", "torsdag", "fredag", "imorgon", "idag", "ikvall", "morgon", "kvall", "vecka", "stund", "gangen", "gang", "tid", "oppnar", "stanger", "borja", "slut", "vattna", "forbereda", "undvika", "aka", "komma", "vanta", "bo", "bott", "odla", "plantera", "tranat", "springa", "sova", "betala", "kopa", "saknar", "tanka", "fraga", "saga", "visa", "hjalpa", "titta", "star", "ga", "park", "gymmet", "cafeet", "butiken", "staden", "centrum", "tradgarden", "hem", "hemma", "skor", "saker", "klader", "tidning", "bok", "telefon", "nyckel", "vidare", "harifran", "egen", "lite", "mycket", "roligt", "trevligt", "kul", "sen", "tidig", "snabbt", "langsamt", "bra", "daligt"]
+const FUNCTION_WORDS: Array = ["jag", "du", "han", "hon", "det", "den", "en", "ett", "ar", "har", "ha", "ska", "vill", "min", "mitt", "din", "och", "ocksa", "att", "i", "pa", "med", "for", "som", "inte", "men", "nu", "kan", "var", "fran", "hos", "sa"]
+const TOLERATED: Array = ["much", "thank", "thanks", "kronor", "kaka", "choklad", "bulle", "brod", "ocksa", "mjolk", "ost", "smor", "frukt", "banan", "tomat", "gurka", "apple", "applen", "applena", "kott", "te", "vatten", "gradde", "kex", "kilo", "pase", "lott", "lotten", "resan", "resa", "taget", "bussen", "buss", "biljett", "biljetten", "spar", "perrong", "stationen", "pengar", "tillbaka", "kort", "kontant", "pris", "billig", "dyr", "dyrt", "galler", "lovar", "sondag", "lordag", "mandag", "tisdag", "onsdag", "torsdag", "fredag", "imorgon", "idag", "ikvall", "morgon", "kvall", "vecka", "stund", "gangen", "gang", "tid", "oppnar", "stanger", "borja", "slut", "vattna", "forbereda", "undvika", "aka", "komma", "vanta", "bo", "bott", "odla", "plantera", "tranat", "springa", "sova", "betala", "kopa", "saknar", "tanka", "fraga", "saga", "visa", "hjalpa", "titta", "star", "ga", "park", "gymmet", "cafeet", "butiken", "staden", "centrum", "tradgarden", "hem", "hemma", "skor", "saker", "klader", "tidning", "bok", "telefon", "nyckel", "vidare", "harifran", "egen", "lite", "mycket", "roligt", "trevligt", "kul", "sen", "tidig", "snabbt", "langsamt", "bra", "daligt"]
 const TOPIC_WORDS: Array = ["fotbollen", "folk", "regeringen", "tidningen", "kanel", "lange"]
 ## Real Swedish words the talk hears without modelling them (0.9.89): "Kan du simma?" is heard, not asked about. Folded
 ## like Dialogue.fold. Generated from the curveball bank (tools/test_curveball_levels.py) plus the words it found missing.
