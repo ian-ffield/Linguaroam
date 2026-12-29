@@ -150,6 +150,8 @@ const PLACES: Array = [
 		"sv": "SFI ligger nära stationen, söder om torget.", "en": "SFI is near the station, south of the square."},
 	{"id": "pharmacy", "keys": ["apotek", "apoteket"],
 		"sv": "Apoteket finns i stan. Titta på stadskartan, så ser du var det ligger.", "en": "The pharmacy is in town. Look at the city map to see where it is."},
+	{"id": "hospital", "keys": ["sjukhus", "sjukhuset"],
+		"sv": "Sjukhuset finns på stadskartan. Titta där, så ser du var det ligger.", "en": "The hospital is on the city map. Look there to see where it is."},
 	{"id": "shed", "keys": ["tradgard", "tradgarden", "kolonin", "gemenskapstradgarden"],
 		"sv": "Trädgården ligger väster om torget.", "en": "The gardens are west of the square."},
 	{"id": "terminal", "keys": ["hamn", "hamnen", "farja", "farjan", "terminal", "terminalen"],
@@ -1108,6 +1110,32 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	# "Är det bra för kroppen?" is answered yes (0.9.91)
 	if _ph(f, "bra for kroppen"):
 		return [{"k": "statement", "sv": "Ja, det är bra för kroppen!", "en": "Yes, it's good for the body!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# What the person's profile says (round 26): their job, their home place, an instrument they play, weather they complain about
+	var jobs: Array = ctx.get("profile", {}).get("work", [])
+	var from_line: Array = ctx.get("profile", {}).get("from", [])
+	var play: Array = ctx.get("profile", {}).get("play", [])
+	# "Jag glömde plånboken.": a shop answers a forgotten wallet (round 26)
+	if _any(f, ["glomde", "glomt"]) and _any(f, ["planboken", "pengar", "kortet"]):
+		return [{"k": "statement", "sv": "Oj då, det var tråkigt! Då kan du betala när du kommer tillbaka.", "en": "Oh no, that's a shame! Then you can pay when you come back.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Hur många gånger i veckan ska jag träna?": a trainer gives a number (round 26)
+	if _any(f, ["trana", "tranar"]) and _any(f, ["ska", "borde"]) and (_ph(f, "hur manga ganger") or _ph(f, "hur ofta")):
+		return [{"k": "statement", "sv": "Tre gånger i veckan är bra för de flesta. Börja lugnt!", "en": "Three times a week is good for most people. Start gently!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Är du lärare?": yes or no, from the person's own job line (round 26)
+	if len(jobs) == 2 and _ph(f, "ar du larare") and "?" in seg:
+		if "lärare" in str(jobs[0]):
+			return [{"k": "statement", "sv": "Ja. " + str(jobs[0]), "en": "Yes. " + str(jobs[1]), "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		return [{"k": "statement", "sv": "Nej. " + str(jobs[0]), "en": "No. " + str(jobs[1]), "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad tycker du om Umeå?": the person's home place, from their profile ("Jag kommer från Umeå.") (round 26)
+	if len(from_line) == 2 and "?" in seg and _any(f, ["tycker"]):
+		var home: String = str(from_line[0]).replace("Jag kommer från ", "").replace(".", "")
+		if home != "" and home in seg:
+			return [{"k": "statement", "sv": "Jag tycker mycket om " + home + "! Det är ju min hemtrakt.", "en": "I like " + home + " a lot! It's my home area.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Spelar du gitarr?": a person who plays says so (the profile's "play" line) (round 26)
+	if len(play) == 2 and _ph(f, "spelar du") and _any(f, ["gitarr", "piano", "fiol", "trummor", "instrument"]):
+		return [{"k": "statement", "sv": str(play[0]), "en": str(play[1]), "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# A person who complains about the weather (the profile says so) agrees with a learner who complains (round 26)
+	if len(jobs) == 2 and "klagar" in str(jobs[0]) and _any(f, ["hemskt", "daligt", "kallt", "regnar", "regn"]):
+		return [{"k": "statement", "sv": "Ja, verkligen! Jag klagar alltid på vädret.", "en": "Yes, really! I always complain about the weather.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Har du sovit bra?" asked of the talk: it did sleep well (0.9.91)
 	if _ph(f, "har du sovit"):
 		return [{"k": "statement", "sv": "Ja, jag sov bra, tack!", "en": "Yes, I slept well, thanks!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
@@ -1115,7 +1143,10 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	if _ph(f, "favoritmat") or _ph(f, "din favorit"):
 		return [{"k": "statement", "sv": "Jag tycker om pannkakor! Och du?", "en": "I like pancakes! And you?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Vad studerar du?" asked of the talk: what it studies (0.9.91)
-	if _ph(f, "vad studerar du") or _ph(f, "vad pluggar du"):
+	if _ph(f, "vad studerar du") or _ph(f, "vad pluggar du") or _ph(f, "vad laser du"):
+		var study: Array = ctx.get("profile", {}).get("study", [])
+		if len(study) == 2:
+			return [{"k": "statement", "sv": str(study[0]) + " Och du, vad pluggar du?", "en": str(study[1]) + " And you, what do you study?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		return [{"k": "statement", "sv": "Jag pluggar psykologi. Och du, vad läser du?", "en": "I study psychology. And you, what do you study?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Jag mår dåligt" said as a fact: sympathy, and the talk asks what happened (0.9.91)
 	if _ph(f, "jag mar daligt") or _ph(f, "jag mar dalig"):
