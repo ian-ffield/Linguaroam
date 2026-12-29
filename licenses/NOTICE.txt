@@ -1,0 +1,6 @@
+Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
+
+Built with Llama.
+
+The game's Swedish conversation can use a local language model, Llama 3.2 (3B), run by llama.cpp's llama-server
+(MIT License, see llama.cpp-LICENSE.txt). The licence of the model is in Llama-3.2-Community-License.txt.

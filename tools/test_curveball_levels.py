@@ -309,6 +309,113 @@ ROUND3 = [
 ]
 
 
+ROUND4_CHAINS = [
+    # Astrid (café)
+    ("astrid", ["Hej! Hur mår du idag?", "Jag är lite trött, jag sov dåligt.", "Har du något starkt kaffe?", "Ja, en stor kopp, tack. Hur mycket blir det?", "Tack! Hej då."]),
+    ("astrid", ["Hej, en kaffe och en kanelbulle, tack.", "Vänta, jag vill ha en kaka istället.", "Ja, den med choklad. Kan jag betala med kort?", "Tack så mycket!"]),
+    ("astrid", ["God morgon!", "Har du vegetariska bullar?", "Bra, då tar jag en. Är det varmt?", "Ja, tack. Hej då!"]),
+    ("astrid", ["Hej! Jag var här igår också.", "Du sa att du skulle baka något nytt, stämmer det?", "Vad är det för något?", "Låter gott. Jag tar en bit, tack."]),
+    ("astrid", ["Hej, jag har glömt min plånbok hemma.", "Kan jag få ett kaffe ändå och betala imorgon?", "Okej, tack! Jag kommer tillbaka imorgon, lovar.", "Hej då!"]),
+    ("astrid", ["Hej!", "Vad heter den här kakan?", "Den ser jättegod ut. Har du någon mer?", "Nej, bara en. Då tar jag den. Tack, hej då!"]),
+    ("astrid", ["Hej, sitter någon här?", "Nej, tack, jag ska bara sitta en stund.", "Har du WiFi? Mitt nät är dåligt.", "Okej, tack. Vi ses!"]),
+    ("astrid", ["Hej! Det är kallt idag.", "Ja, jag tar en varm choklad.", "Med grädde, tack. Vad kostar den?", "Okej. Hej då och tack för chokladen!"]),
+    # Erik (ticket office)
+    ("erik", ["Hej, jag vill åka till Göteborg.", "Imorgon, tidigt på morgonen.", "Hur lång tid tar resan?", "Och hur mycket kostar en biljett?", "Tack. Då tar jag en enkel, hej då!"]),
+    ("erik", ["Hej! Jag ska till Uppsala.", "Vilket tåg går nu?", "Är det försenat?", "Okej, då tar jag det tåget. Tack!"]),
+    ("erik", ["Hej. En biljett till Stockholm, tack.", "Jag har bara en tjugolapp.", "Okej, kan jag betala med kort istället?", "Tack, hej då."]),
+    ("erik", ["Hej, jag har köpt en biljett men tåget är inställt.", "Vad ska jag göra nu?", "Kan jag få pengarna tillbaka?", "Tack för hjälpen!"]),
+    ("erik", ["Hej! Jag vill ha två biljetter till Västerås.", "Nej, vänta. En vuxen och ett barn.", "Hur mycket blir det sammanlagt?", "Ja, det är bra. Tack!"]),
+    ("erik", ["Hej, jag är lite förvirrad.", "Var står tåget till Uppsala?", "Vilket spår?", "Tack, då hittar jag. Ha det bra!"]),
+    ("erik", ["Hej! Vad kostar en enkelbiljett?", "Hm, det är dyrt.", "Finns det något billigare?", "Okej, då tar jag den dyraste, det är ju bäst. Hej då!"]),
+    ("erik", ["Hej! Jag åker ofta med tåget.", "Har ni något kort för stamkunder?", "Hur länge gäller det?", "Okej. Vi ses!"]),
+    # Maja (shop)
+    ("maja", ["Hej! Jag letar efter mjölk.", "Var står den?", "Och bröd, har ni det också?", "Bra. Tack!"]),
+    ("maja", ["Hej, jag vill köpa frukt.", "Har du bananer?", "Hur mycket kostar ett kilo?", "Då tar jag två kilo, tack."]),
+    ("maja", ["Hej! Har ni öppet på lördag?", "Och på söndag?", "Tack! Då kommer jag på lördag."]),
+    ("maja", ["Hej, jag tänkte köpa lite middag.", "Vad har du i kylen?", "Jag gillar inte kött. Finns det något utan?", "Okej, då tar jag det. Hej då!"]),
+    ("maja", ["Hej!", "Jag har glömt min påse hemma.", "Kan jag få en påse av dig?", "Hur mycket kostar den?", "Tack, hej då!"]),
+    ("maja", ["Hej, vad kostar ett bröd?", "Det är ju dyrt!", "Har du något billigare bröd?", "Okej. Tack för hjälpen, hej då!"]),
+    ("maja", ["God dag! Jag ska bara titta lite.", "Jag letar efter något till min son.", "Han gillar choklad. Har ni det?", "Ja, en chokladkaka tack. Hej då!"]),
+    ("maja", ["Hej!", "Hur länge är ni öppna idag?", "Tack. Då hinner jag handla lite också. Hej då!"]),
+    # Viktor (gym)
+    ("viktor", ["Hej! Jag vill bli medlem.", "Vad kostar det per månad?", "Och om jag bara vill komma en gång i veckan?", "Okej, jag tänker på det. Tack!"]),
+    ("viktor", ["Hej, jag är ny här.", "Vilka maskiner ska jag börja med?", "Och hur ofta ska jag träna?", "Tack för tipsen! Hej då."]),
+    ("viktor", ["Hej! Jag har ont i knät.", "Kan jag träna ändå?", "Vad ska jag undvika då?", "Bra, tack. Ha det bra!"]),
+    ("viktor", ["Hej, jag ska springa ett lopp i höst.", "Hur ska jag förbereda mig?", "Behöver jag några speciella skor?", "Tack, då går jag och köper nya. Hej!"]),
+    ("viktor", ["Hej! Finns det någon dusch?", "Och ett skåp? Jag har mina saker med mig.", "Hur mycket kostar skåpet?", "Okej, tack. Vi ses!"]),
+    ("viktor", ["Hej, är det mycket folk här på kvällen?", "Då kommer jag tidigt imorgon istället.", "Vilken tid öppnar ni?", "Tack, hej då!"]),
+    ("viktor", ["Hej!", "Jag har aldrig tränat förut och jag är lite nervös.", "Kan du visa mig några enkla övningar?", "Tack så mycket. Hej då!"]),
+    # Elsa (park / neighbour)
+    ("elsa", ["Hej! Har du sett min hund någonstans?", "Den är brun och liten.", "Åh, tack! Jag ska leta vidare. Hej då!"]),
+    ("elsa", ["Hej, jag bor precis här bredvid.", "Hur länge har du bott här?", "Vad odlar du i din lott?", "Låter fint. Vi ses!"]),
+    ("elsa", ["Hej! Får jag plocka lite blommor?", "Vilka får man inte plocka?", "Tack för tipset. Hej då!"]),
+    ("elsa", ["Hej, vet du var man kan köpa frön?", "Är det långt härifrån?", "Okej, då går jag dit. Tack, hej!"]),
+    ("elsa", ["Hej! Det var en fin dag igår.", "Ja, och idag regnar det, tyvärr.", "Hoppas det slutar snart. Ha det bra!"]),
+    ("elsa", ["Hej, jag ska åka bort en vecka.", "Kan du ta hand om min trädgård då?", "Tack så mycket! Jag ringer dig när jag kommer hem."]),
+    ("elsa", ["Hej!", "Jag tycker inte om att odla, det tar så lång tid.", "Men tomater är ändå goda, eller hur?", "Ja, det tror jag också. Hej då!"]),
+    # Mixed: English curveballs, corrections, and off-topic turns
+    ("astrid", ["Hi! Do you speak English?", "Oh, sorry. Ett kaffe, tack.", "Thank you! Hej då!"]),
+    ("maja", ["Excuse me, where is the milk?", "Tack! Och bröd?", "Thank you so much. Hej då!"]),
+    ("erik", ["Hej! Nej, jag menar Uppsala, inte Stockholm.", "Ja, Uppsala. Hur mycket?", "Tack, hej då!"]),
+    ("viktor", ["Hej! Du behöver inte säga så mycket, jag förstår bara lite.", "Kan du säga det långsamt?", "Tack. Hej då!"]),
+    ("elsa", ["Hej! Jag har en fråga som inte har med trädgården att göra.", "Vet du när bussen går till centrum?", "Tack, då tar jag bussen. Hej då!"]),
+]
+
+
+# Round 5 (0.9.89): real Swedish words a learner may use off the script. Each line has one unknown word, the one tested,
+# in a frame whose other words the talk knows. Every word here is a real Swedish word, so a repair question about it
+# (or "I don't understand") is a FAILURE: the talk must hear the word, not ask what it means.
+VOCAB_NOUNS = ["bok", "fisk", "kött", "sallad", "äpple", "skåp", "nyckel", "stol", "bord", "fönster", "dörr", "trappa",
+    "hiss", "gata", "väg", "park", "skog", "sjö", "hav", "strand", "berg", "stad", "by", "land", "hamn", "bro", "kyrka",
+    "bibliotek", "skola", "lärare", "elev", "sjukhus", "apotek", "tandläkare", "frisör", "polis", "brevlåda", "paket",
+    "plånbok", "kvitto", "tvål", "handduk", "lampa", "matta", "soffa", "säng", "kudde", "filt", "spegel", "hylla", "kopp",
+    "tallrik", "gaffel", "kniv", "sked", "kastrull", "ugn", "kyl", "disk", "tvättmaskin", "dammsugare", "cykel", "bil",
+    "buss", "spårvagn", "taxi", "flygplan", "båt", "vägg", "tak", "golv", "källare", "vind", "balkong", "trädgård", "vän",
+    "syster", "bror", "mormor", "morfar", "barnbarn", "granne", "kollega", "chef", "kund", "gäst", "pojke", "flicka",
+    "moln", "regn", "snö", "dimma", "åska", "blixt", "sol", "måne", "stjärna", "dagbok", "tidning", "film", "konsert",
+    "teater", "museum", "konstnär", "musiker", "dansare", "simhall", "gym", "lekplats", "sandlåda", "ballong", "leksak",
+    "docka", "pussel", "dator", "mobil", "kamera", "bild", "tavla", "väska", "ryggsäck", "paraply", "hatt", "mössa",
+    "halsduk", "vantar", "skjorta", "byxor", "klänning", "kjol", "strumpor", "skor"]
+VOCAB_VERBS = ["simma", "cykla", "sova", "vakna", "duscha", "tvätta", "städa", "laga", "bada", "läsa", "skriva", "sjunga",
+    "dansa", "måla", "bygga", "flytta", "resa", "promenera", "springa", "hoppa", "klättra", "fiska", "odla", "vattna",
+    "plocka", "köra", "parkera", "boka", "betala", "låna", "lämna", "hämta", "leverera", "öppna", "stänga", "börja",
+    "sluta", "vänta", "glömma", "minnas", "förstå", "lyssna", "prata", "viska", "skratta", "gråta", "tvivla", "fundera",
+    "hjälpa", "berätta", "fråga", "svara", "skicka", "ringa", "handla", "baka", "grilla", "koka", "steka", "diska", "torka"]
+VOCAB_ADJS = ["trött", "ledsen", "glad", "arg", "rädd", "hungrig", "törstig", "nyfiken", "lugn", "stressad", "sjuk", "frisk",
+    "trevlig", "tråkig", "rolig", "varm", "kall", "blöt", "torr", "mörk", "ljus", "tung", "lätt", "tom", "full", "ny",
+    "gammal", "ung", "tjock", "smal", "snabb", "tidig", "sen", "dyr", "billig", "rik", "fattig", "stark", "svag", "tyst",
+    "orolig", "lycklig", "nöjd", "besviken", "förvånad", "generad", "skyldig", "ärlig", "snäll", "elak", "stolt", "säker",
+    "osäker", "upptagen", "ledig", "klar", "redo", "färdig", "vacker", "ful", "stor", "liten"]
+VOCAB_ADVS = ["snart", "ofta", "ibland", "aldrig", "alltid", "genast", "ännu", "redan", "nyss", "tidigt", "sent", "ensam",
+    "tillsammans", "ungefär", "kanske", "säkert", "förresten", "tyvärr", "faktiskt", "överallt", "någonstans",
+    "ingenstans", "nere", "uppe", "igen", "tillbaka", "borta", "framme"]
+VOCAB_FRAMES = [("noun", VOCAB_NOUNS, "Jag gillar {w}."), ("verb", VOCAB_VERBS, "Jag kan {w}."),
+    ("adj", VOCAB_ADJS, "Jag är {w}."), ("adv", VOCAB_ADVS, "Jag är här {w}.")]
+VOCAB_NPCS = ["astrid", "erik", "maja", "viktor", "elsa"]
+# Round 6 (0.9.89): the same words as questions, which is how a learner asks. A question gets an answer or an honest
+# "I don't know", never a repair question or a name question back.
+VOCAB_Q_FRAMES = [("noun", "Har du en {w}?"), ("verb", "Kan du {w}?"), ("adj", "Är du {w}?"), ("adv", "Är du här {w}?")]
+REPAIR_MARKS = ["menar du med", "förstår inte", "säga det igen", "vad sa du"]
+
+
+def vocab_scenarios():
+    out = []
+    n = 0
+    for kind, words, frame in VOCAB_FRAMES:
+        for w in words:
+            who = VOCAB_NPCS[n % len(VOCAB_NPCS)]
+            n += 1
+            out.append(("vocab %s %s: %s" % (kind, who, w), who, [frame.format(w=w)], {"real_word": w}))
+    qframes = dict(VOCAB_Q_FRAMES)
+    for kind, words, _ in VOCAB_FRAMES:
+        for w in words:
+            who = VOCAB_NPCS[n % len(VOCAB_NPCS)]
+            n += 1
+            line = qframes[kind].format(w=w)
+            out.append(("vocab question %s %s: %s" % (kind, who, w), who, [line], {"real_word": w}))
+    return out
+
+
 def play(steps, who, profile, kw):
     """Plays one talk. Returns (replies, problems, reviews): problems are failures, reviews need a person to look."""
     ctx = td.ctx_for(who, tutor=profile, **kw)
@@ -330,6 +437,12 @@ def play(steps, who, profile, kw):
             problems.append("English in the Swedish reply to «%s»: %s" % (text, sv))
         if TUTOR.word_count(sv) > cap:
             problems.append("%d words, more than %d for tutor level %d, after «%s»" % (TUTOR.word_count(sv), cap, profile["level"], text))
+        low_text = text.lower().strip()
+        name_asked = low_text.startswith("vad heter") or low_text.startswith("heter ") or "vad heter du" in low_text
+        if low_text.endswith("?") and not name_asked and sv.lower().startswith(("förlåt", "vad heter du")) and "vad heter du" in sv.lower():
+            problems.append("the question «%s» got the name question back first: %s" % (text, sv))
+        if low_text.startswith("är du ") and sv.strip() == "Vill du köpa något?":
+            problems.append("shop line to a question about the person «%s»: %s" % (text, sv))
         if "menar du med" in sv.lower():
             reviews.append("repair question after «%s»: %s" % (text, sv))
         words = text.lower().replace("!", "").replace("?", "").replace(".", "").replace(",", "").split()
@@ -357,6 +470,8 @@ def scenario_checks(opts, replies):
         k, word = opts["has_at"]
         if word.lower() not in replies[k].lower():
             problems.append("expected «%s» in reply %d" % (word, k))
+    if "real_word" in opts and any(mark in replies[-1].lower() for mark in REPAIR_MARKS):
+        problems.append("real Swedish word «%s» was asked about: %s" % (opts["real_word"], replies[-1]))
     for word, n in opts.get("max_count", {}).items():
         if joined.lower().count(word.lower()) > n:
             problems.append("«%s» said more than %d time(s)" % (word, n))
@@ -370,6 +485,8 @@ def all_scenarios():
     out += [("chain %s: %s" % (who, " / ".join(steps)[:60]), who, steps, {}) for who, steps in CHAINS]
     out += [("round2 %s: %s" % (who, line), who, [line], {}) for who, line in ROUND2]
     out += [("round3 %s: %s" % (who, line), who, [line], {}) for who, line in ROUND3]
+    out += [("round4 chain %s: %s" % (who, " / ".join(steps)[:60]), who, steps, {}) for who, steps in ROUND4_CHAINS]
+    out += vocab_scenarios()
     return out
 
 

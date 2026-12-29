@@ -112,6 +112,7 @@ const TOPICS: Array = [
 	{"keys": ["djur", "fagel", "faglar"], "sv": "Djur är fina. Fåglarna i parken sjunger på morgonen.", "en": "Animals are lovely. The birds in the park sing in the morning."},
 	{"keys": ["fika", "kaffe", "bulle", "bullar", "kanelbulle", "kanelbullar"], "sv": "Fika är det bästa! En kaffe och en bulle, varje dag.", "en": "Fika is the best! A coffee and a bun, every day."},
 	{"keys": ["musik", "sjunga", "sang", "lat", "gitarr", "spela"], "sv": "Musik är härlig. Jag lyssnar mycket när jag går.", "en": "Music is lovely. I listen a lot when I walk."},
+	{"keys": ["fotboll"], "sv": "Fotboll är kul! Jag tittar gärna på matcher.", "en": "Football is fun! I like to watch matches."},
 	{"keys": ["fotboll", "sport", "trana", "tranar", "lopning", "springa", "springer", "gym", "gymmet"], "sv": "Jag tränar gärna. Det är bra för kroppen.", "en": "I like to work out. It's good for the body."},
 	{"keys": ["film", "filmer", "serie", "serier", "tv", "bio"], "sv": "Jag tittar på film ibland, mest på kvällen.", "en": "I watch films sometimes, mostly in the evening."},
 	{"keys": ["bok", "bocker", "lasa", "laser"], "sv": "Böcker är fina. Biblioteket här är bra.", "en": "Books are nice. The library here is good."},
@@ -192,7 +193,7 @@ const SYSTEM_PROMPT: String = "You are a friendly Swedish townsperson in the tow
 ## A new talk: nothing said yet.
 static func new_state() -> Dictionary:
 	return {"pending": {}, "asked": {}, "told": {}, "you_name": "", "greeted": false, "named": false,
-		"bought": 0, "closing": false, "miss": 0, "last_sv": "", "last_en": "", "last_product": "",
+		"bought": 0, "spent_total": 0, "closing": false, "miss": 0, "last_sv": "", "last_en": "", "last_product": "",
 		"last_topic": "", "last_q": "", "n": 0, "quiet": 1, "more_asked": 0, "said": "", "listed": 0, "last_question_sv": "", "last_question_en": "", "proposal": {}, "spoken": {}, "last_repair": false, "real_sv": "", "real_en": "", "real_q_sv": "", "real_q_en": ""}
 
 
@@ -251,7 +252,26 @@ static func opening(st: Dictionary, ctx: Dictionary) -> Dictionary:
 ## (their line), "effects" (things that now happen: see conversation_panel.gd),
 ## "close" (the talk is over), "understood" (false when nothing was understood)
 ## and "tip" (a short note in English about how to say it, or "").
+## A line about how the person is ("Hur mår du?", "Hur är läget?", "Allt bra") answers "how are you"; any other question does not (0.9.89)
+static func _is_how_text(text: String) -> bool:
+	var f: String = fold(text.to_lower())
+	for k in ["hur mar", "mar du", "laget", "hur gar det", "hur ar det", "allt bra", "hur gar"]:
+		if str(k) in f:
+			return true
+	return false
+
+
+## A line that opens with a question word or a question verb: "Kan du simma?", "Vad kostar det?" (0.9.89)
+static func _opens_question(text: String) -> bool:
+	var ws: Array = words(text)
+	return len(ws) > 0 and str(ws[0]) in ["vad", "vem", "vilken", "vilket", "vilka", "hur", "var", "nar", "varfor", "kan", "ar", "har", "vill", "gor", "vet", "gillar", "tycker", "finns", "ska", "far", "bor", "jobbar", "kommer", "skulle"]
+
+
 static func turn(text: String, st: Dictionary, ctx: Dictionary) -> Dictionary:
+	# On a returning visit the talk asks how the person is ("Hur är läget?"). A question typed then ("Kan du simma?") gets its
+	# own answer, not "Jaså, simma? Berätta mer!". "Bra, tack! Och du?" is still an answer to it (0.9.89)
+	if str(st.get("pending", {}).get("t", "")) == "how" and "?" in text and _opens_question(text) and not _is_how_text(text):
+		st["pending"] = {}
 	var moves: Array = []
 	for c in clauses(text):
 		for m in moves_of(str(c), st, ctx):
@@ -260,6 +280,12 @@ static func turn(text: String, st: Dictionary, ctx: Dictionary) -> Dictionary:
 	if _any(_alias(words(text)), ["pengarna", "tillbaka", "aterbetala", "retur"]):
 		moves = _without_kind(moves, "undecided")
 	var r: Dictionary = respond(moves, st, ctx)
+	# A fact the talk does not know (where something is, how far, the NPC's own pets or family): the NPC says so, and does
+	# not make it up or ask the learner to repeat a repair (0.9.87). The local model is not asked these (is_fact_question).
+	if is_fact_question(text) and (not bool(r["understood"]) or _repair_text(str(r["sv"]))):
+		r["sv"] = "Det vet jag inte säkert, tyvärr. Fråga någon på torget!"
+		r["en"] = "I'm not sure, sorry. Ask someone in the square!"
+		r["understood"] = true
 	# Corrections are a setting (tutor.gd): on by default, the rule behind them only when detailed
 	var corr: Dictionary = Tutor.corrections(ctx.get("tutor", {}))
 	if str(r["tip"]) == "" and bool(r["understood"]) and bool(corr["tip"]):
@@ -337,6 +363,9 @@ static func respond(moves: Array, st: Dictionary, ctx: Dictionary, reaction: Dic
 	moves = _context_moves(moves, st, ctx)
 	# "Och du, hur mår du?" is one question. The how-are-you answer already says "and you?", so the "and you" part is left out (0.9.84)
 	if _has_kind(moves, "how_q"):
+		moves = _without_kind(moves, "recip")
+	# "Och du, var är du från?" is one question too: the answer about where the talk is from, without "and you" (0.9.91)
+	if _has_kind(moves, "q_from"):
 		moves = _without_kind(moves, "recip")
 	# Two clauses that both say "still deciding" get one answer, not two (0.9.84)
 	var seen_undecided: bool = false
@@ -456,7 +485,7 @@ static func respond(moves: Array, st: Dictionary, ctx: Dictionary, reaction: Dic
 		if str(before.get("t", "")) == "what" and bool(ctx.get("at_work", false)) and len(st["pending"]) == 0:
 			# At the counter a small word is not an order: they ask again what you would like
 			var sorry_now: bool = _has_kind(moves, "sorry") or _any(words(raw_said), ["forlat", "ursakta"])
-			_ask(r, 3, "Ingen fara! Vad vill du ha?" if sorry_now else "Bra! Vad vill du ha?", "No worries! What would you like?" if sorry_now else "Good! What would you like?", {"t": "what"})
+			_ask(r, 3, "Ingen fara! Vad vill du ha?" if sorry_now else "Säg gärna vad du vill ha!", "No worries! What would you like?" if sorry_now else "Just tell me what you'd like!", {"t": "what"})
 		elif str(ctx.get("mood", "kind")) == "grumpy":
 			_say(r, "Mm.", "Mm.")
 		else:
@@ -513,13 +542,84 @@ static func suggestions(st: Dictionary, ctx: Dictionary) -> Array:
 	return out
 
 
-## The messages for an optional local language model (Ollama-style /api/chat).
-## `history` is the chat so far, ending with the learner's latest line.
-static func model_body(npc_name: String, history: Array, model_name: String) -> Dictionary:
-	var messages: Array = [{"role": "system", "content": SYSTEM_PROMPT + " Your name is " + npc_name + "."}]
+## The messages for an optional local language model (Ollama-style /api/chat), 0.9.86 prototype.
+## `history` is the chat so far, ending with the learner's latest line. `ctx` is the talk's context: the NPC's profile
+## lines are the only facts the model is given about the NPC, so it does not make them up.
+static func model_body(npc_name: String, history: Array, model_name: String, ctx: Dictionary) -> Dictionary:
+	var prof: Dictionary = ctx.get("profile", {})
+	var facts: String = ""
+	for key in ["live", "work", "like", "from", "pet", "family"]:
+		var line: Array = prof.get(key, [])
+		if len(line) >= 1:
+			facts += " " + str(line[0])
+	var system: String = SYSTEM_PROMPT + " Your name is " + npc_name + "."
+	if facts == "":
+		system += " You have no facts about yourself to share here."
+	else:
+		system += " These are the only facts about you:" + facts
+	system += " If you are asked about anything else, say that you do not know, in one short sentence. Do not invent places, prices or people."
+	var messages: Array = [{"role": "system", "content": system}]
 	for m in history:
 		messages.append(m)
-	return {"model": model_name, "stream": false, "messages": messages}
+	# llama.cpp's server (POST /v1/chat/completions, the one the game bundles, 0.9.87) takes these top-level fields
+	return {"model": model_name, "stream": false, "messages": messages, "temperature": 0.3, "max_tokens": 60}
+
+
+## Limits for a reply from the local model (0.9.86 prototype): short, in Swedish, and only words the learner knows.
+const LLM_MAX_SENTENCES: int = 2
+const LLM_MAX_WORDS: int = 28
+const LLM_MAX_UNKNOWN: int = 1
+const LLM_ENGLISH: Array = ["the", "and", "you", "are", "what", "that", "with", "have", "this", "your", "dont", "yes", "thanks", "how", "why", "they", "there", "im", "from"]
+
+
+## Whether a reply from the local model may be shown (0.9.86 prototype). `allowed` holds the learner's known words, folded.
+## The reply must be one or two sentences, at most LLM_MAX_WORDS words, have no English word, and have at most
+## LLM_MAX_UNKNOWN words that are neither the learner's nor small words of the language. Otherwise the rules' reply is used.
+static func llm_reply_ok(text: String, allowed: Dictionary) -> bool:
+	var s: String = text.strip_edges()
+	if s == "":
+		return false
+	# A sentence ends in a word that ends in . ! or ? (the count is per word, so it does not depend on how split() treats dots)
+	var ends: int = 0
+	for tok in s.split(" ", false):
+		var tk: String = str(tok)
+		if tk.ends_with(".") or tk.ends_with("!") or tk.ends_with("?"):
+			ends += 1
+	if ends > LLM_MAX_SENTENCES:
+		return false
+	var ws: Array = words(s)
+	if len(ws) == 0 or len(ws) > LLM_MAX_WORDS:
+		return false
+	var unknown: int = 0
+	for w in ws:
+		var lw: String = str(w)
+		if lw in LLM_ENGLISH:
+			return false
+		# Only the learner's own words and the small words of the language count as known; TOLERATED does not
+		if not (lw in FUNCTION_WORDS or lw in allowed):
+			unknown += 1
+	return unknown <= LLM_MAX_UNKNOWN
+
+
+## A reply that is a repair, not an answer (it asks what the learner meant, or says it did not understand) (0.9.87)
+static func _repair_text(sv: String) -> bool:
+	return "förstår inte" in sv or "Vad menar du med" in sv or "Kan du säga det igen" in sv or "Vad sa du" in sv
+
+
+## A question the local model is never asked, and the talk never answers with a made-up fact (0.9.87): where something is,
+## how far, how old, opening hours, a price, the NPC's own pets, relatives or car. The trial showed the model invents these
+## (an age, a pharmacy "in the centre", shop hours, a dog called Luna).
+static func is_fact_question(text: String) -> bool:
+	var f: Array = words(text)
+	var place: bool = _ph(f, "var ligger") or _ph(f, "var finns") or _ph(f, "var hittar") \
+		or (_ph(f, "var ar") and not ("du" in f) and not ("ni" in f))
+	if place or _ph(f, "hur langt") or _ph(f, "hur gammal") or _ph(f, "nar oppnar") or _ph(f, "nar stanger") \
+			or _ph(f, "hur mycket") or _ph(f, "kostar"):
+		return true
+	var own: Array = ["barn", "familj", "syskon", "hund", "katt", "kanin", "fagel", "hast", "djur", "syster", "bror", "fru", "man", "son", "dotter", "mamma", "pappa", "bil"]
+	if (_ph(f, "har du") or _ph(f, "vad heter din") or _ph(f, "vad heter ditt") or _ph(f, "ar du gift")) and _any(f, own):
+		return true
+	return false
 
 
 # ------------------------------------------------------------ understanding
@@ -542,7 +642,7 @@ static func fold(w: String) -> String:
 
 ## English words the talk reads as their Swedish, so a mixed line is understood ("Where's your mom?"). Used for
 ## the moves only; the check for English (is_english) still sees the words as written (0.9.78).
-const ENGLISH_ALIAS: Dictionary = {"where": "var", "your": "din", "mom": "mamma", "mum": "mamma", "mother": "mamma",
+const ENGLISH_ALIAS: Dictionary = {"where": "var", "much": "mycket", "thank": "tack", "thanks": "tack", "your": "din", "mom": "mamma", "mum": "mamma", "mother": "mamma",
 	"dad": "pappa", "father": "pappa", "sister": "syster", "brother": "bror", "family": "familj"}
 
 
@@ -852,12 +952,219 @@ static func split_lesson_turn(clauses: Array, moves: Array, verdicts: Array) -> 
 	return {"answer": _join(answer, " "), "ok_clause": "", "answer_ok": false, "side": side, "heard": heard}
 
 
+## An injured learner who asks whether they can still train ("Kan jag träna ändå?"): rest first, not the talk's view of sport (0.9.90).
+## The pain may be named in this clause, or earlier in the talk (st "said" is "pain").
+static func _injury_train(f: Array, st: Dictionary) -> bool:
+	if not _any(f, ["trana", "tranar"]) or not _any(f, ["kan", "far", "ska"]):
+		return false
+	return _any(f, ["ont", "skada", "skadad", "vark", "smarta", "sjuk", "anda"]) or str(st.get("said", "")) == "pain"
+
+
 ## The moves in one clause. A move is a Dictionary with "k" (its kind) and what
 ## that kind needs. A clause nothing is known about gives one "unknown" move.
 static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	var f: Array = _alias(words(seg))
 	if len(f) == 0:
 		return []
+	# "Tack för kaffet!" is a thanks, not an order; a goodbye after it is still a goodbye (0.9.91)
+	if _ph(f, "tack for") and not _any(f, ["vill", "ha", "kop", "far", "fa", "behover", "till", "hej", "hejdo", "ses", "da"]) and len(f) <= 5 and (len(find_products(f, ctx.get("all_products", []))) > 0 or _any(f, ["maten", "fikat"])):
+		return [{"k": "thanks", "t": seg}]
+# "Jag tycker inte om att träna" is said as a dislike (0.9.91)
+	if _ph(f, "tycker inte om") and _any(f, ["trana", "gymmet", "gym"]):
+		return [{"k": "statement", "sv": "Ingen fara, det är inte för alla!", "en": "No worries, it's not for everyone!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Får jag använda gymmet idag?" at the gym: a card is needed (0.9.91)
+	if str(ctx.get("service", "")) == "gym" and _any(f, ["gymmet"]) and _any(f, ["far", "kan"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Du behöver ett gymkort för att träna här.", "en": "You need a gym card to train here.", "tag": "", "q_sv": "Vill du köpa ett?", "q_en": "Would you like to buy one?", "t": seg}]
+# "Vad händer på gymmet?" at the gym: what goes on there (0.9.91)
+	if str(ctx.get("service", "")) == "gym" and _any(f, ["gymmet"]) and "?" in seg and not _any(f, ["oppet", "oppnar", "lange", "tid", "stangt"]):
+		return [{"k": "statement", "sv": "Här tränar många, och du kan börja när du vill!", "en": "Many people train here, and you can start whenever you like!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Har du något sött?" at the café: the cinnamon bun, priced (0.9.91)
+	if bool(ctx.get("at_work", false)) and str(ctx.get("service", "")) == "cafe" and _any(f, ["sott", "sotsaker"]):
+		for pr in ctx.get("products", []):
+			if str(pr["id"]) == "kanelbulle":
+				return [{"k": "price", "items": [{"p": pr, "qty": 1, "amb": false}], "t": seg}]
+# "Vad heter kaffet?" at the counter: the name of a thing sold here (0.9.91)
+	if _any(f, ["heter"]) and "?" in seg and len(find_products(f, ctx.get("all_products", []))) > 0:
+		var named: Array = find_products(f, ctx.get("all_products", []))
+		return [{"k": "statement", "sv": "Det heter " + str(named[0]["p"]["name"]).to_lower() + ".", "en": "It's called " + str(named[0]["p"]["name_en"]).to_lower() + ".", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Vad heter den?" asked of the talk about a pet it does not know the name of (0.9.91)
+	if (_ph(f, "vad heter den") or _ph(f, "vad heter det")) and not _any(f, ["har", "staden", "stad", "byn", "stationen"]):
+		return [{"k": "statement", "sv": "Det vet jag inte! Berätta, vad heter den?", "en": "I don't know! Tell me, what's its name?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Jag mår bra" said as a fact: glad to hear it (0.9.91)
+	if _ph(f, "jag mar bra") and str(st["pending"].get("t", "")) != "how":
+		return [{"k": "statement", "sv": "Vad bra att du mår bra!", "en": "Good that you're doing well!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Hur är det där?" about a place the talk has just heard of (0.9.91)
+	if _ph(f, "hur ar det dar"):
+		return [{"k": "statement", "sv": "Det är en fin stad, tycker jag!", "en": "It's a nice town, I think!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Jag tycker inte om kaffe" at the counter: they choose something else (0.9.91)
+	if bool(ctx.get("at_work", false)) and _ph(f, "tycker inte om") and len(find_products(f, ctx.get("all_products", []))) > 0:
+		return [{"k": "statement", "sv": "Okej, då får du välja något annat!", "en": "Okay, then choose something else!", "tag": "", "q_sv": "Vad vill du ha?", "q_en": "What would you like?", "t": seg}]
+# "Är det här kaffet varmt?" at the counter: how the thing is, not an order (0.9.91)
+	if bool(ctx.get("at_work", false)) and _any(f, ["varmt", "kallt"]) and "?" in seg and len(find_products(f, ctx.get("all_products", []))) > 0:
+		return [{"k": "statement", "sv": "Ja, den är " + ("varm!" if _any(f, ["varmt"]) else "kall!"), "en": "Yes, it's " + ("hot!" if _any(f, ["varmt"]) else "cold!"), "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Var är biljettautomaten?" at the station: where the machine is (0.9.91)
+	if bool(ctx.get("at_work", false)) and str(ctx.get("service", "")) == "ticket" and _any(f, ["biljettautomaten", "automaten", "automat"]) and _any(f, ["var"]):
+		return [{"k": "statement", "sv": "Automaten står där borta, vid ingången.", "en": "The machine is over there, by the entrance.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Har du något bra tips för att träna?" at the gym: a tip (0.9.91)
+	if _any(f, ["tips"]) and _any(f, ["trana", "tranar", "traning"]):
+		return [{"k": "statement", "sv": "Börja lugnt och värm upp först!", "en": "Start slowly and warm up first!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Vad är ditt favoritställe i stan?" is answered with a place (0.9.91)
+	if _any(f, ["favoritstalle", "favoritstallet", "favoritplats"]):
+		return [{"k": "statement", "sv": "Jag tycker om parken, den är fin!", "en": "I like the park, it's lovely!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Jag tycker om att laga mat" is a hobby, and the talk asks what it cooks (0.9.91)
+	if _any(f, ["laga"]) and _any(f, ["mat"]) and _any(f, ["tycker", "gillar"]):
+		return [{"k": "statement", "sv": "Det låter gott! Vad lagar du helst?", "en": "That sounds good! What do you like to cook?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Har du rest?" asked of the talk: it has travelled (0.9.91)
+	if _ph(f, "har du rest") or _ph(f, "har du resat"):
+		return [{"k": "statement", "sv": "Jag har rest till Italien och Grekland!", "en": "I have travelled to Italy and Greece!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Jag har ingen bil" said as a fact: the bus and the bike work (0.9.91)
+	if _ph(f, "jag har ingen bil"):
+		return [{"k": "statement", "sv": "Det går bra! Man kan åka buss eller cykla.", "en": "That's fine! You can take the bus or cycle.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Vad är tack på svenska?" asks the meaning of a Swedish word (0.9.91)
+	if "vad" in f and "ar" in f and "svenska" in f and not ("du" in f or "ni" in f):
+		var sv_word: String = _raw_after(seg, ["ar"], ["pa", "svenska", "engelska", "det", "ordet"]).to_lower()
+		if sv_word != "":
+			return [{"k": "meaning", "word": sv_word, "t": seg}]
+# "Vad lagar du?" asked of the talk: what it cooks (0.9.91)
+	if _ph(f, "vad lagar du"):
+		return [{"k": "statement", "sv": "Jag lagar mest pasta och soppa!", "en": "I mostly cook pasta and soup!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Jag är nervös för att prata svenska" is said to the talk: encouragement, not praise (0.9.91)
+	if _any(f, ["nervos"]) and _any(f, ["svenska"]):
+		return [{"k": "statement", "sv": "Ingen fara! Du gör det bra, och det blir lättare.", "en": "No worries! You're doing well, and it gets easier.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Vad kostar det?" after a purchase, with no product named: the total of what was bought in this talk (0.9.91)
+	if _ph(f, "vad kostar det") and "?" in seg and int(st["bought"]) > 0 and len(find_products(f, ctx.get("all_products", []))) == 0:
+		return [{"k": "total", "t": seg}]
+# "Hur stavar man Lisa?" asks how a word is spelled: the letters, with dashes (0.9.91)
+	if _ph(f, "stavar man") or _ph(f, "hur stavar"):
+		var sp_at: int = _at(f, "man") if _ph(f, "stavar man") else _at(f, "stavar")
+		var sp_word: String = _join(_rest(f, sp_at + 1, ["det", "ordet", "pa", "svenska"]), " ")
+		if sp_word != "":
+			return [{"k": "spell", "word": sp_word, "t": seg}]
+# "Har du mjölk utan laktos?" at the counter: the shop has only the usual kind (0.9.91)
+	if bool(ctx.get("at_work", false)) and _any(f, ["utan"]) and _any(f, ["har"]) and "?" in seg and len(find_products(f, ctx.get("all_products", []))) > 0:
+		return [{"k": "statement", "sv": "Nej, tyvärr, den sorten har vi inte. Vi har den vanliga.", "en": "No, sorry, we don't have that kind. We have the usual one.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Har du något för huvudvärk?" asked at a shop: the pharmacy has the medicine (0.9.91)
+	if _any(f, ["huvudvark", "feber", "snuva", "halsont", "magont"]) and _any(f, ["nagot", "har"]) and "?" in seg and not _any(f, ["jag"]):
+		return [{"k": "statement", "sv": "Fråga på apoteket, de vet vad som hjälper.", "en": "Ask at the pharmacy, they know what helps.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Jag tycker inte om att vänta" is a dislike of waiting: it does not take long (0.9.91)
+	if _ph(f, "tycker inte om") and _any(f, ["vanta"]):
+		return [{"k": "statement", "sv": "Ingen fara, det tar inte lång tid!", "en": "No worries, it won't take long!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Hur länge tar det?" asks how long a wait is (0.9.91)
+	if _ph(f, "hur lange tar det") and "?" in seg:
+		return [{"k": "statement", "sv": "Det tar ungefär tio minuter.", "en": "It takes about ten minutes.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Jag har precis flyttat hit" said to the talk: a welcome to the town (0.9.91)
+	if _any(f, ["flyttat"]) and _any(f, ["hit"]):
+		return [{"k": "statement", "sv": "Välkommen till Solberga! Det är en fin liten stad.", "en": "Welcome to Solberga! It's a nice little town.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Vad ska du göra idag?" asked of the talk: it is working today (0.9.91)
+	if _ph(f, "vad ska du gora idag") or _ph(f, "vad gor du idag"):
+		return [{"k": "statement", "sv": "Jag jobbar här idag.", "en": "I'm working here today.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Vad kostar det att träna?" at the gym: the weekly price of a card, and the offer (0.9.91)
+	if str(ctx.get("service", "")) == "gym" and _any(f, ["kostar", "pris"]) and _any(f, ["trana", "gymmet", "medlem"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Ett gymkort kostar " + str(int(ctx.get("member_price", 150))) + " kronor i veckan.", "en": "A gym card costs " + str(int(ctx.get("member_price", 150))) + " kronor a week.", "tag": "", "q_sv": "Vill du köpa ett?", "q_en": "Would you like to buy one?", "t": seg}]
+# "Jag tränar på måndagar" gives the day, so the talk does not ask how often (0.9.91)
+	if _ph(f, "jag tranar") and not _any(f, ["inte", "aldrig"]) and _any(f, ["pa", "varje", "ofta", "ibland", "helgen", "mandag", "mandagar", "tisdag", "tisdagar", "onsdag", "onsdagar", "torsdag", "torsdagar", "fredag", "fredagar", "lordag", "lordagar", "sondag", "sondagar"]):
+		return [{"k": "statement", "sv": "Vad bra att du tränar!", "en": "Good that you train!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Hur ofta kan jag träna?" at the gym: as often as you like, with a card (0.9.91)
+	if str(ctx.get("service", "")) == "gym" and _ph(f, "hur ofta") and _any(f, ["jag"]) and _any(f, ["trana", "gymmet"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Så ofta du vill, men du behöver ett gymkort.", "en": "As often as you like, but you need a gym card.", "tag": "", "q_sv": "Vill du köpa ett?", "q_en": "Would you like to buy one?", "t": seg}]
+# "Var promenerar du?" asks where the talk walks (0.9.91)
+	if _any(f, ["promenerar"]) and _any(f, ["var"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Jag promenerar i parken, runt sjön.", "en": "I walk in the park, around the lake.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Jag är hungrig" said to the talk: it should eat (0.9.91)
+	if _any(f, ["hungrig"]) and _any(f, ["jag"]) and not _any(f, ["kan", "vill", "far", "ha", "ta", "kop"]):
+		return [{"k": "statement", "sv": "Då behöver du äta något! Det är bra att äta lite.", "en": "Then you need to eat something! It's good to eat a little.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Vad tycker du om Solberga?" asks the talk's opinion of the town (0.9.91)
+	if _any(f, ["solberga"]) and _any(f, ["tycker", "gillar"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Jag tycker att Solberga är en fin liten stad!", "en": "I think Solberga is a nice little town!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Pluggar du svenska?" asks whether the talk studies Swedish: it studies psychology (0.9.91)
+	if _ph(f, "pluggar du svenska"):
+		return [{"k": "statement", "sv": "Nej, jag pluggar psykologi.", "en": "No, I study psychology.", "tag": "", "q_sv": "Och du, hur går det med svenskan?", "q_en": "And you, how is your Swedish going?", "t": seg}]
+# "Jag har tappat bort min telefon" said to the talk: a sympathy (0.9.91)
+	if _any(f, ["tappat"]) and _any(f, ["bort"]):
+		return [{"k": "statement", "sv": "Åh nej, det var tråkigt! Leta ordentligt, så hittar du den.", "en": "Oh no, that's a shame! Look properly, and you'll find it.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+# "Och du, var är du från?" asks where the talk is from: that answer alone, not a reply to "how are you" (0.9.91)
+	if _ph(f, "var ar du") and _any(f, ["fran", "ifran"]) and "?" in seg:
+		return [{"k": "q_from"}]
+# "Hur mycket blir det totalt?" at the counter: the total of what was bought (0.9.91)
+	if bool(ctx.get("at_work", false)) and (_any(f, ["totalt", "tillsammans"]) or _ph(f, "hur mycket blir det")) and len(find_products(f, ctx.get("all_products", []))) == 0:
+		return [{"k": "total", "t": seg}]
+	# "Jag har bara tio kronor" at the counter: a small sum buys little (0.9.91)
+	if bool(ctx.get("at_work", false)) and _any(f, ["kronor"]) and _any(f, ["bara"]) and len(find_products(f, ctx.get("all_products", []))) == 0:
+		return [{"k": "statement", "sv": "Då får du nog välja något billigt.", "en": "Then you'd better choose something cheap.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad är det billigaste?" at the counter: the cheapest thing sold (0.9.91)
+	if bool(ctx.get("at_work", false)) and (_any(f, ["billigaste"]) or _ph(f, "finns det nagot billigt")) and "?" in seg:
+		return [{"k": "cheapest", "t": seg}]
+	# "Jag tränar varje dag" is said as a fact, and the talk asks how often (0.9.91)
+	if _ph(f, "jag tranar") and not _any(f, ["inte", "aldrig"]):
+		return [{"k": "statement", "sv": "Vad bra att du tränar!", "en": "Good that you train!", "tag": "", "q_sv": "Hur ofta tränar du?", "q_en": "How often do you train?", "t": seg}]
+	# "Vad kostar en månad?" at the gym: the card is by the week (0.9.91)
+	if str(ctx.get("service", "")) == "gym" and _any(f, ["manad", "manaden"]) and _any(f, ["kostar", "pris"]):
+		return [{"k": "statement", "sv": "Vi har bara gymkort per vecka, " + str(int(ctx.get("member_price", 150))) + " kronor i veckan. Vill du köpa ett?", "en": "We only have gym cards by the week, " + str(int(ctx.get("member_price", 150))) + " kronor a week. Would you like to buy one?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Har ni glutenfri mat?" at the counter: the shop says what it sells, and gluten-free is not among it (0.9.91)
+	if bool(ctx.get("at_work", false)) and _any(f, ["gluten", "glutenfri", "glutenfritt"]):
+		return [{"k": "have", "items": []}]
+	# "Är det bra för kroppen?" is answered yes (0.9.91)
+	if _ph(f, "bra for kroppen"):
+		return [{"k": "statement", "sv": "Ja, det är bra för kroppen!", "en": "Yes, it's good for the body!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Har du sovit bra?" asked of the talk: it did sleep well (0.9.91)
+	if _ph(f, "har du sovit"):
+		return [{"k": "statement", "sv": "Ja, jag sov bra, tack!", "en": "Yes, I slept well, thanks!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad är din favoritmat?" is answered, and the learner is asked back (0.9.91)
+	if _ph(f, "favoritmat") or _ph(f, "din favorit"):
+		return [{"k": "statement", "sv": "Jag tycker om pannkakor! Och du?", "en": "I like pancakes! And you?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad studerar du?" asked of the talk: what it studies (0.9.91)
+	if _ph(f, "vad studerar du") or _ph(f, "vad pluggar du"):
+		return [{"k": "statement", "sv": "Jag pluggar psykologi. Och du, vad läser du?", "en": "I study psychology. And you, what do you study?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Jag mår dåligt" said as a fact: sympathy, and the talk asks what happened (0.9.91)
+	if _ph(f, "jag mar daligt") or _ph(f, "jag mar dalig"):
+		return [{"k": "statement", "sv": "Åh nej. Jag hoppas att det blir bättre snart.", "en": "Oh no. I hope it gets better soon.", "tag": "", "q_sv": "Vad har hänt?", "q_en": "What happened?", "qt": "happened", "t": seg}]
+	# "Är kanelbullen god?" asks about the taste, not an order (0.9.91)
+	if _any(f, ["god", "gott", "goda"]) and "?" in seg and len(find_products(f, ctx.get("all_products", []))) > 0:
+		return [{"k": "statement", "sv": "Ja, den är jättegod!", "en": "Yes, it's really good!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad ska jag göra?" after a pain: rest, and see a doctor if it does not get better (0.9.91)
+	if _any(f, ["gora"]) and _any(f, ["vad"]) and str(st.get("said", "")) == "pain":
+		return [{"k": "statement", "sv": "Vila lite och drick varmt. Om det inte blir bättre, gå till läkaren.", "en": "Rest a little and drink something warm. If it does not get better, see a doctor.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad ska jag ta?" after a pain: the pharmacy knows what helps (0.9.91)
+	if _any(f, ["ta"]) and _any(f, ["vad"]) and str(st.get("said", "")) == "pain":
+		return [{"k": "statement", "sv": "Fråga på apoteket, de vet vad som hjälper.", "en": "Ask at the pharmacy, they know what helps.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Det är allt" is the end of the talk, said with or after a purchase (0.9.91)
+	if _any(f, ["allt"]) and _any(f, ["ar"]) and _any(f, ["det"]) and not _any(f, ["nej", "var"]) and len(f) <= 6:
+		return [{"k": "done", "t": seg}]
+	# "Jag tränar inte" is a no, not "what you like" (0.9.91)
+	if _ph(f, "jag tranar") and _any(f, ["inte", "aldrig"]):
+		return [{"k": "statement", "sv": "Ingen fara! Det är bra att vila också.", "en": "No worries! Resting is good too.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vilket lag?" is asked of the talk: it names a team and asks back (0.9.91)
+	if _any(f, ["vilket"]) and _any(f, ["lag"]) and len(f) <= 3:
+		return [{"k": "statement", "sv": "Jag gillar Djurgården! Och du, vilket lag tycker du om?", "en": "I like Djurgården! And you, which team do you like?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Ska jag gå hem?" with a question of feeling bad: yes, go home and rest (0.9.91)
+	if _any(f, ["ga"]) and _any(f, ["hem"]) and _any(f, ["ska", "far", "kan"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Om du mår dåligt, ja, gå hem och vila!", "en": "If you feel bad, yes, go home and rest!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Solberga är ju här": the town is where the learner already is (0.9.91)
+	if _any(f, ["solberga"]) and _any(f, ["biljett", "tag", "resa"]):
+		return [{"k": "statement", "sv": "Solberga är ju här, du behöver ingen biljett dit!", "en": "Solberga is here, you don't need a ticket there!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Hur är Sverige?" (0.9.91)
+	if _any(f, ["sverige"]) and _any(f, ["hur", "vad", "tycker"]):
+		return [{"k": "statement", "sv": "Sverige är ett fint land! Hur är det i ditt hemland?", "en": "Sweden is a lovely country! How is it in your home country?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Är det här konditoriet?" at the counter: yes, it is (0.9.91)
+	if _any(f, ["konditoriet", "cafeet"]) and "?" in seg and bool(ctx.get("at_work", false)):
+		return [{"k": "statement", "sv": "Ja, här är konditoriet!", "en": "Yes, this is the pastry shop!", "tag": "", "q_sv": "Vad vill du ha?", "q_en": "What would you like?", "t": seg}]
+	# "Och yoghurten?" asks the price of an item, not an order (0.9.91)
+	if len(f) >= 2 and str(f[0]) == "och" and "?" in seg and not _any(f, WANT_WORDS) and not _any(f, BUY_VERBS) and bool(ctx.get("at_work", false)):
+		var priced: Array = find_products(f, ctx.get("all_products", []))
+		if len(priced) > 0:
+			return [{"k": "price", "items": priced, "t": seg}]
+	# "Kan jag betala senare?" at the counter: you pay when you buy (0.9.91)
+	if _any(f, ["betala"]) and _any(f, ["senare"]) and bool(ctx.get("at_work", false)) and len(ctx.get("products", [])) > 0:
+		return [{"k": "statement", "sv": "Tyvärr, man betalar när man handlar här.", "en": "Sorry, you pay when you buy something here.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Kan du cykla?" asks what the talk can do, which it does not know: not an opinion on the topic (0.9.91)
+	if len(f) == 3 and f[0] == "kan" and f[1] == "du" and _has_topic(f):
+		return [{"k": "statement", "sv": "Hmm, det vet jag inte säkert.", "en": "Hmm, I'm not sure about that.", "tag": "", "q_sv": "Och du?", "q_en": "And you?", "t": seg}]
+	# "Kan jag låna din cykel?": the talk does not lend its things, and sends the learner to the bike shop (0.9.91)
+	if _any(f, ["lana", "lanar"]) and _any(f, ["kan", "far"]) and "cykel" in f:
+		return [{"k": "statement", "sv": "Tyvärr, jag lånar inte ut min cykel. Fråga i cykelbutiken!", "en": "Sorry, I don't lend out my bike. Ask at the bicycle shop!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Kan jag träna ändå?" after an injury: rest first (0.9.90)
+	if _injury_train(f, st):
+		return [{"k": "statement", "sv": "Vänta tills det blir bättre, sen tränar du försiktigt!", "en": "Wait until it gets better, then train carefully!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	var out: Array = _detect(seg, f, st, ctx)
 	if len(out) > 0:
 		# A greeting followed by an origin phrase ("Hej från Arizona") keeps the phrase as unknown, so the talk says it did
@@ -945,13 +1252,20 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		return out
 	if _ph(f, "hur sager man") or (_ph(f, "vad heter") and not _any(f, ["din", "ditt", "dina", "ert", "era", "hans", "hennes"])):
 		var hs: int = _at(f, "man") if _ph(f, "hur sager man") else _at(f, "heter")
-		var asked_word: String = _join(_rest(f, hs + 1, ["pa", "svenska", "det", "du"]), " ")
+		var asked_word: String = _join(_rest(words(seg), hs + 1, ["pa", "svenska", "engelska", "det", "du"]), " ")
 		if asked_word != "" and not _ph(f, "vad heter du"):
-			out.append({"k": "how_say", "word": asked_word})
+			if "engelska" in f:
+				out.append({"k": "meaning", "word": asked_word})
+			else:
+				out.append({"k": "how_say", "word": asked_word})
 			return out
 	# "Vad är mjölk på engelska?" asks for the English word: the same answer as "Vad betyder mjölk?" (0.9.73)
 	if "vad" in f and "ar" in f and "engelska" in f and not ("du" in f or "ni" in f):
 		var en_word: String = _raw_after(seg, ["ar"], ["pa", "engelska", "det", "ordet", "svenska"]).to_lower()
+		if en_word.begins_with("en "):
+			en_word = en_word.substr(3)
+		elif en_word.begins_with("ett "):
+			en_word = en_word.substr(4)
 		if en_word != "":
 			out.append({"k": "meaning", "word": en_word})
 			return out
@@ -1001,6 +1315,9 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	if _ph(f, "var kommer du") or "varifran" in f or _ph(f, "kommer du fran") or _ph(f, "vart kommer du") \
 			or (_ph(f, "kommer du") and "ifran" in f):
 		out.append({"k": "q_from"})
+	# "Var är du från?" asks where the talk is from, as "Var kommer du ifrån?" does (0.9.91)
+	if _ph(f, "var ar du") and _any(f, ["fran", "ifran"]):
+		out.append({"k": "q_from"})
 	if _ph(f, "hur gammal ar du") or _ph(f, "hur gammal du"):
 		out.append({"k": "q_age"})
 	# --- the NPC's own state (0.9.85): "Är du trött?" got a repair about "trött"; "Varför är du här?" got a repair
@@ -1036,6 +1353,9 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	# Lockers, machines and gym clothes are for the staff too (0.9.84)
 	if _any(f, ["rabatt", "biljettpriset", "las", "skapet", "maskin", "benen", "traningsklader", "pappmugg", "fonstret", "handduk"]) or _ph(f, "visa mig"):
 		out.append({"k": "ask_staff"})
+	# "Kan jag få pengar tillbaka?" is asked of the staff, not answered as a question the talk does not know (0.9.91)
+	if is_q and "tillbaka" in f and "pengar" in f:
+		out.append({"k": "ask_staff"})
 	if is_q and ("taget" in f or str(ctx.get("service", "")) == "ticket") and ("forsenat" in f or "installt" in f) and not ("tillbaka" in f):
 		out.append({"k": "train_late"})
 	# "Hur länge måste jag vänta?" is a different question from "Är tåget försenat?": its own answer, so a repeat is not the same line (0.9.84)
@@ -1047,6 +1367,8 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	var unsold_place: String = _unsold_town(f, ctx)
 	if unsold_place != "":
 		out.append({"k": "not_sold_town", "place": unsold_place, "items": find_products(["uppsala"], ctx.get("products", []))})
+	elif _any(f, ["perrong", "perrongen", "perrongerna"]) and _asks_where(f) and str(ctx.get("service", "")) != "ticket":
+		out.append({"k": "platform"})
 	elif (rides and (_ph(f, "nar gar") or _ph(f, "nar kommer") or _ph(f, "vilken tid") or _ph(f, "nar avgar") or _ph(f, "vart gar") or _ph(f, "vad tid"))) \
 			or _ph(f, "vilket spar") or _ph(f, "vilket tag") or _ph(f, "vilken tag") or _ph(f, "nasta tag") or bus_q or _any(f, ["perrong", "perrongen", "perrongerna"]):
 		out.append({"k": "train"})
@@ -1084,7 +1406,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		out.append(vm)
 	var gym_talk: bool = "medlemskap" in f or "gymkort" in f or "gymkortet" in f or "medlem" in f or "medlemskort" in f or "medlemskortet" in f or "traningskort" in f \
 			or (str(ctx.get("service", "")) == "gym" and "kort" in f and not ("betala" in f)) \
-			or (str(ctx.get("service", "")) == "gym" and _any(f, ["trana", "tranar"]) and _any(f, ["vill", "borja", "kan"]))
+			or (str(ctx.get("service", "")) == "gym" and _any(f, ["trana", "tranar"]) and _any(f, ["vill", "borja", "kan", "far"]) and not _any(f, ["ont", "skada", "skadad", "vark", "smarta", "sjuk", "anda"]) and str(st.get("said", "")) != "pain")
 	var shop_moves: Array = []
 	# At the salon, "låt oss börja" (let's start) means the haircut (0.9.51)
 	var hair_talk: bool = "klippa" in f or "klippning" in f or "klipper" in f or "frisyr" in f or "frisyren" in f or _ph(f, "klipp mig") \
@@ -1093,7 +1415,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	if gym_talk:
 		var gym_intro: String = ""
 		if _any(f, ["trana", "tranar"]):
-			gym_intro = "vill" if _any(f, ["vill", "borja"]) else ("kan" if "kan" in f else "")
+			gym_intro = "vill" if _any(f, ["vill", "borja"]) else ("kan" if _any(f, ["kan", "far"]) else "")
 		out.append({"k": "member", "intro": gym_intro})
 	elif hair_talk:
 		out.append({"k": "haircut"})
@@ -1106,6 +1428,9 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	if len(shop_moves) == 0 and not gym_talk and not hair_talk and not todo_talk and len(plan_moves) == 0 and not _has_kind(out, "visit"):
 		var worky: bool = _any(f, WORK_WORDS)
 		var mine: bool = _ph(f, "jag jobbar") or _ph(f, "jag arbetar") or _ph(f, "jobbar inte") or _ph(f, "mitt jobb")
+		# "Jag cyklar till jobbet varje morgon." tells the talk about the learner's own day, not a job to ask for (0.9.89)
+		if len(f) >= 3 and str(f[0]) == "jag" and not _any(f, ["vill", "kan", "har", "finns", "behover", "soker", "ska", "far"]):
+			mine = true
 		var yours: bool = ("du" in f or "ditt" in f) and not (_ph(f, "har du") or _ph(f, "behover du") or _ph(f, "kan du ge") or _ph(f, "hos dig"))
 		if worky and not mine and not yours and not _has_kind(out, "q_work"):
 			out.append({"k": "work"})
@@ -1353,6 +1678,10 @@ static func _shop_moves(f: Array, st: Dictionary, ctx: Dictionary) -> Array:
 		if len(pain_hits) > 0:
 			out.append({"k": "have", "items": pain_hits})
 			return out
+	# "Jag vill ha en kaka" at the counter: nothing here sells it, so the shop says what it has (0.9.91)
+	if len(hits) == 0 and bool(ctx.get("at_work", false)) and str(ctx.get("service", "")) in ["cafe", "food"] and ((_any(f, ["vill", "far"]) and _any(f, ["ha", "fa"])) or _any(f, ["tar"])) and len(f) >= 3 and str(f[len(f) - 2]) in ["en", "ett"]:
+		out.append({"k": "have", "items": []})
+		return out
 	if asks_have and n >= 3 and not ("familj" in f or "barn" in f or "syskon" in f or "tid" in f) and not _any(f, WORK_WORDS) and not _any(f, ["varit", "bott", "bor", "gjort", "sett", "hort", "haft", "vart"]):
 		out.append({"k": "have", "items": []})
 		return out
@@ -1362,6 +1691,17 @@ static func _shop_moves(f: Array, st: Dictionary, ctx: Dictionary) -> Array:
 			if str(pr["id"]) == str(st["last_product"]) and "kilo" in str(pr.get("pl", "")):
 				out.append({"k": "buy", "items": [{"p": pr, "qty": _qty(f, _at(f, "kilo")), "amb": false}]})
 				return out
+	# "Jag tar två, tack." right after a price: that many of the priced product (0.9.91)
+	if _any(f, ["tar", "ta", "vill"]) and "jag" in f and len(hits) == 0 and str(st["last_product"]) != "":
+		var nq: int = 0
+		for w in f:
+			if str(w) in NUM and int(NUM[str(w)]) >= 2:
+				nq = int(NUM[str(w)])
+		if nq > 0:
+			for pr in ctx.get("products", []):
+				if str(pr["id"]) == str(st["last_product"]):
+					out.append({"k": "buy", "items": [{"p": pr, "qty": nq, "amb": false}]})
+					return out
 	# "Okej, då tar jag en." right after a price: one of the product that was priced (0.9.70)
 	if _any(f, ["tar", "ta"]) and "jag" in f and _any(f, ["en", "ett", "den", "det"]) and not ("inte" in f) and len(hits) == 0 and str(st["last_product"]) != "":
 		for pr in ctx.get("products", []):
@@ -1511,7 +1851,7 @@ static func _about_me(seg: String, f: Array, pend_t: String, q: String) -> Dicti
 
 
 static func _feeling(f: Array) -> String:
-	if _ph(f, "inte sa bra") or _ph(f, "inte bra") or _ph(f, "sa dar") or _ph(f, "inget vidare"):
+	if _ph(f, "inte sa bra") or _ph(f, "inte bra") or _ph(f, "sa dar") or _ph(f, "inget vidare") or _ph(f, "mar daligt") or _ph(f, "mar dalig"):
 		return "neg" if not _ph(f, "sa dar") else "mid"
 	if _any(f, NEG_WORDS):
 		return "neg"
@@ -1557,6 +1897,9 @@ static func _plan_verb(f: Array) -> bool:
 static func _is_num(tok: String) -> bool:
 	if tok == "":
 		return false
+	# Spelled-out hours: "klockan tre" keeps its hour in a plan ("på fredag klockan tre") (0.9.89). "en" and "ett" are left out (articles)
+	if tok in ["tva", "tre", "fyra", "fem", "sex", "sju", "atta", "nio", "tio", "elva", "tolv"]:
+		return true
 	for ch in tok:
 		if not (str(ch) in "0123456789"):
 			return false
@@ -1621,7 +1964,8 @@ static func _plan_moves(seg: String, f: Array, st: Dictionary, ctx: Dictionary) 
 		out.append({"k": "plan_no", "act": act, "phrase": phrase})
 	elif _plan_verb(f) and act != "" and not asks_when:
 		out.append({"k": "invite", "act": act, "phrase": phrase})
-	elif phrase != "" and _has_time(f) and (str(pending.get("t", "")) == "plan_when" or open_act != ""):
+	elif phrase != "" and _has_time(f) and (str(pending.get("t", "")) == "plan_when" or open_act != "") and (len(f) <= 5 or _plan_verb(f) or _any(f, ["kan", "passar", "funkar", "kommer", "ses", "vill"])):
+		# A long line with a time in it and no plan in it is a statement ("Jag cyklar varje morgon."), not the answer to "När passar det dig?" (0.9.89)
 		out.append({"k": "when_at", "phrase": phrase})
 	return out
 
@@ -1710,6 +2054,17 @@ static func _visit_reply(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dict
 			_say(r, "Bra, då ses vi " + phrase + "!", "Good, see you then!")
 		return
 	_plan_ask(r, ctx, act)
+
+
+## "Ja, tack" answers the question open, so a thanks with a yes word is a yes (0.9.91).
+static func _yes_thanks_fix(moves: Array) -> Array:
+	var out: Array = []
+	for m in moves:
+		if str(m["k"]) == "thanks" and _any(words(str(m.get("t", ""))), ["ja", "jo", "japp", "garna", "absolut"]):
+			out.append({"k": "yes", "t": str(m.get("t", ""))})
+		else:
+			out.append(m)
+	return out
 
 
 static func _without_kind(moves: Array, kind: String) -> Array:
@@ -1933,6 +2288,8 @@ static func _resolve_pending(p: Dictionary, moves: Array, st: Dictionary, ctx: D
 		return moves
 	var left: Array = []
 	var used: bool = false
+	# "Ja, tack" (yes, please) answers the question open: a thanks with a yes word is a yes (0.9.91)
+	moves = _yes_thanks_fix(moves)
 	if kind == "confirm":
 		for m in moves:
 			var k: String = str(m["k"])
@@ -1989,6 +2346,13 @@ static func _resolve_pending(p: Dictionary, moves: Array, st: Dictionary, ctx: D
 				left.append(m)
 		return left
 	if kind == "more":
+		# "Det är allt" ends the shopping, as "Nej, tack" does (0.9.91)
+		for m in moves:
+			if _any(words(str(m.get("t", ""))), ["allt"]) and _any(words(str(m.get("t", ""))), ["det"]) and _any(words(str(m.get("t", ""))), ["ar"]) and not _any(words(str(m.get("t", ""))), ["nej", "var"]) and not used:
+				used = true
+				_pre_close(st, ctx, r)
+		if used:
+			return []
 		for m in moves:
 			var k: String = str(m["k"])
 			if k == "no" and not used:
@@ -2044,6 +2408,16 @@ static func _resolve_pending(p: Dictionary, moves: Array, st: Dictionary, ctx: D
 			else:
 				left.append(m)
 		return left
+	if kind == "happened":
+		# "Vad har hänt?" answered with a yes or a thanks, not a story: the talk waits for the story (0.9.91)
+		for m in moves:
+			var k: String = str(m["k"])
+			if (k == "ack" or k == "yes" or k == "thanks") and not used:
+				used = true
+				_say(r, "Berätta gärna!", "Please, tell me!")
+			else:
+				left.append(m)
+		return left
 	if kind == "how":
 		for m in moves:
 			var k: String = str(m["k"])
@@ -2064,7 +2438,7 @@ static func _resolve_pending(p: Dictionary, moves: Array, st: Dictionary, ctx: D
 		var id: String = str(p.get("id", ""))
 		for m in moves:
 			var k: String = str(m["k"])
-			if k == "recip":
+			if k == "recip" and not (id == "r_name" and bool(st["told"].get("like", false))):
 				left.append({"k": _recip_kind(id)})
 			elif used:
 				left.append(m)
@@ -2085,6 +2459,28 @@ static func _resolve_pending(p: Dictionary, moves: Array, st: Dictionary, ctx: D
 				left.append(m)
 		return left
 	return moves
+
+
+## Where a learner asks about a Swedish word: the SFI teacher. Eva herself is "din lärare" (0.9.91).
+## A greeting in front of the question is not said again when the talk repeats it (0.9.91)
+static func _no_greeting(s: String) -> String:
+	if s.begins_with("Hej! ") or s.begins_with("Hej. "):
+		return s.substr(5)
+	if s.begins_with("Hi! ") or s.begins_with("Hi. "):
+		return s.substr(4)
+	return s
+
+
+static func _sfi_sv(ctx: Dictionary) -> String:
+	if str(ctx.get("name", "")) == "Eva":
+		return "Fråga din lärare på SFI!"
+	return "Fråga Eva på SFI!"
+
+
+static func _sfi_en(ctx: Dictionary) -> String:
+	if str(ctx.get("name", "")) == "Eva":
+		return "Ask your teacher at SFI!"
+	return "Ask Eva at SFI!"
 
 
 ## Carries out one move.
@@ -2149,8 +2545,14 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 		var last_q: String = str(st["last_q"])
 		if last_q == "how":
 			_handle({"k": "how_q"}, st, ctx, r)
-		elif _recip_kind(last_q) != "recip":
+		elif _recip_kind(last_q) != "recip" and not (last_q == "r_name" and bool(st["told"].get("like", false))):
 			_handle({"k": _recip_kind(last_q)}, st, ctx, r)
+		elif bool(st["told"].get("like", false)):
+			_say(r, "Ja, jag tycker om det också!", "Yes, I like it too!")
+		elif "trivs" in str(st["last_sv"]):
+			_say(r, "Jag trivs bra också!", "I like it here too!")
+		elif "sovit" in str(st["last_sv"]):
+			_say(r, "Ja, jag sov bra, tack!", "Yes, I slept well, thanks!")
 		else:
 			_say(r, "Jag? Jo, jag mår bra, tack!", "Me? I'm fine, thanks!")
 	elif k == "q_name":
@@ -2232,10 +2634,27 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 	elif k == "swish":
 		r["business"] = true
 		_say(r, "Swish tar vi inte, men du kan betala med kort.", "We don't take Swish, but you can pay by card.")
+	elif k == "hours" and bool(ctx.get("at_work", false)) and str(ctx.get("service", "")) in ["cafe", "food"]:
+		# The person works here: the hours are on the door, not "ask the staff" (0.9.91)
+		_say(r, "Öppettiderna står på dörren!", "The opening hours are on the door!")
+	elif k == "ask_staff" and bool(ctx.get("at_work", false)):
+		# The person works here: the talk does not send them to the staff (0.9.91)
+		if _any(words(str(m.get("t", ""))), ["rabatt"]):
+			_say(r, "Rabatt ger vi tyvärr inte. Priserna är fasta.", "Sorry, we don't give discounts. The prices are fixed.")
+		else:
+			_say(r, "Det vet jag inte, tyvärr.", "I don't know, sorry.")
 	elif k == "hours" or k == "ask_staff":
 		_say(r, "Det vet jag inte, tyvärr. Fråga personalen!", "I don't know, sorry. Ask the staff!")
+	elif k == "platform":
+		r["answered"] = true
+		_say(r, "Perrongen är ute, genom dörren.", "The platform is outside, through the door.")
+	elif k == "train_wait" and bool(ctx.get("at_work", false)):
+		_say(r, "Titta på tavlan där borta, där står när tåget går.", "Look at the board over there, it shows when the train goes.")
 	elif k == "train_wait":
 		_say(r, "Titta på tavlan på stationen, där står när tåget går.", "Look at the board at the station, where it says when the train goes.")
+	elif k == "train_late" and bool(ctx.get("at_work", false)):
+		# At the counter, the board is over there, not "at the station" (0.9.91)
+		_say(r, "Det vet jag inte. Titta på tavlan där borta, där står alla tider.", "I don't know. Look at the board over there, it shows all the times.")
 	elif k == "train_late":
 		_say(r, "Det vet jag inte. Fråga på stationen, de har en tavla med alla tider.", "I don't know. Ask at the station, they have a board with all the times.")
 	elif k == "milk":
@@ -2362,7 +2781,7 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			_say(r, "Javisst, jag pratar långsammare. " + again_sv, "Of course, I'll speak more slowly. " + again_en)
 		else:
 			r["effects"].append({"type": "english"})
-			_say(r, "Inga problem! Jag säger det igen, långsamt. " + again_sv, "No problem! I'll say it again, slowly. " + again_en)
+			_say(r, "Inga problem! Jag säger det igen, långsamt. " + _no_greeting(again_sv), "No problem! I'll say it again, slowly. " + _no_greeting(again_en))
 		st["pending"] = r["before"]
 	elif k == "meaning":
 		var word: String = str(m["word"])
@@ -2370,7 +2789,7 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 		if fold(word) in gloss:
 			_say(r, "«" + word + "» betyder «" + str(gloss[fold(word)]) + "» på engelska.", "“" + word + "” means “" + str(gloss[fold(word)]) + "” in English.")
 		else:
-			_say(r, "Hm, «" + word + "»... Det kan jag inte förklara. Fråga Eva på SFI!", "Hm, “" + word + "”... I can't explain that. Ask Eva at SFI!")
+			_say(r, "Hm, «" + word + "»... Det kan jag inte förklara. " + _sfi_sv(ctx), "Hm, “" + word + "”... I can't explain that. " + _sfi_en(ctx))
 		r["keep_last"] = true  # the dictionary answer is not what "Vad sa du?" repeats (0.9.67)
 		st["pending"] = r["before"]
 	elif k == "how_say":
@@ -2381,7 +2800,7 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 		elif en_word in GREET_EN:
 			_say(r, "«" + en_word + "» heter «" + str(GREET_EN[en_word]) + "» på svenska.", "“" + en_word + "” is “" + str(GREET_EN[en_word]) + "” in Swedish.")
 		else:
-			_say(r, "Hm, det vet jag inte. Fråga Eva på SFI!", "Hm, I don't know. Ask Eva at SFI!")
+			_say(r, "Hm, det vet jag inte. " + _sfi_sv(ctx), "Hm, I don't know. " + _sfi_en(ctx))
 		r["keep_last"] = true  # the dictionary answer is not what "Vad sa du?" repeats (0.9.67)
 		st["pending"] = r["before"]
 	elif k == "english":
@@ -2394,6 +2813,7 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 	elif k == "ticket_offer":
 		_ticket_offer(m, st, ctx, r)
 	elif k == "buy":
+		r["keep_all"] = true  # a purchase always names what was bought, so its sentences are not dropped as repeats (0.9.91)
 		_buy(m["items"], st, ctx, r)
 	elif k == "price":
 		_price(m["items"], st, ctx, r)
@@ -2457,7 +2877,7 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			_say(r, "Du kan gå runt i stan och prata med folk. Det är bra för din svenska!", "You can walk around town and talk to people. That's good for your Swedish!")
 	elif k == "help":
 		if mood == "grumpy":
-			_ask(r, 5, "Ja? Vad behöver du?", "Yes? What do you need?", {"t": "what"})
+			_ask(r, 5, "Ja, vad behöver du?", "Yes, what do you need?", {"t": "what"})
 		else:
 			_ask(r, 5, "Javisst! Vad behöver du hjälp med?", "Of course! What do you need help with?", {"t": "what"})
 		# A hint, not a lesson (0.9.73): the first time the goal of the place, the second time a sentence to try
@@ -2465,13 +2885,20 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 		st["helps"] = asked_before + 1
 		var level: int = int(ctx.get("tutor", {}).get("level", 2))
 		r["tip"] = _hint(ctx.get("scene", {}), asked_before, level)
+	elif k == "spell":
+		r["answered"] = true
+		var spelled: String = _spelled(str(m["word"]))
+		_say(r, "Det stavas " + spelled + ".", "It's spelled " + spelled + ".")
 	elif k == "statement":
 		r["answered"] = true
 		_say(r, str(m["sv"]), str(m["en"]))
 		if str(m.get("tag", "")) != "":
 			st["said"] = str(m["tag"])
 		if str(m.get("q_sv", "")) != "":
-			_ask(r, 2, str(m["q_sv"]), str(m["q_en"]), {})
+			var st_q_pending: Dictionary = {}
+			if str(m.get("qt", "")) != "":
+				st_q_pending = {"t": str(m["qt"])}
+			_ask(r, 2, str(m["q_sv"]), str(m["q_en"]), st_q_pending)
 	elif k == "opinion_q" or k == "topic":
 		var t: Dictionary = m["topic"]
 		if len(t) > 0:
@@ -2527,12 +2954,31 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 				_echo_say(r, str(m.get("t", "")), "Jaså, {w}! Varför tycker du om det?", "Oh, {w}! Why do you like it?", "Jaså, du gillar det! Varför då?", "Oh, you like that! Why is that?")
 	elif k == "me_age":
 		_say(r, "Jaha!", "I see!")
+	elif k == "total":
+		r["business"] = true
+		if int(st["bought"]) > 0:
+			var tot_txt: String = str(int(st.get("spent_total", 0)))
+			_say(r, "Det blir " + tot_txt + " kronor.", "That comes to " + tot_txt + " kronor.")
+		else:
+			_say(r, "Säg vad du vill ha, så räknar jag ihop det.", "Tell me what you want, and I'll add it up.")
+	elif k == "cheapest":
+		r["business"] = true
+		var cheap: Dictionary = {}
+		for pr in ctx.get("products", []):
+			if len(cheap) == 0 or int(pr["price"]) < int(cheap["price"]):
+				cheap = pr
+		if len(cheap) > 0:
+			_say(r, "Det billigaste är " + str(cheap["say"]) + ", " + str(int(cheap["price"])) + " kronor.", "The cheapest is " + str(cheap["name_en"]) + ", " + str(int(cheap["price"])) + " kronor.")
+			_ask(r, 4, "Vad vill du ha?", "What would you like?", {"t": "what"})
+	elif k == "done":
+		_pre_close(st, ctx, r)
+		r["close"] = true
 	elif k == "thanks":
 		if bool(st["closing"]):
 			_say(r, "Tack själv! Hej då!", "Thank you! Goodbye!")
 			r["close"] = true
 		elif mood == "grumpy":
-			_say(r, "Mm.", "Mm.")
+			_say(r, "Ja, ja.", "Yeah, yeah.")
 		else:
 			if int(st["bought"]) > 0:
 				_say(r, "Varsågod!", "You're welcome!")
@@ -2592,7 +3038,7 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 		# A limited answer ("Bara cykel"): the talk answers the limit it names, and the question stays answered (round 27)
 		var said: Dictionary = ContextReply.reply(str(m["kind"]), str(m["detail"]))
 		_say(r, str(said["sv"]), str(said["en"]))
-	elif k == "state":
+	elif k == "state" and not bool(st["closing"]):
 		_receipt_how(str(m["v"]), ctx, r)
 		st["told"]["how"] = true
 
@@ -2623,6 +3069,9 @@ static func _buy(items: Array, st: Dictionary, ctx: Dictionary, r: Dictionary) -
 	var mood: String = str(ctx.get("mood", "kind"))
 	if not bool(ctx.get("at_work", false)):
 		_come_in_items(items, ctx, r)
+		return
+	if bool(st["closing"]) and len(items) > 0:
+		# The talk is closing: a purchase said after "Nej, tack" is not made a second time (0.9.91)
 		return
 	if len(items) > 0 and bool(items[0]["amb"]):
 		var options: Array = []
@@ -2661,6 +3110,7 @@ static func _buy(items: Array, st: Dictionary, ctx: Dictionary, r: Dictionary) -
 		r["effects"].append({"type": "buy", "cat": str(p2["cat"]), "id": str(p2["id"]), "qty": int(it["qty"])})
 		st["last_product"] = str(p2["id"])
 	r["spent"] = int(r["spent"]) + total
+	st["spent_total"] = int(st.get("spent_total", 0)) + total
 	st["bought"] = int(st["bought"]) + 1
 	var tail: Array = _turn_pick(st, [["Varsågod!", "Here you go!"], ["Här har du!", "There you are!"], ["Där har du!", "Here you are!"]])
 	var tail_sv: String = str(tail[0])
@@ -2697,7 +3147,9 @@ static func _price(items: Array, st: Dictionary, ctx: Dictionary, r: Dictionary)
 				list = [{"p": pr, "qty": 1, "amb": false}]
 	if len(list) == 0:
 		if str(st["last_product"]) == "gymkort":
-			_say(r, "Ett gymkort kostar " + str(int(ctx.get("member_price", 150))) + " kronor i veckan.", "A gym card costs " + str(int(ctx.get("member_price", 150))) + " kronor a week.")
+			_say(r, "Ett gymkort kostar " + str(int(ctx.get("member_price", 150))) + " kronor i veckan, som sagt.", "A gym card costs " + str(int(ctx.get("member_price", 150))) + " kronor a week, as I said.")
+			# The price is said and the membership is offered again, so a yes after it is a yes to the card (0.9.91)
+			_ask(r, 8, "Vill du köpa ett?", "Would you like to buy one?", {"t": "member"})
 			return
 		_ask(r, 5, "Vad vill du köpa? Då säger jag vad det kostar.", "What would you like to buy? Then I'll tell you the price.", {"t": "what"})
 		return
@@ -2715,7 +3167,7 @@ static func _where(items: Array, k: String, st: Dictionary, ctx: Dictionary, r: 
 			_say(r, "Nej, tyvärr. Det har jag inte.", "No, sorry. I don't have that.")
 		elif int(st.get("listed", 0)) == 0:
 			st["listed"] = 1
-			_say(r, "Nej, tyvärr, det har vi inte. Vi har " + _name_list(all) + ".", "No, sorry, we don't have that. We have " + _name_list_en(all) + ".")
+			_ask(r, 4, "Nej, tyvärr, det har vi inte. Vi har " + _name_list(all) + ". Vad vill du ha?", "No, sorry, we don't have that. We have " + _name_list_en(all) + ". What would you like?", {"t": "what"})
 		else:
 			_ask(r, 6, "Nej, tyvärr, det har vi inte. Vad vill du ha?", "No, sorry, we don't have that. What would you like?", {"t": "what"})
 		return
@@ -2813,6 +3265,7 @@ static func _sell_membership(st: Dictionary, ctx: Dictionary, r: Dictionary) -> 
 		return
 	r["effects"].append({"type": "membership"})
 	r["spent"] = int(r["spent"]) + price
+	st["spent_total"] = int(st.get("spent_total", 0)) + price
 	st["bought"] = int(st["bought"]) + 1
 	_say(r, "Varsågod, här är ditt gymkort! Nu kan du träna här i sju dagar.", "Here is your gym card! Now you can work out here for seven days.")
 
@@ -2923,6 +3376,9 @@ static func _order_parts(f: Array, ctx: Dictionary, out: Array) -> void:
 	var here: Array = ctx.get("products", [])
 	var missing: Array = []
 	for it in find_products(f, ctx.get("all_products", [])):
+		# "En kaffe med mjölk" is a drink with milk, not milk to buy here (0.9.91)
+		if str(it["p"]["id"]) == "mjolk" and "med" in f and _any(f, ["kaffe", "te", "choklad"]):
+			continue
 		if not _same_product(it, here):
 			missing.append(it)
 	for m in _missing_moves(missing):
@@ -3015,6 +3471,23 @@ static func _pre_close(st: Dictionary, ctx: Dictionary, r: Dictionary) -> void:
 		_say(r, "Okej! Ha en bra dag!", "Okay! Have a nice day!")
 
 
+## The English for a pet the learner has: "a cat", not the Swedish words (0.9.91)
+static func _have_en(f: Array, obj: String) -> String:
+	var table: Dictionary = {"katt": "a cat", "katter": "cats", "hund": "a dog", "hundar": "dogs", "kanin": "a rabbit", "kaniner": "rabbits", "fagel": "a bird", "faglar": "birds", "hast": "a horse", "hastar": "horses", "djur": "an animal", "syster": "a sister", "bror": "a brother", "bil": "a car", "cykel": "a bike", "hus": "a house", "syskon": "siblings", "barn": "children"}
+	for w in f:
+		if str(w) in table:
+			return str(table[str(w)])
+	return obj
+
+
+## The letters of a word, in capitals with dashes: "lisa" is "L-I-S-A" (0.9.91)
+static func _spelled(w: String) -> String:
+	var parts: Array = []
+	for ch in w:
+		parts.append(str(ch).to_upper())
+	return _join(parts, "-")
+
+
 ## What the person says to your answer to "Hur mår du?".
 static func _receipt_how(v: String, ctx: Dictionary, r: Dictionary) -> void:
 	var mood: String = str(ctx.get("mood", "kind"))
@@ -3022,7 +3495,7 @@ static func _receipt_how(v: String, ctx: Dictionary, r: Dictionary) -> void:
 	if v == "neg":
 		r["sympathy"] = true
 		_say(r, "Åh nej. Jag hoppas att det blir bättre snart.", "Oh no. I hope it gets better soon.")
-		_ask(r, 3, "Vad har hänt?", "What happened?", {})
+		_ask(r, 3, "Vad har hänt?", "What happened?", {"t": "happened"})
 	elif v == "mid":
 		_say(r, "Okej. Sådana dagar finns.", "Okay. There are days like that.")
 	elif mood == "grumpy":
@@ -3063,8 +3536,9 @@ static func _receipt(id: String, m: Dictionary, st: Dictionary, ctx: Dictionary,
 				var said_sv: String = "Förlåt, vad heter du?"
 				var said_en: String = "Sorry, what's your name?"
 				if k == "unknown" and "?" in str(m.get("t", "")):
-					said_sv = "Förlåt, jag förstår inte. Vad heter du?"
-					said_en = "Sorry, I don't understand. What's your name?"
+					# A question that is not a name is not a failed name: the talk says it does not know, then asks again (0.9.89)
+					said_sv = "Hmm, det vet jag inte säkert. Vad heter du?"
+					said_en = "Hmm, I'm not sure about that. What's your name?"
 				_ask(r, 4, said_sv, said_en, {"t": "q", "id": "r_name"})
 		else:
 			# Something else was said (a topic, a like, a trip): it gets its own answer, and the name is left (0.9.67)
@@ -3194,12 +3668,18 @@ static func _echo_word(raw: String) -> String:
 	for mark in STRIP_MARKS:
 		clean = clean.replace(str(mark), " ")
 	var best: String = ""
+	var unknown_best: String = ""
 	for t in clean.split(" ", false):
 		var tok: String = str(t)
 		var w: String = fold(tok.to_lower())
 		if len(w) < 4 or w in ECHO_SKIP:
 			continue
 		best = tok
+		# "Hur lång tid tar resan?" asks about "lång", not about "resan", which the talk knows (0.9.89)
+		if not _known_form(w):
+			unknown_best = tok
+	if unknown_best != "":
+		return unknown_best
 	return best
 
 
@@ -3252,10 +3732,36 @@ static func is_own_sentence(text: String) -> bool:
 	return fw >= 2 or ("?" in text)
 
 
+## Endings that give an inflected form of a known word: "odlar" is "odla", "pengarna" is "pengar" (0.9.89)
+const STEM_ENDINGS: Array = ["na", "en", "et", "ar", "er", "de", "te", "r", "a", "n", "t", "s"]
+
+
+## A word the talk knows, exactly or as a form of one (0.9.89)
+static func _known_form(tw: String) -> bool:
+	if tw in TOLERATED or tw in HEARD_WORDS or tw in TOPIC_WORDS:
+		return true
+	for e in STEM_ENDINGS:
+		var ending: String = str(e)
+		if tw.ends_with(ending) and len(tw) - len(ending) >= 3:
+			var cut: int = len(tw) - len(ending)
+			var stem: String = tw.substr(0, cut)
+			if stem in TOLERATED or stem in HEARD_WORDS or stem in TOPIC_WORDS:
+				return true
+			# "springer" is the verb "springa": a present form drops the -a of the infinitive (0.9.89)
+			if (ending == "er" or ending == "ar") and (stem + "a") in HEARD_WORDS:
+				return true
+	return false
+
+
 static func _heard(raw: String) -> bool:
 	var toks: Array = _unknown_tokens(raw, "")
 	if len(toks) == 0:
-		return false
+		# Only short words: heard when they make a sentence ("Är du ny?"), not when they are gibberish (0.9.89)
+		var fw0: int = 0
+		for w0 in words(raw):
+			if str(w0) in FUNCTION_WORDS:
+				fw0 += 1
+		return fw0 >= 2
 	# A feeling or the weather in it gets its own reaction ("varmt"), so it is not passed over as heard
 	if len(_reaction_in(raw)) > 0:
 		return false
@@ -3273,8 +3779,19 @@ static func _heard(raw: String) -> bool:
 		# A request ("Jag vill ha en fisk") is not a plain statement: the shop answers what it has
 		if fw >= 2 and not wanting:
 			return true
+	# A request ("Jag vill ha en fisk") is not heard by the word list: the shop answers what it has (0.9.89)
+	var asks_for: bool = false
+	for w1 in words(raw):
+		if str(w1) in ["vill", "ha", "skulle"] or str(w1) in BUY_VERBS:
+			asks_for = true
+	# A lone word ("Cykel.") is ambiguous, so the talk asks what it means; only a word in a sentence is heard (0.9.89)
+	var lone: bool = len(words(raw)) < 2
 	for t in toks:
-		if not (fold(str(t).to_lower()) in TOLERATED):
+		var tw: String = fold(str(t).to_lower())
+		var ok: bool = tw in TOLERATED or (tw in HEARD_WORDS and not asks_for and not lone)
+		if not ok and not asks_for and not lone and _known_form(tw):
+			ok = true
+		if not ok:
 			return false
 	return true
 
@@ -3377,8 +3894,11 @@ const FEELING_REPLY: Dictionary = {
 }
 ## Things that are broken or bad, and things that are good (folded), for "min cykel är trasig".
 const FUNCTION_WORDS: Array = ["jag", "du", "han", "hon", "det", "den", "en", "ett", "ar", "har", "ha", "ska", "vill", "min", "mitt", "din", "och", "att", "i", "pa", "med", "for", "som", "inte", "men", "nu", "kan", "var", "fran", "hos", "sa"]
-const TOLERATED: Array = ["kronor", "kaka", "choklad", "bulle", "brod", "mjolk", "ost", "smor", "frukt", "banan", "tomat", "gurka", "apple", "applen", "applena", "kott", "te", "vatten", "gradde", "kex", "kilo", "pase", "lott", "lotten", "resan", "resa", "taget", "bussen", "buss", "biljett", "biljetten", "spar", "perrong", "stationen", "pengar", "tillbaka", "kort", "kontant", "pris", "billig", "dyr", "dyrt", "galler", "lovar", "sondag", "lordag", "mandag", "tisdag", "onsdag", "torsdag", "fredag", "imorgon", "idag", "ikvall", "morgon", "kvall", "vecka", "stund", "gangen", "gang", "tid", "oppnar", "stanger", "borja", "slut", "vattna", "forbereda", "undvika", "aka", "komma", "vanta", "bo", "bott", "odla", "plantera", "tranat", "springa", "sova", "betala", "kopa", "saknar", "tanka", "fraga", "saga", "visa", "hjalpa", "titta", "star", "ga", "park", "gymmet", "cafeet", "butiken", "staden", "centrum", "tradgarden", "hem", "hemma", "skor", "saker", "klader", "tidning", "bok", "telefon", "nyckel", "vidare", "harifran", "egen", "lite", "mycket", "roligt", "trevligt", "kul", "sen", "tidig", "snabbt", "langsamt", "bra", "daligt"]
+const TOLERATED: Array = ["much", "thank", "thanks", "kronor", "kaka", "choklad", "bulle", "brod", "mjolk", "ost", "smor", "frukt", "banan", "tomat", "gurka", "apple", "applen", "applena", "kott", "te", "vatten", "gradde", "kex", "kilo", "pase", "lott", "lotten", "resan", "resa", "taget", "bussen", "buss", "biljett", "biljetten", "spar", "perrong", "stationen", "pengar", "tillbaka", "kort", "kontant", "pris", "billig", "dyr", "dyrt", "galler", "lovar", "sondag", "lordag", "mandag", "tisdag", "onsdag", "torsdag", "fredag", "imorgon", "idag", "ikvall", "morgon", "kvall", "vecka", "stund", "gangen", "gang", "tid", "oppnar", "stanger", "borja", "slut", "vattna", "forbereda", "undvika", "aka", "komma", "vanta", "bo", "bott", "odla", "plantera", "tranat", "springa", "sova", "betala", "kopa", "saknar", "tanka", "fraga", "saga", "visa", "hjalpa", "titta", "star", "ga", "park", "gymmet", "cafeet", "butiken", "staden", "centrum", "tradgarden", "hem", "hemma", "skor", "saker", "klader", "tidning", "bok", "telefon", "nyckel", "vidare", "harifran", "egen", "lite", "mycket", "roligt", "trevligt", "kul", "sen", "tidig", "snabbt", "langsamt", "bra", "daligt"]
 const TOPIC_WORDS: Array = ["fotbollen", "folk", "regeringen", "tidningen", "kanel", "lange"]
+## Real Swedish words the talk hears without modelling them (0.9.89): "Kan du simma?" is heard, not asked about. Folded
+## like Dialogue.fold. Generated from the curveball bank (tools/test_curveball_levels.py) plus the words it found missing.
+const HEARD_WORDS: Array = ["katt", "hund", "bok", "fisk", "kott", "sallad", "apple", "skap", "nyckel", "stol", "bord", "fonster", "dorr", "trappa", "hiss", "gata", "vag", "park", "skog", "sjo", "hav", "strand", "berg", "stad", "by", "land", "hamn", "bro", "kyrka", "bibliotek", "skola", "larare", "elev", "sjukhus", "apotek", "tandlakare", "frisor", "polis", "brevlada", "paket", "planbok", "kvitto", "tval", "handduk", "lampa", "matta", "soffa", "sang", "kudde", "filt", "spegel", "hylla", "kopp", "tallrik", "gaffel", "kniv", "sked", "kastrull", "ugn", "kyl", "disk", "tvattmaskin", "dammsugare", "cykel", "bil", "buss", "sparvagn", "taxi", "flygplan", "bat", "vagg", "tak", "golv", "kallare", "vind", "balkong", "tradgard", "van", "syster", "bror", "mormor", "morfar", "barnbarn", "granne", "kollega", "chef", "kund", "gast", "pojke", "flicka", "moln", "regn", "sno", "dimma", "aska", "blixt", "sol", "mane", "stjarna", "dagbok", "tidning", "film", "konsert", "teater", "museum", "konstnar", "musiker", "dansare", "simhall", "gym", "lekplats", "sandlada", "ballong", "leksak", "docka", "pussel", "dator", "mobil", "kamera", "bild", "tavla", "vaska", "ryggsack", "paraply", "hatt", "mossa", "halsduk", "vantar", "skjorta", "byxor", "klanning", "kjol", "strumpor", "skor", "simma", "cykla", "sova", "vakna", "duscha", "tvatta", "stada", "laga", "bada", "lasa", "skriva", "sjunga", "dansa", "mala", "bygga", "flytta", "resa", "promenera", "springa", "hoppa", "klattra", "fiska", "odla", "vattna", "plocka", "kora", "parkera", "boka", "betala", "lana", "lamna", "hamta", "leverera", "oppna", "stanga", "borja", "sluta", "vanta", "glomma", "minnas", "forsta", "lyssna", "prata", "viska", "skratta", "grata", "tvivla", "fundera", "hjalpa", "beratta", "fraga", "svara", "skicka", "ringa", "handla", "baka", "grilla", "koka", "steka", "diska", "torka", "trott", "ledsen", "glad", "arg", "radd", "hungrig", "torstig", "nyfiken", "lugn", "stressad", "sjuk", "frisk", "trevlig", "trakig", "rolig", "varm", "kall", "blot", "torr", "mork", "ljus", "tung", "latt", "tom", "full", "ny", "gammal", "ung", "tjock", "smal", "snabb", "tidig", "sen", "dyr", "billig", "rik", "fattig", "stark", "svag", "tyst", "orolig", "lycklig", "nojd", "besviken", "forvanad", "generad", "skyldig", "arlig", "snall", "elak", "stolt", "saker", "osaker", "upptagen", "ledig", "klar", "redo", "fardig", "vacker", "ful", "stor", "liten", "snart", "ofta", "ibland", "aldrig", "alltid", "genast", "annu", "redan", "nyss", "tidigt", "sent", "ensam", "tillsammans", "ungefar", "kanske", "sakert", "forresten", "tyvarr", "faktiskt", "overallt", "nagonstans", "ingenstans", "nere", "uppe", "igen", "tillbaka", "borta", "framme", "forsenat", "galler", "harifran", "klockan", "oppnar", "andas", "blinka", "frysa", "fanga", "gaspa", "gomma", "hacka", "hosta", "kasta", "klia", "knacka", "knuffa", "leta", "ligga", "losa", "nicka", "nysa", "rulla", "sitta", "skynda", "snarka", "snubbla", "spola", "sticka", "tappa", "vanda", "bekymrad", "bister", "bred", "fuktig", "glansig", "klok", "lurig", "laskig", "modig", "rosig", "rund", "tuff", "vass", "angslig", "dessvarre", "dock", "forut", "just", "numera", "nastan", "sedan", "snett", "tvartom", "lang", "langt", "lange", "maskiner", "vilken", "vilket", "vilka", "varfor", "eftersom", "medan", "trots", "dessutom", "darfor", "alltsa", "aven", "fast", "biljettpriset", "anvanda", "arbeta", "behalla", "berora", "besoka", "betyda", "dricka", "do", "fa", "forklara", "forlora", "gifta", "ga", "gora", "halla", "kalla", "kanna", "klara", "knyta", "komma", "kunna", "kopa", "lagga", "leva", "lova", "lyckas", "lata", "mota", "na", "orka", "passa", "planera", "producera", "publicera", "radda", "regna", "sakna", "satsa", "se", "segra", "skota", "skapa", "sla", "slappna", "smaka", "snacka", "spela", "spara", "stiga", "stoppa", "studera", "salja", "saga", "satta", "ta", "tro", "tycka", "titta", "undra", "upptacka", "vara", "vilja", "vinna", "vanja", "valja", "vacka", "valkomna", "ata", "ova", "anlanda", "avga", "bestamma", "byta", "badda", "diskutera", "dyka", "fira", "folja", "gilla", "gissa", "hora", "inga", "introducera", "isolera", "jobba", "klippa", "korta", "kyssa", "landa", "leka", "lyfta", "motas", "namna", "njuta", "nyttja", "observera", "ordna", "peka", "prova", "rensa", "reparera", "rengora", "riskera", "ropa", "rusa", "rycka", "radfraga", "roka", "samarbeta", "sammanfatta", "samla", "skydda", "sorja", "starta", "stava", "testa", "tillaga", "tjana", "trivas", "tanka", "undersoka", "utbilda", "vandra", "allvarlig", "annorlunda", "ansvarsfull", "bekvam", "beromd", "enkel", "exakt", "farlig", "fri", "frasch", "fullstandig", "farsk", "gladlynt", "glomsk", "gravid", "gratis", "grov", "hard", "inbjudande", "intelligent", "intressant", "jobbig", "kar", "kraftig", "kreativ", "kvick", "lik", "lyxig", "mjuk", "nara", "nodvandig", "nykter", "oandlig", "osannolik", "pigg", "pinsam", "praktisk", "prydlig", "rar", "ratt", "ra", "sann", "skadad", "skarp", "skicklig", "skon", "slarvig", "slo", "sorglig", "sval", "sur", "svar", "sallsynt", "tacksam", "tokig", "viktig", "vilsen", "vit", "odmjuk", "oppen", "overraskad", "saledes", "eventuellt", "fortfarande", "framfor", "hela", "igenom", "inne", "kring", "mer", "mindre", "ocksa", "oftare", "rakt", "tvart", "utanfor", "darefter", "egentligen", "tillrackligt", "stundtals", "standigt", "formodligen", "sannolikt", "utomlands", "sett", "gjort", "sagt", "tagit", "fatt", "varit", "haft", "kommit", "bott", "sovit", "atit", "gatt", "bruka", "favoritmat", "favoritfarg", "favoritbok", "favoritmusik", "favoritsport"]
 const BAD_ADJ: Array = ["trasig", "trasigt", "sjuk", "forsenad", "stangd", "borta", "kall", "smutsig", "trist", "dyr"]
 const GOOD_ADJ: Array = ["fin", "fint", "snygg", "rolig", "snall", "bra", "gammal", "ny", "god", "snabb", "trevlig",
 	"gron", "bla", "rod", "gul", "vit"]
@@ -3473,6 +3993,28 @@ static func _your(tok: String) -> String:
 	return tok
 
 
+## English for body parts, and for things a learner says they forgot or bought (0.9.91). Keys are folded Swedish.
+const BODY_EN: Dictionary = {"huvudet": "head", "huvud": "head", "axeln": "shoulder", "knat": "knee", "magen": "stomach", "ryggen": "back", "foten": "foot", "benet": "leg", "armen": "arm", "handen": "hand", "halsen": "throat", "tanden": "tooth", "orat": "ear", "ogat": "eye", "kroppen": "body"}
+const THING_EN: Dictionary = {"planbok": "wallet", "planboken": "wallet", "nyckel": "key", "nyckeln": "key", "telefon": "phone", "mobil": "phone", "paraply": "umbrella", "vaska": "bag", "vaskan": "bag", "glasogon": "glasses", "jacka": "jacket", "troja": "sweater", "mossa": "hat", "handskar": "gloves", "pengar": "money", "biljett": "ticket", "kvitto": "receipt", "bok": "book", "boken": "book", "cykel": "bike"}
+
+
+## The English for a pain: "your head hurts" (0.9.91).
+static func _pain_en(w: String) -> String:
+	var en: String = str(BODY_EN.get(fold(w.to_lower()), ""))
+	if en == "":
+		return "Oh no, that's a shame. Rest a little."
+	return "Oh no, your " + en + " hurts! That's a shame. Rest a little."
+
+
+## The English for a thing the learner forgot or bought: "your wallet", or "it" when the talk has no word for it (0.9.91).
+static func _thing_en(f: Array) -> String:
+	for w in f:
+		var en: String = str(THING_EN.get(str(w), ""))
+		if en != "":
+			return "your " + en
+	return "it"
+
+
 ## A statement the learner makes about their own things, answered with their own words. Returns {} when
 ## the sentence is not one of these patterns (0.9.49). The reply always has the learner's words in it.
 static func _statement(seg: String, f: Array) -> Dictionary:
@@ -3484,6 +4026,11 @@ static func _statement(seg: String, f: Array) -> Dictionary:
 	# A bare pet with no number ("Jag har katter") is a thing you have too (0.9.65). Without this, at the café
 	# counter it fell through to the café's topic line about cats, and outside it got an echo question.
 	var bare_pet: bool = f[2] in PETS
+	if f[0] == "jag" and f[1] == "har" and _any(f, ["fraga", "fragor"]) and not (f[2] in ["ingen", "inget", "inte"]):
+		# "Jag har en fråga" is a question to ask, not a thing you have: no praise, the talk invites the question (0.9.90)
+		return _st("Ja, fråga på!", "Yes, go ahead and ask!", "", {})
+	if f[0] == "jag" and f[1] == "har" and _any(f, ["problem"]) and not (f[2] in ["ingen", "inget", "inte"]):
+		return _st("Oj, vad är problemet?", "Oh, what's the problem?", "", {})
 	if f[0] == "jag" and f[1] == "har" and ((n >= 4 and f[2] in HAVE_DET) or bare_pet):
 		var parts: Array = []
 		for i in range(2, n):
@@ -3494,13 +4041,19 @@ static func _statement(seg: String, f: Array) -> Dictionary:
 			pet = {"q_sv": "Hur gammal är den?", "q_en": "How old is it?"}
 		elif _any(f, PETS):
 			pet = {"q_sv": "Hur gamla är de?", "q_en": "How old are they?"}
-		return _st("Jaså, du har " + obj + "! Vad roligt.", "Oh, you have " + obj + "! How nice.", "have", pet)
+		return _st("Jaså, du har " + obj + "! Vad roligt.", "Oh, you have " + _have_en(f, obj) + "! How nice.", "have", pet)
+		# "Jag har snuva": a cold is rest and warm tea, and the talk asks what you took (0.9.91)
+	if f[0] == "jag" and "snuva" in f and "har" in f:
+		return _st("Åh nej, du har snuva! Vila och drick varm te.", "Oh no, you have a cold! Rest and drink warm tea.", "pain", {"q_sv": "Har du tagit något för det?", "q_en": "Have you taken anything for it?"})
+# "Jag har feber": a fever is rest and fluids, and the talk asks what you took (0.9.91)
+	if f[0] == "jag" and "feber" in f and "har" in f:
+		return _st("Åh nej, du har " + ("ont och feber" if "ont" in f else "feber") + "! Vila och drick mycket vatten.", ("Oh no, you have pain and a fever!" if "ont" in f else "Oh no, you have a fever!") + " Rest and drink plenty of water.", "pain", {"q_sv": "Har du tagit något för det?", "q_en": "Have you taken anything for it?"})
 	# "Jag har ont i huvudet" (pain). The talk asks whether you took anything for it (0.9.57)
 	if f[0] == "jag" and "ont" in f and "har" in f:
 		var w: String = _echo_word(seg)
 		var med: Dictionary = {"q_sv": "Har du tagit något för det?", "q_en": "Have you taken anything for it?"}
 		if w != "":
-			return _st("Åh nej, du har ont i " + w + "! Det var tråkigt. Vila lite.", "Oh no, your " + w + " hurts! That's a shame. Rest a little.", "pain", med)
+			return _st("Åh nej, du har ont i " + w + "! Det var tråkigt. Vila lite.", _pain_en(w), "pain", med)
 		return _st("Åh nej, det var tråkigt. Vila lite!", "Oh no, that's a shame. Rest a little!", "pain", med)
 	# "Min mamma bor i Göteborg" (a person of yours lives somewhere). The talk asks how often you see them (0.9.57)
 	if f[0] in ["min", "mitt", "mina"] and "bor" in f and n >= 4:
@@ -3580,7 +4133,7 @@ static func _statement(seg: String, f: Array) -> Dictionary:
 		for i in range(2, n):
 			parts3.append(_your(str(raw[i])))
 		var obj3: String = _join(parts3, " ")
-		return _st("Vad roligt att du köpte " + obj3 + "! Var köpte du den?", "How nice that you bought " + obj3 + "! Where did you buy it?", "", {})
+		return _st("Vad roligt att du köpte " + obj3 + "! Var köpte du den?", "How nice that you bought " + _thing_en(f) + "! Where did you buy it?", "", {})
 	# "Tåget är försenat" (a train that is late)
 	if _ph(f, "taget ar forsenat") or _ph(f, "taget ar sent"):
 		return _st("Åh nej, vad tråkigt!", "Oh no, how annoying!", "", {})
@@ -3602,7 +4155,7 @@ static func _statement(seg: String, f: Array) -> Dictionary:
 		for i in range(3, n):
 			parts2.append(_your(str(raw[i])))
 		var obj2: String = _join(parts2, " ")
-		return _st("Åh nej, du har glömt " + obj2 + ". Det var tråkigt.", "Oh no, you forgot " + obj2 + ". That's a shame.", "", {})
+		return _st("Åh nej, du har glömt " + obj2 + ". Det var tråkigt.", "Oh no, you forgot " + _thing_en(f) + ". That's a shame.", "", {})
 	# "Jag är trött efter jobbet" (how you feel). Tired, the talk asks whether you slept well (0.9.57)
 	if f[0] == "jag" and f[1] == "ar" and str(f[2]) in FEELING_REPLY:
 		var fr: Array = FEELING_REPLY[str(f[2])]
@@ -3876,7 +4429,7 @@ static func _finish(st: Dictionary, ctx: Dictionary, r: Dictionary) -> Dictionar
 	var fresh: Array = []
 	var fresh_en: Array = []
 	# A repeat ("Kan du säga det igen?") says the line again on purpose, so it is not left out (0.9.83)
-	var dedupe_n: int = 0 if bool(r["repeated"]) else len(r["parts"])
+	var dedupe_n: int = 0 if (bool(r["repeated"]) or bool(r.get("keep_all", false))) else len(r["parts"])
 	for i in range(dedupe_n):
 		var part: String = str(r["parts"][i])
 		var part_en: String = str(r["parts_en"][i])
@@ -3889,7 +4442,9 @@ static func _finish(st: Dictionary, ctx: Dictionary, r: Dictionary) -> Dictionar
 		var kept_en: Array = []
 		for j in range(len(sv_sents)):
 			var key: String = fold(str(sv_sents[j]).strip_edges().to_lower())
-			if len(words(str(sv_sents[j]))) > 3 and bool(said.get(key, false)):
+			# The honest "I don't know" is the answer to the question, so it is never dropped as a repeat: without it the reply
+			# is a bare "Och du?" (0.9.89)
+			if len(words(str(sv_sents[j]))) > 3 and bool(said.get(key, false)) and not ("vet jag inte" in key):
 				continue
 			said[key] = true
 			kept_sv.append(str(sv_sents[j]))
@@ -3934,8 +4489,12 @@ static func _finish(st: Dictionary, ctx: Dictionary, r: Dictionary) -> Dictionar
 			st["last_q"] = str(st["pending"].get("id", ""))
 		elif str(st["pending"].get("t", "")) == "how":
 			st["last_q"] = "how"
+		else:
+			st["last_q"] = ""
 		if str(st["pending"].get("t", "")) == "more":
 			st["more_asked"] = int(st["more_asked"]) + 1
+	if not use_ask and len(st["pending"]) == 0:
+		st["last_q"] = ""
 	if use_reaction:
 		r["parts"].append(str(r["reaction"]["sv"]))
 		r["parts_en"].append(str(r["reaction"]["en"]))

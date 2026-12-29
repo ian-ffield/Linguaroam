@@ -194,8 +194,9 @@ for who in PEOPLE:
           r["understood"] and r["sv"] == "Okej, då bara «cykel».", str(r))
     r = talk(who, QS, "Cykel.")
     check("free talk %s: 'Cykel.' asks, not understood" % who, not r["understood"] and "menar du" in r["sv"], str(r))
-    r = talk(who, QS, "Bara sjunger.")
-    check("free talk %s: 'Bara sjunger.' asks about the verb" % who, not r["understood"] and "sjunger" in r["sv"], str(r))
+    r = talk(who, QS, "Bara blixtsjunger.")
+    # A limit after an ability question is read as the answer ("Okej, då bara «X»"), whatever the word (0.9.89)
+    check("free talk %s: 'Bara blixtsjunger.' is read as the limit" % who, r["understood"] and "blixtsjunger" in r["sv"], str(r))
     r = talk(who, QS, "Blåbär sjunger mig.")
     check("free talk %s: nonsense with a topic word asks" % who, not r["understood"], str(r))
     # A reply that changes the subject keeps the topic reply of round 26

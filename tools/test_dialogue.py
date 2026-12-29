@@ -42,6 +42,7 @@ def to_python(src: str) -> str:
         line = line.replace(".ends_with(", ".endswith(").replace('.split(" ", false)', ".split()")
         line = re.sub(r"\.left\(([^()]+)\)", r"[:\1]", line)
         line = line.replace(".substr(len(key))", "[len(key):]")
+        line = re.sub(r"\.substr\(0, (\w+)\)", r"[:\1]", line)
         line = re.sub(r"\.substr\(([^()]+)\)", r"[\1:]", line)
         out.append(line)
     return "\n".join(out)
@@ -137,8 +138,14 @@ def build_glossary(eng):
             EN_SV[key] = str(w.get("sv", ""))
 
 
+PROFILES = json.load(open(os.path.join(ROOT, "data", "sv", "chat.json"), encoding="utf-8"))["profiles"]
+
+
 def ctx_for(who, at_work=True, **more):
-    c = dict(PEOPLE[who])
+    # Any profile without a PEOPLE entry (chat.json has more NPCs) gets the neutral base of Maja, with its own name
+    c = dict(PEOPLE[who]) if who in PEOPLE else dict(PEOPLE["maja"], name=who.title())
+    # The game passes the NPC's profile from chat.json (conversation_panel.gd _talk_ctx), so the harness does too
+    c["profile"] = PROFILES.get(who, c.get("profile", {}))
     c.update({"at_work": at_work, "kronor": 300, "hour": 14.0, "weather": "sun", "met": False, "you_name": "",
               "basket": [], "owned": [], "all_products": ALL, "glossary": GLOSSARY, "en_sv": EN_SV})
     c.update(more)
@@ -413,7 +420,7 @@ def main():
     t.say("Gillar du katter?", has="katter")
     t.say("Fint väder idag!", has="solen")
     t.say("Ursäkta?", has="Jag sa")
-    t.say("Var bor du?", has="Solberga")
+    t.say("Var bor du?", has="studentkorridor")  # Elsa's chat.json profile, as the game passes it
     t.say("Jag bor nära stationen", has="stationen")
     t.say("Tack för pratet!", close=True)
 
@@ -736,9 +743,9 @@ def main():
     t.say("Hej!", no_effect=True)
     t.say("Vad heter den här staden?", has="Den heter Solberga", hasnt="Fråga Eva", no_effect=True)
 
-    t = Talk(eng, "Street: a question the talk does not understand, while it waits for the name, says so and asks the name", ctx_for("elsa", at_work=False)); talks.append(t)
+    t = Talk(eng, "Street: a question the talk does not know, while it waits for the name, says so and asks the name", ctx_for("elsa", at_work=False)); talks.append(t)
     t.say("Hej!", no_effect=True)
-    t.say("Vad är det här?", has="jag förstår inte", hasnt="Vad menar du", no_effect=True)
+    t.say("Vad är det här?", has="vet jag inte", hasnt="Vad menar du", no_effect=True)
 
     t = Talk(eng, "Café: 'that's all, thanks' after a sale says goodbye once, with no 'Varsågod'", ctx_for("astrid")); talks.append(t)
     t.say("Hej!", no_effect=True)

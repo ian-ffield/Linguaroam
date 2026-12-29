@@ -25,8 +25,8 @@
       "kind": "unclear message",
       "who": "astrid",
       "level": 2,
-      "you": "Blåbär sjunger mig.",
-      "npc_has": ["Vad menar du med «sjunger»"],
+      "you": "Blixtbär sjunger mig.",
+      "npc_has": ["Vad menar du med «Blixtbär»"],
       "npc_hasnt": ["Jag förstår", "Jaså"],
       "understood": false,
       "skill": "Repair in Swedish: the talk asks what the learner means, quoting the part it did not follow, instead of guessing. The learner practises asking for clarification («Vad menar du?», «Jag förstår inte»)."

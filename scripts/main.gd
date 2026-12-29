@@ -1298,7 +1298,7 @@ func _help(topic: String) -> void:
 			"LinguaRoam build %s (version %s)\nFree software under the GNU General Public License, version 3 or later.\n\n" % [BUILD, VERSION] +
 			"Built with the Godot Engine (MIT). Fonts: GNU FreeFont, a Times-style serif and a Courier-style mono (GPL version 3 or later, with the font exception). " +
 			"Optional: Piper text-to-speech (MIT), whisper.cpp speech recognition (MIT), godot-sqlite (MIT).\n\n" +
-			"Study-time targets: US Department of State, Foreign Service Institute.\nPictures and town: made for this project."],
+						"Study-time targets: US Department of State, Foreign Service Institute.\nPictures and town: made for this project."],
 	}
 	var t: Array = texts[topic]
 	_story_dialog(t[0], t[1])
@@ -2159,6 +2159,7 @@ func _notification(what: int) -> void:
 		Learner.save()
 		Progress.save()
 		Life.save()
+		preload("res://scripts/core/local_model.gd").stop()   # the bundled model server ends with the game (0.9.87)
 
 
 func _setup_input() -> void:

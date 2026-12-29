@@ -37,6 +37,7 @@ const DRILL_GOALS := {
 	"grammar_gender": "Practice goal: en and ett. Learn each noun with its article."
 }
 const Dialogue := preload("res://scripts/core/dialogue.gd")
+const LocalModel := preload("res://scripts/core/local_model.gd")
 const Tutor := preload("res://scripts/core/tutor.gd")
 const ContextReply := preload("res://scripts/core/context_reply.gd")
 const Cefr := preload("res://scripts/core/cefr.gd")
@@ -121,6 +122,9 @@ var _work_after_close: bool = false   # a shift was agreed on: it starts when th
 var _history: Array = []           # the talk so far, for the optional local model
 var _llm: HTTPRequest = null       # the optional local language model (off unless Settings.llm_url is set)
 var _llm_pending: Dictionary = {}
+var _health: HTTPRequest = null   # asks the bundled server whether it is ready (0.9.87)
+var _model_ready := false
+var _health_tries := 0
 
 
 func _ready() -> void:
@@ -142,6 +146,11 @@ func _ready() -> void:
 	_llm.timeout = 30.0
 	add_child(_llm)
 	_llm.request_completed.connect(_on_model_reply)
+	_health = HTTPRequest.new()
+	_health.timeout = 5.0
+	add_child(_health)
+	_health.request_completed.connect(_on_health)
+	_begin_model()
 
 
 func _build() -> void:
@@ -1086,7 +1095,7 @@ func _free_turn(text: String, spoken: bool) -> void:
 		Progress.add_xp("spoken_bonus")
 		Progress.note("spoken")
 	_history.append({"role": "user", "content": text})
-	if not bool(r.get("understood", true)) and _model_url() != "" and not (_at_work and not _products.is_empty()):
+	if not bool(r.get("understood", true)) and _model_url() != "" and _model_ready and not (_at_work and not _products.is_empty()):
 		_ask_model(text, r)
 		return
 	_finish_turn(text, r)
@@ -1330,13 +1339,50 @@ func _model_url() -> String:
 	return String(Settings.values.get("llm_url", "")).strip_edges()
 
 
+## Starts the bundled model server (if the game has its files) and waits until it answers its health check (0.9.87).
+## Until then, and whenever it is not there, the talk uses its rules alone.
+func _begin_model() -> void:
+	if _model_url() == "" or _model_ready or not LocalModel.start():
+		return
+	_health_tries = 0
+	_poll_health()
+
+
+func _poll_health() -> void:
+	if _model_ready or _health == null or _health_tries >= 60:
+		return
+	_health_tries += 1
+	_health.request(_model_url() + "/health")
+
+
+func _on_health(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
+		_model_ready = true
+		return
+	get_tree().create_timer(2.0).timeout.connect(_poll_health)
+
+
+## The words the learner knows, folded, for checking the model's reply (0.9.86): every form of a lexicon word the
+## learner has learned (Learner.knowledge), as Dialogue.words folds them.
+func _llm_allowed() -> Dictionary:
+	var known: Dictionary = Learner.knowledge()
+	var allowed: Dictionary = {}
+	for form in Content.form_index:
+		for id in Content.form_index[form]:
+			if known.has(id):
+				for w in str(form).split(" ", false):
+					allowed[Dialogue.fold(str(w))] = true
+				break
+	return allowed
+
+
 ## Sends the talk to an Ollama-style local server (POST /api/chat). If the server
 ## is missing or slow, the offline answer is used instead.
 func _ask_model(you: String, rule: Dictionary) -> void:
 	while _history.size() > 12:
 		_history.pop_front()
-	var body := Dialogue.model_body(String(npc.get("name", "")), _history, String(Settings.values.get("llm_model", "")))
-	var err := _llm.request(_model_url() + "/api/chat", ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(body))
+	var body := Dialogue.model_body(String(npc.get("name", "")), _history, String(Settings.values.get("llm_model", "")), _talk_ctx())
+	var err := _llm.request(_model_url() + "/v1/chat/completions", ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(body))
 	if err != OK:
 		_finish_turn(you, rule)
 		return
@@ -1350,11 +1396,10 @@ func _on_model_reply(result: int, code: int, _headers: PackedStringArray, body: 
 		return
 	var content := ""
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
-		var parsed = JSON.parse_string(body.get_string_from_utf8())
-		if parsed is Dictionary:
-			var msg = parsed.get("message", {})
-			if msg is Dictionary:
-				content = String(msg.get("content", "")).strip_edges()
+		content = LocalModel.reply_text(body)
+	# The model's reply is shown only if it passes the checks; otherwise the rules' reply stays (0.9.86)
+	if content != "" and not Dialogue.llm_reply_ok(content, _llm_allowed()):
+		content = ""
 	var rule: Dictionary = pending.get("rule", {})
 	if content != "":
 		rule = rule.duplicate()

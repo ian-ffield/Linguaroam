@@ -37,7 +37,7 @@ var values := {
 	"whisper_model": "",          # e.g. /home/you/whisper.cpp/models/ggml-base.bin
 	"target_language": "sv",
 	"learner_name": "",
-	"llm_url": "",               # optional local language model, e.g. http://localhost:11434 (Ollama). Empty = off.
+	"llm_url": "http://127.0.0.1:8091",  # the local language model the game starts itself (scripts/core/local_model.gd). Empty = off.
 	"llm_model": "llama3.2",     # the model name the server knows
 }
 
