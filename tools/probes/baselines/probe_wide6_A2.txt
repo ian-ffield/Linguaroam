@@ -90,8 +90,8 @@
 == elsa
    NPC: Hej, hej! Jag heter Elsa. Vad heter du?
    You: Hej! Jag tycker om musik. Och du?
-   NPC: Jaså! Musik är härlig. Jag lyssnar mycket när jag går. Ja, jag tycker om det också!
-        (Really! Music is lovely. I listen a lot when I walk. Yes, I like it too!)
+   NPC: Jaså! Jag gillar musik! Jag lyssnar gärna när jag går. Ja, jag tycker om det också!
+        (Really! I like music! I listen gladly when I walk. Yes, I like it too!)
 == eva
    NPC: Hej! Jag heter Eva. Vad heter du?
    You: Hej! Hur säger man tack på engelska?

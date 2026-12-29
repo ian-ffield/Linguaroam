@@ -111,7 +111,7 @@ const TOPICS: Array = [
 	{"keys": ["hund", "hundar", "hunden"], "sv": "Hundar är fina. Jag går ofta en promenad med min hund.", "en": "Dogs are lovely. I often take a walk with my dog."},
 	{"keys": ["djur", "fagel", "faglar"], "sv": "Djur är fina. Fåglarna i parken sjunger på morgonen.", "en": "Animals are lovely. The birds in the park sing in the morning."},
 	{"keys": ["fika", "kaffe", "bulle", "bullar", "kanelbulle", "kanelbullar"], "sv": "Fika är det bästa! En kaffe och en bulle, varje dag.", "en": "Fika is the best! A coffee and a bun, every day."},
-	{"keys": ["musik", "sjunga", "sang", "lat", "gitarr", "spela"], "sv": "Musik är härlig. Jag lyssnar mycket när jag går.", "en": "Music is lovely. I listen a lot when I walk."},
+	{"keys": ["musik", "sjunga", "sang", "lat", "gitarr", "spela"], "sv": "Jag gillar musik! Jag lyssnar gärna när jag går.", "en": "I like music! I listen gladly when I walk."},
 	{"keys": ["fotboll"], "sv": "Fotboll är kul! Jag tittar gärna på matcher.", "en": "Football is fun! I like to watch matches."},
 	{"keys": ["fotboll", "sport", "trana", "tranar", "lopning", "springa", "springer", "gym", "gymmet"], "sv": "Jag tränar gärna. Det är bra för kroppen.", "en": "I like to work out. It's good for the body."},
 	{"keys": ["film", "filmer", "serie", "serier", "tv", "bio"], "sv": "Jag tittar på film ibland, mest på kvällen.", "en": "I watch films sometimes, mostly in the evening."},
@@ -148,6 +148,8 @@ const PLACES: Array = [
 		"sv": "Dansbanan ligger i parken, öster om torget.", "en": "The dance pavilion is in the park, east of the square."},
 	{"id": "sfi", "keys": ["sfi", "skola", "skolan", "klassrum", "klassrummet"],
 		"sv": "SFI ligger nära stationen, söder om torget.", "en": "SFI is near the station, south of the square."},
+	{"id": "pharmacy", "keys": ["apotek", "apoteket"],
+		"sv": "Apoteket finns i stan. Titta på stadskartan, så ser du var det ligger.", "en": "The pharmacy is in town. Look at the city map to see where it is."},
 	{"id": "shed", "keys": ["tradgard", "tradgarden", "kolonin", "gemenskapstradgarden"],
 		"sv": "Trädgården ligger väster om torget.", "en": "The gardens are west of the square."},
 	{"id": "terminal", "keys": ["hamn", "hamnen", "farja", "farjan", "terminal", "terminalen"],
@@ -1121,9 +1123,18 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	# "Är kanelbullen god?" asks about the taste, not an order (0.9.91)
 	if _any(f, ["god", "gott", "goda"]) and "?" in seg and len(find_products(f, ctx.get("all_products", []))) > 0:
 		return [{"k": "statement", "sv": "Ja, den är jättegod!", "en": "Yes, it's really good!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "När stänger affären?" and "När öppnar caféet?": the signs say when (world.json: shop open 8-22, café open 7-18)
+	if _any(f, ["oppnar", "stanger", "oppet", "oppettider"]) and not (bool(ctx.get("at_work", false)) and str(ctx.get("service", "")) in ["cafe", "food"]):
+		if _any(f, ["affar", "affaren", "butik", "butiken", "livs", "mataffar", "mataffaren"]):
+			return [{"k": "statement", "sv": "Mataffären har öppet från åtta på morgonen till tio på kvällen.", "en": "The grocery store is open from eight in the morning to ten in the evening.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		if _any(f, ["cafe", "cafet", "cafeet", "kafe", "kafet", "kafeet", "konditoriet", "fiket"]):
+			return [{"k": "statement", "sv": "Konditoriet har öppet från sju på morgonen till sex på kvällen.", "en": "The pastry shop is open from seven in the morning to six in the evening.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Vad ska jag göra?" after a pain: rest, and see a doctor if it does not get better (0.9.91)
 	if _any(f, ["gora"]) and _any(f, ["vad"]) and str(st.get("said", "")) == "pain":
 		return [{"k": "statement", "sv": "Vila lite och drick varmt. Om det inte blir bättre, gå till läkaren.", "en": "Rest a little and drink something warm. If it does not get better, see a doctor.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad ska jag undvika?" after a pain: no running and no heavy lifting until it is better
+	if _any(f, ["undvika", "undvik"]) and _any(f, ["vad"]) and str(st.get("said", "")) == "pain":
+		return [{"k": "statement", "sv": "Undvik att springa och att lyfta tungt tills det känns bättre.", "en": "Avoid running and lifting heavy things until it feels better.", "tag": "pain", "q_sv": "", "q_en": "", "t": seg}]
 	# "Vad ska jag ta?" after a pain: the pharmacy knows what helps (0.9.91)
 	if _any(f, ["ta"]) and _any(f, ["vad"]) and str(st.get("said", "")) == "pain":
 		return [{"k": "statement", "sv": "Fråga på apoteket, de vet vad som hjälper.", "en": "Ask at the pharmacy, they know what helps.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
@@ -1164,7 +1175,7 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 		return [{"k": "statement", "sv": "Tyvärr, jag lånar inte ut min cykel. Fråga i cykelbutiken!", "en": "Sorry, I don't lend out my bike. Ask at the bicycle shop!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Kan jag träna ändå?" after an injury: rest first (0.9.90)
 	if _injury_train(f, st):
-		return [{"k": "statement", "sv": "Vänta tills det blir bättre, sen tränar du försiktigt!", "en": "Wait until it gets better, then train carefully!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		return [{"k": "statement", "sv": "Vänta tills det blir bättre, sen tränar du försiktigt!", "en": "Wait until it gets better, then train carefully!", "tag": "pain", "q_sv": "", "q_en": "", "t": seg}]
 	var out: Array = _detect(seg, f, st, ctx)
 	if len(out) > 0:
 		# A greeting followed by an origin phrase ("Hej från Arizona") keeps the phrase as unknown, so the talk says it did
@@ -1372,10 +1383,10 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	elif (rides and (_ph(f, "nar gar") or _ph(f, "nar kommer") or _ph(f, "vilken tid") or _ph(f, "nar avgar") or _ph(f, "vart gar") or _ph(f, "vad tid"))) \
 			or _ph(f, "vilket spar") or _ph(f, "vilket tag") or _ph(f, "vilken tag") or _ph(f, "nasta tag") or bus_q or _any(f, ["perrong", "perrongen", "perrongerna"]):
 		out.append({"k": "train"})
-	elif _looks_for(f):
+	elif _looks_for(f) or _ph(f, "hur langt"):
 		var place: Dictionary = _place(f)
 		if len(place) > 0:
-			out.append({"k": "directions", "place": place})
+			out.append({"k": "directions", "place": place, "far": _ph(f, "hur langt")})
 
 	# "Kan jag få ett kvitto?", "Kan jag prova den?" and "Var är kassan?" at the till and in the clothes shop (0.9.71)
 	if _any(f, ["kvitto", "kvittot", "kvitton"]):
@@ -2728,7 +2739,8 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			else:
 				_say(r, "Det är precis här, bakom mig.", "It's right here, behind me.")
 		else:
-			_say(r, str(place["sv"]), str(place["en"]))
+			var far: bool = bool(m.get("far", false))
+			_say(r, ("Det är inte långt. " if far else "") + str(place["sv"]), ("It's not far. " if far else "") + str(place["en"]))
 	elif k == "weather":
 		# 0.9.49: the weather they name comes first ("Det regnar" is answered about rain, even if the sun is out)
 		var said: Array = words(str(m.get("t", "")))
