@@ -20,7 +20,8 @@ static func segments(text: String) -> Array:
 	for ch in text:
 		if END_MARKS.contains(ch):
 			if cur.strip_edges() != "":
-				out.append(cur.strip_edges())
+				# A question keeps its "?", as the splitter in dialogue.gd does, so it can still be told from a statement
+				out.append(cur.strip_edges() + ("?" if ch == "?" else ""))
 			cur = ""
 		else:
 			cur += ch

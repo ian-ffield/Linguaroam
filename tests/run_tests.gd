@@ -71,7 +71,7 @@ func _test_checker() -> void:
 	check(AnswerChecker.check("En kafe, tack", acc, acc[0]).verdict == "close", "small spelling slip is accepted")
 	var g := AnswerChecker.check("En te, tack", acc, acc[0])
 	check(g.verdict == "wrong" and g.error_type == "gender", "en/ett mix-up detected")
-	var wo := AnswerChecker.check("Jag kan betala med kort?", acc, acc[2])
+	var wo := AnswerChecker.check("Jag kan betala med kort?", acc, acc[2], {}, {"strict": true})
 	check(wo.verdict == "wrong" and wo.error_type == "word_order", "word order detected")
 	check(AnswerChecker.is_success(AnswerChecker.check("En kaffe", acc, acc[0])), "missing 'tack' is accepted")
 	check(AnswerChecker.check("Ja, en kaffe tack", acc, acc[0]).verdict == "correct", "polite filler words are fine")
@@ -86,7 +86,7 @@ func _test_checker() -> void:
 	check(ty.verdict == "close" and ty.message.contains("tack"), "one-letter typo is pointed out, not wrong")
 	check(AnswerChecker.check("Ja garna", ["Ja, gärna!"], "Ja, gärna!").verdict == "close", "missing å/ä/ö dots is a typo")
 	check(AnswerChecker.check("Hej jag heter Kim", ["Hej, jag heter *"], "Hej, jag heter Alex.").verdict == "correct", "wildcard reply")
-	check(AnswerChecker.check("Pizza", acc, acc[0]).error_type == "vocab", "unrelated answer is a vocab error")
+	check(AnswerChecker.check("Pizza", acc, acc[0], {}, {"strict": true}).error_type == "vocab", "unrelated answer is a vocab error")
 
 
 func _test_picker() -> void:
