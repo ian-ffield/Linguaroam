@@ -1045,8 +1045,20 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	if str(ctx.get("service", "")) == "library":
 		if _any(f, ["engelska"]) and _any(f, ["bok", "bocker", "boken"]):
 			return [{"k": "statement", "sv": "Titta i hyllorna, där står böckerna!", "en": "Look on the shelves, the books are there!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		if _ph(f, "hur lange") and _any(f, ["lana", "lanar", "lanetiden"]):
+			return [{"k": "statement", "sv": "Det står vid disken, där får du veta.", "en": "It is written at the desk, you can find out there.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		if _ph(f, "kan jag lana"):
 			return [{"k": "statement", "sv": "Ja, visst! Välj en bok och kom till disken.", "en": "Yes, of course! Choose a book and come to the desk.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Har du hört något nytt?": nothing new, and the question goes back (round 32)
+	if _ph(f, "har du hort") and not _any(f, ["talas"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Nej, inget nytt just nu. Och du?", "en": "No, nothing new right now. And you?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad säger folk?": the town talks about the weather (round 32)
+	if _ph(f, "vad sager folk"):
+		return [{"k": "statement", "sv": "Folk pratar mest om vädret, som vanligt!", "en": "People mostly talk about the weather, as usual!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# A time said on its own ("Klockan fyra, tack.") is agreed when no plan is open (round 32)
+	if _any(f, ["klockan"]) and _has_time(f) and len(f) <= 3 and "?" not in seg and not _plan_verb(f) and str(st.get("proposal", {}).get("act", "")) == "" \
+			and str(st.get("pending", {}).get("t", "")) != "plan_when":
+		return [{"k": "statement", "sv": "Okej, det passar bra!", "en": "Okay, that suits me!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# A lone "Varför?" asks why about what was just said (round 30)
 	if len(f) == 1 and str(f[0]) == "varfor":
 		return [{"k": "statement", "sv": "För att jag tycker om det!", "en": "Because I like it!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
@@ -1308,6 +1320,9 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 			if int(guess["d"]) <= 1:
 				return _with_text(again, seg)
 			return _with_text([{"k": "maybe", "word": str(guess["shown"]), "moves": again}], seg)
+	var away: Array = _unstocked_only(f, ctx)
+	if len(away) > 0 and not _any(f, ["bara"]) and str(st.get("pending", {}).get("t", "")) not in ["confirm", "choose"]:
+		return _with_text(away, seg)
 	return [{"k": "unknown", "t": seg}]
 
 
@@ -1477,8 +1492,9 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		out.append({"k": "day"})
 	# "Hur länge är gymmet öppet?" and "När öppnar ni?": the hours are not told here (0.9.72)
 	if (_any(f, ["oppet", "oppna", "stanger"]) and _any(f, ["lange", "nar", "tider", "sent", "nu", "ar"])) or _ph(f, "nar oppnar") or _ph(f, "nar stanger") \
-			or (_any(f, ["tider"]) and _any(f, ["har"]) and not _any(f, ["tag", "buss", "bussen"])):
-		out.append({"k": "hours"})
+			or (_any(f, ["tider"]) and _any(f, ["har"]) and not _any(f, ["tag", "buss", "bussen"])) \
+			or (_any(f, ["kvallen", "kvall"]) and _any(f, ["kan"]) and not _any(f, ["vi", "traffas", "ses", "ska"])):
+		out.append({"k": "hours", "evening": _any(f, ["kvallen", "kvall"])})
 	# Discounts ("Kan jag få rabatt?") are asked of the staff; a train that is late ("Är tåget försenat?") is on the station board (0.9.84)
 	# Lockers, machines and gym clothes are for the staff too (0.9.84)
 	if _any(f, ["rabatt", "biljettpriset", "las", "skapet", "maskin", "benen", "traningsklader", "pappmugg", "fonstret", "handduk"]) or _ph(f, "visa mig"):
@@ -1493,7 +1509,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		out.append({"k": "train_wait"})
 	var rides: bool = "tag" in f or "taget" in f or "buss" in f or "bussen" in f or "farjan" in f
 	# "Går den här bussen till centrum?" is asked where the times are: the station board (0.9.72)
-	var bus_q: bool = is_q and rides and "till" in f and _any(f, ["gar", "kor"])
+	var bus_q: bool = is_q and rides and (("till" in f and _any(f, ["gar", "kor"])) or _any(f, ["stannar", "hallplatsen"]))
 	var unsold_place: String = _unsold_town(f, ctx)
 	if unsold_place != "":
 		out.append({"k": "not_sold_town", "place": unsold_place, "items": find_products(["uppsala"], ctx.get("products", []))})
@@ -1591,7 +1607,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		out.append({"k": "browse"})
 	if _ph(f, "jag forstar") and not ("inte" in f) and n <= 3:
 		out.append({"k": "understood"})
-	if _any(f, ["svenska", "svenskan"]) and _any(f, ["lara", "lar"]) and not is_q:
+	if _any(f, ["svenska", "svenskan"]) and _any(f, ["lara", "lar"]) and not is_q and not _ph(f, "lar mig"):
 		out.append({"k": "learn_wish"})
 	if _any(f, ["dyrt", "dyr", "dyra", "billigt", "billig", "billiga"]):
 		out.append({"k": "price_opinion", "cheap": _any(f, ["billigt", "billig", "billiga"]), "neg": "inte" in f, "q": is_q})
@@ -2007,7 +2023,7 @@ static func _feeling(f: Array) -> String:
 ## What a talk can propose, folded: the words for it and the activity they mean (0.9.79). "Fika" and "kaffe" are one
 ## plan, and so are the meal words. The reply keeps the words as the talk chooses them.
 const PLAN_ACTS: Dictionary = {"fika": "fika", "fikar": "fika", "fikat": "fika", "kaffe": "fika", "ata": "ata",
-	"middag": "ata", "lunch": "ata", "ses": "ses", "traffas": "ses"}
+	"middag": "ata", "lunch": "ata", "ses": "ses", "traffas": "ses", "fotboll": "ses"}
 ## The ways a person asks about a plan (folded phrases) (0.9.79).
 const PLAN_VERBS: Array = ["ska vi", "kan vi", "vill du", "vill ni", "ska du", "kan du", "passar", "funkar"]
 ## Words that name a day, or a part of the day (folded) (0.9.79).
@@ -2338,7 +2354,7 @@ static func _plan_no(m: Dictionary, st: Dictionary, r: Dictionary) -> void:
 
 ## "Vi ses" is a goodbye, unless it is a plan: "Ska vi ses på lördag?", or "Vi ses på fredag" after the NPC asked when (0.9.79).
 static func _goodbye_vi_ses(f: Array, st: Dictionary) -> bool:
-	if not _ph(f, "vi ses"):
+	if not (_ph(f, "vi ses") or (_ph(f, "ses vi") and not _has_time(f) and not _any(f, ["igen"]))):
 		return false
 	if _plan_verb(f):
 		return false
@@ -2507,9 +2523,10 @@ static func _resolve_pending(p: Dictionary, moves: Array, st: Dictionary, ctx: D
 			if not used and kp == "yes":
 				used = true
 				_ask(r, 6, "Bra! Vilken dag passar dig?", "Good! Which day suits you?", {"t": "plan_when", "act": act_p})
-			elif not used and kp == "no":
+			elif kp == "no":
+				if not used:
+					_ask(r, 6, "Okej. Vilken dag passar dig då?", "Okay. Which day suits you then?", {"t": "plan_when", "act": act_p})
 				used = true
-				_ask(r, 6, "Okej. Vilken dag passar dig då?", "Okay. Which day suits you then?", {"t": "plan_when", "act": act_p})
 			else:
 				left.append(m)
 		return left
@@ -2810,16 +2827,29 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 	elif k == "swish":
 		r["business"] = true
 		_say(r, "Swish tar vi inte, men du kan betala med kort.", "We don't take Swish, but you can pay by card.")
-	elif k == "hours" and bool(ctx.get("at_work", false)) and str(ctx.get("service", "")) in ["cafe", "food"]:
+	elif k == "hours" and bool(ctx.get("at_work", false)):
 		# The person works here: the hours are on the door, not "ask the staff" (0.9.91)
-		_say(r, "Öppettiderna står på dörren!", "The opening hours are on the door!")
+		var door: bool = str(ctx.get("service", "")) in ["cafe", "food"]
+		if door and bool(m.get("evening", false)):
+			_say(r, "Kvällstiderna står också på dörren!", "The evening hours are on the door too!")
+		elif door:
+			_say(r, "Öppettiderna står på dörren!", "The opening hours are on the door!")
+		elif bool(m.get("evening", false)):
+			_say(r, "Kvällstiderna vet personalen också!", "The staff know the evening hours too!")
+		else:
+			_say(r, "Fråga personalen, de vet öppettiderna!", "Ask the staff, they know the opening hours!")
 	elif k == "ask_staff" and bool(ctx.get("at_work", false)):
 		# The person works here: the talk does not send them to the staff (0.9.91)
 		if _any(words(str(m.get("t", ""))), ["rabatt"]):
 			_say(r, "Rabatt ger vi tyvärr inte. Priserna är fasta.", "Sorry, we don't give discounts. The prices are fixed.")
+		elif _any(words(str(m.get("t", ""))), ["pengar", "tillbaka"]):
+			# A clerk does not know the refund rules by heart: a colleague does (round 32)
+			_say(r, "Pengar tillbaka får du fråga en kollega om, tyvärr.", "You have to ask a colleague about refunds, sorry.")
 		else:
 			_say(r, "Det vet jag inte, tyvärr.", "I don't know, sorry.")
-	elif k == "hours" or k == "ask_staff":
+	elif k == "hours":
+		_say(r, "Fråga personalen om öppettiderna!", "Ask the staff about the opening hours!")
+	elif k == "ask_staff":
 		_say(r, "Det vet jag inte, tyvärr. Fråga personalen!", "I don't know, sorry. Ask the staff!")
 	elif k == "platform":
 		r["answered"] = true
@@ -3566,6 +3596,16 @@ const ORDER_BREAKS: Array = ["och", "med", "tack", "eller", "i", "for", "ja", "n
 ## Some of an order is sold here and some is not (round 23). Each part that is not sold here is answered as it would be on its
 ## own: a thing sold at another shop gets that shop's line (elsewhere), and a word the talk does not know is said back as not
 ## caught, never guessed at. It is called only for a buy move, so it reads the items after "en" or "ett" in an order.
+## An item this place does not stock, named on its own ("Och ett bröd."): the line for where it is sold (round 32).
+static func _unstocked_only(f: Array, ctx: Dictionary) -> Array:
+	var here: Array = ctx.get("products", [])
+	var missing: Array = []
+	for it in find_products(f, ctx.get("all_products", [])):
+		if not _same_product(it, here):
+			missing.append(it)
+	return _missing_moves(missing)
+
+
 static func _order_parts(f: Array, ctx: Dictionary, out: Array) -> void:
 	var here: Array = ctx.get("products", [])
 	var missing: Array = []
@@ -4139,8 +4179,8 @@ const KIN_REPLY: Dictionary = {
 	"son": ["Jag har ingen son, tyvärr. Har du någon?", "I don't have a son, sorry. Do you have one?"],
 	"fru": ["Jag har ingen fru, tyvärr. Är du gift?", "I'm not married, sorry. Are you married?"],
 	"man": ["Jag har ingen man, tyvärr. Är du gift?", "I don't have a husband, sorry. Are you married?"],
-	"mamma": ["Jag har ingen mamma att prata om, tyvärr. Har du en mamma?", "I don't have a mother to talk about, sorry. Do you have a mother?"],
-	"pappa": ["Jag har ingen pappa att prata om, tyvärr. Har du en pappa?", "I don't have a father to talk about, sorry. Do you have a father?"],
+	"mamma": ["Jag pratar inte om min mamma, tyvärr. Har du en mamma?", "I don't talk about my mother, sorry. Do you have a mother?"],
+	"pappa": ["Jag pratar inte om min pappa, tyvärr. Har du en pappa?", "I don't talk about my father, sorry. Do you have a father?"],
 	"barn": ["Jag har inga barn, tyvärr. Och du, har du barn?", "I don't have any children, sorry. And you, do you have children?"],
 	"syskon": ["Jag har inga syskon, tyvärr. Och du, har du syskon?", "I don't have any siblings, sorry. And you, do you have any?"],
 	"familj": ["Jag har tyvärr ingen familj att berätta om. Och du, har du familj?", "I don't have any family to tell you about, sorry. And you, do you have family?"],
