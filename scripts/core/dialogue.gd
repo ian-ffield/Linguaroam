@@ -1012,6 +1012,18 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 # "Har du något bra tips för att träna?" at the gym: a tip (0.9.91)
 	if _any(f, ["tips"]) and _any(f, ["trana", "tranar", "traning"]):
 		return [{"k": "statement", "sv": "Börja lugnt och värm upp först!", "en": "Start slowly and warm up first!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Har du några tips för att lära mig svenska?": a tip for learning Swedish (round 28)
+	if _any(f, ["tips"]) and _any(f, ["svenska", "lara"]):
+		return [{"k": "statement", "sv": "Prata lite varje dag, även när det känns svårt. Det hjälper mest!", "en": "Talk a little every day, even when it feels hard. That helps the most!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Hur var din helg?": a short answer about the weekend (round 28)
+	if _ph(f, "hur var din helg") or _ph(f, "hur var helgen"):
+		return [{"k": "statement", "sv": "Den var lugn och bra. Och din?", "en": "It was calm and good. And yours?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Kan du rekommendera ett bra ställe att äta?": a place to eat (round 28). "Vad rekommenderar du?" stays the shop's
+	if _any(f, ["rekommendera"]) and _any(f, ["stalle", "ata"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Prova konditoriet vid torget! De har goda bullar.", "en": "Try the pastry shop by the square! They have good buns.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad vill du ha till middag?": a meal answer, and the learner is asked back (round 28)
+	if _ph(f, "vad vill du ha") and _any(f, ["middag", "lunch", "frukost", "kvallen"]):
+		return [{"k": "statement", "sv": "Något varmt och gott, tror jag! Och du, vad vill du ha?", "en": "Something warm and tasty, I think! And you, what would you like?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 # "Vad är ditt favoritställe i stan?" is answered with a place (0.9.91)
 	if _any(f, ["favoritstalle", "favoritstallet", "favoritplats"]):
 		return [{"k": "statement", "sv": "Jag tycker om parken, den är fin!", "en": "I like the park, it's lovely!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
@@ -1113,6 +1125,9 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	# "Är det bra för kroppen?" is answered yes (0.9.91)
 	if _ph(f, "bra for kroppen"):
 		return [{"k": "statement", "sv": "Ja, det är bra för kroppen!", "en": "Yes, it's good for the body!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad ska jag göra om jag har feber?": health advice, not the talk's job offer (round 28)
+	if "?" in seg and _ph(f, "vad ska jag gora") and _any(f, ["feber", "ont", "sjuk", "hosta", "snuva"]):
+		return [{"k": "statement", "sv": "Vila och drick mycket vatten. Om det blir värre, gå till sjukhuset!", "en": "Rest and drink lots of water. If it gets worse, go to the hospital!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# What the person's profile says (round 26): their job, their home place, an instrument they play, weather they complain about
 	var jobs: Array = ctx.get("profile", {}).get("work", [])
 	var from_line: Array = ctx.get("profile", {}).get("from", [])
@@ -1143,6 +1158,11 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	if _ph(f, "har du sovit"):
 		return [{"k": "statement", "sv": "Ja, jag sov bra, tack!", "en": "Yes, I slept well, thanks!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Vad är din favoritmat?" is answered, and the learner is asked back (0.9.91)
+	# "Vad är din favoritfärg?" and "Vad är ditt favoritbröd?" (round 28): each is one compound word, so it is matched whole
+	if _any(f, ["favoritfarg", "favoritfargen"]):
+		return [{"k": "statement", "sv": "Jag tycker om blått! Och du?", "en": "I like blue! And you?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	if _any(f, ["favoritbrod", "favoritbrodet"]):
+		return [{"k": "statement", "sv": "Jag tycker om nybakat bröd! Och du?", "en": "I like freshly baked bread! And you?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	if _ph(f, "favoritmat") or _ph(f, "din favorit"):
 		return [{"k": "statement", "sv": "Jag tycker om pannkakor! Och du?", "en": "I like pancakes! And you?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Vad studerar du?" asked of the talk: what it studies (0.9.91)
@@ -1712,6 +1732,10 @@ static func _shop_moves(f: Array, st: Dictionary, ctx: Dictionary) -> Array:
 		for m in _missing_moves(other):
 			out.append(m)
 		return out
+	# "Var kan jag köpa blommor?": something this shop does not sell, asked where to buy it (round 28)
+	if _ph(f, "var kan jag kopa") and len(find_products(f, ctx.get("all_products", []))) == 0:
+		out.append({"k": "where_else"})
+		return out
 	var word_hit: Dictionary = _shop_word(f, ctx.get("shop_words", {}))
 	if len(word_hit) > 0:
 		out.append(word_hit)
@@ -2005,7 +2029,8 @@ static func _time_phrase(seg: String) -> String:
 ## fika. Returns [] when the clause is not about a plan.
 static func _plan_moves(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> Array:
 	var out: Array = []
-	if _any(f, NOT_PLAN):
+	# A recommendation or a "what do you want" question is not a plan (round 28)
+	if _any(f, NOT_PLAN) or _any(f, ["rekommendera"]) or _ph(f, "vad vill du ha"):
 		return out
 	var act: String = _plan_act(f)
 	var proposal: Dictionary = st.get("proposal", {})
@@ -2912,6 +2937,9 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			_say(r, "Det har jag tyvärr inte här. " + str(spot[0]), "Sorry, I don't have that here. " + str(spot[1]))
 		else:
 			_say(r, str(spot[0]), str(spot[1]))
+	elif k == "where_else":
+		r["business"] = true
+		_say(r, "Det säljer vi inte här. Fråga någon på torget!", "We don't sell that here. Ask someone in the square!")
 	elif k == "menu" or k == "buy_what":
 		_menu(k, st, ctx, r)
 	elif k == "pay":
