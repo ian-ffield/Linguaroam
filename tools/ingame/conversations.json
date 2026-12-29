@@ -251,6 +251,9 @@
         "Ja, mjölk, tack.",
         "Hur mycket kostar den?",
         "Tack!"
+      ],
+      "allow": [
+        "Do you have milk?"
       ]
     },
     {

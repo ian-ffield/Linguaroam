@@ -12,10 +12,15 @@ Usage:  python3 tools/test_ingame_talk.py       (GODOT env var, or the default p
         python3 tools/test_ingame_talk.py -v    (also prints every talk)
 
 Godot runs in a temporary HOME and XDG_DATA_HOME, so the owner's save folder is not touched.
-Exit code 0 = every talk ran and the mirror agrees, 1 = a line differs or is too long, 2 = Godot did not run.
+Every talk is also checked for curveball errors (talk_errors): a learner line the engine did not understand, a reply
+that answers nothing, the same reply twice in a row, a talk that ends on a line that is not a goodbye, and a goodbye
+that does not end the talk, and a reply that says the same sentence twice. A conversation may list lines where one of these is intended in "allow".
+Exit code 0 = every talk ran, the mirror agrees and there are no errors, 1 = a line differs, is too long or is an
+error, 2 = Godot did not run.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +51,44 @@ def mirror_npc_lines(eng, conv: dict) -> list:
         if r["close"]:
             break
     return lines
+
+
+GOODBYE_MARKS = ["hej", "ses", "adjö", "adjo", "ha det", "ha en bra", "tack för", "vi hörs", "går jag"]
+# Replies that answer nothing: the talk falls back on them instead of answering what was said
+SIDESTEPS = ["Jaså? Berätta mer!", "Mm.",
+             "Hmm, det vet jag inte säkert", "Det vet jag inte, tyvärr."]
+
+
+def talk_errors(conv: dict, turns: list) -> list:
+    """The curveball errors in one talk (see the docstring); each is one line naming the talk and the exchange."""
+    found = []
+    allow = set(conv.get("allow", []))
+    prev_npc = None
+    last_you = ""
+    closed = False
+    for x in turns:
+        if x["who"] == "you":
+            last_you = x["text"]
+            continue
+        text = x["text"]
+        where = "%s «%s» → «%s»" % (conv["id"], last_you, text)
+        if not x.get("understood", True) and last_you not in allow:
+            found.append("not understood: " + where)
+        if last_you not in allow and any(text.startswith(s) for s in SIDESTEPS):
+            found.append("answers nothing: " + where)
+        if text == prev_npc:
+            found.append("said twice in a row: " + where)
+        sentences = [w.strip() for w in re.split(r"[.!?]+", text) if w.strip()]
+        if len(sentences) != len(set(sentences)):
+            found.append("says the same sentence twice: " + where)
+        if x.get("close"):
+            closed = True
+            if not any(m in last_you.lower() for m in GOODBYE_MARKS):
+                found.append("talk ended without a goodbye: " + where)
+        prev_npc = text
+    if not closed and any(m in last_you.lower() for m in GOODBYE_MARKS):
+        found.append("goodbye did not end the talk: %s «%s»" % (conv["id"], last_you))
+    return found
 
 
 def main() -> int:
@@ -93,6 +136,7 @@ def main() -> int:
                 if x["who"] == "npc" and x.get("close"):
                     extra += "   [talk ends]"
                 print(tag + x["text"] + extra)
+        problems.extend(talk_errors(conv, turns))
         if godot_lines != mirror_lines:
             problems.append("%s: the Godot engine and the Python mirror differ:\n    godot:  %s\n    mirror: %s"
                             % (conv["id"], godot_lines, mirror_lines))
@@ -103,7 +147,7 @@ def main() -> int:
     print("ingame talks: %d conversations, %d learner lines, Godot ran them all" % (len(got), learner_lines))
     for p in problems:
         print("FAIL " + p)
-    print("mirror and word caps: %s" % ("OK" if not problems else "%d problem(s)" % len(problems)))
+    print("mirror, word caps and curveball errors: %s" % ("OK" if not problems else "%d problem(s)" % len(problems)))
     return 1 if problems else 0
 
 
