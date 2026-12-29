@@ -12,7 +12,7 @@ What exists in the game, as read from the source data and seen in the browser. S
 | Source package | linguaroam-0.9.83-qa11-candidate-source.zip (303 entries), extracted to /tmp/qa/r33/pristine/base (read-only) |
 | Working copy | /tmp/qa/r33/work (changes listed in linguaroam-qa12-cycle10.patch) |
 | Tests | 32 suites and validators. All exit 0 on the base and on the fixed copy (logs in /tmp/qa/r33/logs). |
-| Web folder (owner's PC) | /home/user/Downloads/linguaroam-web (not modified) |
+| Web folder (owner's PC) | <web-folder> (not modified) |
 | Served at | http://localhost:8000/index.html?v=13 (the server process on the owner's PC was not identified) |
 
 ### Web build

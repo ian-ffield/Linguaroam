@@ -91,7 +91,7 @@ Partial. The full survey (all 11 districts, every building interior, every windo
 ## ROUND 3 additions (QA AND REPAIR BRIEF, cycle 12)
 
 ### Build fingerprint (part 3)
-- Web folder /home/user/Downloads/linguaroam-web. Served at http://localhost:8000/index.html?v=20.
+- Web folder <web-folder>. Served at http://localhost:8000/index.html?v=20.
 - index.html 5,442 B, sha256 8c8fc6713c13d4dab7d4898ef29b10666f4a3ea07752ca3a46018c1edd718f5f, modified 2026-12-12 22:43:57 UTC.
 - index.js 315,645 B, sha256 ffc3898b59fba6f5af0c02f76e5ee526cc061e65c7d2d6f4f98186876cea15c4, modified 22:43:56 UTC.
 - index.pck 25,977,608 B, sha256 63c21668572e035fa423ee98b1c10cdebcb039a8911cf205e88be4f2a969bbdb, modified 22:43:56 UTC.
