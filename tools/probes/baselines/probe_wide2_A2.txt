@@ -266,8 +266,8 @@
    NPC: Hej, hej!
         (Hi there!)
    You: Hur gammal är du?
-   NPC: Haha! Det är en hemlighet.
-        (Haha! That's a secret.)
+   NPC: Jag är fyrtioåtta år.
+        (I'm forty-eight.)
    You: Hur många barn har du?
    NPC: Jag har inga barn, tyvärr. Och du, har du barn?
         (I don't have any children, sorry. And you, do you have children?)

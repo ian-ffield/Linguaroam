@@ -2591,7 +2591,13 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 					"free": ["Och du, vad gör du i helgen?", "And you, what do you do at the weekend?"]}
 			_ask(r, 4, str(qs[key][0]), str(qs[key][1]), {"t": "q", "id": back})
 	elif k == "q_age":
-		if mood == "grumpy":
+		# Each NPC has an age in the profile (chat.json). A grumpy one answers it tersely; the secret is kept only where there is none
+		var age_ans: Array = ctx.get("profile", {}).get("age", [])
+		if len(age_ans) == 2 and mood == "grumpy":
+			_say(r, str(age_ans[0]) + " Vad vill du?", str(age_ans[1]) + " What do you want?")
+		elif len(age_ans) == 2:
+			_say(r, str(age_ans[0]), str(age_ans[1]))
+		elif mood == "grumpy":
 			_say(r, "Det frågar man inte.", "You don't ask that.")
 		else:
 			_say(r, "Haha! Det är en hemlighet.", "Haha! That's a secret.")
