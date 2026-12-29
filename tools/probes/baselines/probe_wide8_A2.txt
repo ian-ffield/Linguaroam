@@ -1,0 +1,148 @@
+== maja
+   NPC: Hej! Kan jag hjälpa dig med något?
+   You: Hej! Jag vill köpa mjölk och två bröd.
+   NPC: En liter mjölk och två bröd! Det blir 98 kronor. Varsågod! Jag lägger det i en påse åt dig. Något annat?
+        (Milk and 2 × loaf of bread! That's 98 kronor. Here you go! I'll put it in a bag for you. Anything else?)
+   You: Vad kostar det?
+   NPC: Det blir 98 kronor.
+        (That comes to 98 kronor.)
+== maja
+   NPC: Hej! Kan jag hjälpa dig med något?
+   You: Hej! Jag vill köpa mjölk och två bröd.
+   NPC: En liter mjölk och två bröd! Det blir 98 kronor. Varsågod! Jag lägger det i en påse åt dig. Något annat?
+        (Milk and 2 × loaf of bread! That's 98 kronor. Here you go! I'll put it in a bag for you. Anything else?)
+   You: Hur mycket blir det totalt?
+   NPC: Det blir 98 kronor.
+        (That comes to 98 kronor.)
+== astrid
+   NPC: Hej! Vad får det lov att vara?
+   You: Hej! Jag tar en kaffe.
+   NPC: En kaffe! Det blir 40 kronor. Varsågod! Något annat?
+        (Coffee! That's 40 kronor. Here you go! Anything else?)
+   You: Vad kostar det?
+   NPC: Det blir 40 kronor.
+        (That comes to 40 kronor.)
+== astrid
+   NPC: Hej! Vad får det lov att vara?
+   You: Hej! Jag tar en kaffe.
+   NPC: En kaffe! Det blir 40 kronor. Varsågod! Något annat?
+        (Coffee! That's 40 kronor. Here you go! Anything else?)
+   You: Vad kostar en kanelbulle?
+   NPC: En kanelbulle kostar 45 kronor.
+        (Cinnamon bun (kanelbulle) costs 45 kronor.)
+== nurse
+   NPC: Hej! Jag heter Nurse. Vad heter du?
+   You: Hej! Jag mår dåligt.
+   NPC: Åh nej. Jag hoppas att det blir bättre snart. Vad har hänt?
+        (Oh no. I hope it gets better soon. What happened?)
+   You: Ja, tack.
+   NPC: Berätta gärna!
+        (Please, tell me!)
+== nurse
+   NPC: Hej! Jag heter Nurse. Vad heter du?
+   You: Hej! Jag mår dåligt.
+   NPC: Åh nej. Jag hoppas att det blir bättre snart. Vad har hänt?
+        (Oh no. I hope it gets better soon. What happened?)
+   You: Jag har feber.
+   NPC: Åh nej, du har feber! Vila och drick mycket vatten. Har du tagit något för det?
+        (Oh no, you have a fever! Rest and drink plenty of water. Have you taken anything for it?)
+== viktor
+   NPC: Hej. Ska du träna?
+   You: Hej! Jag vill bli medlem.
+   NPC: Ett gymkort kostar 150 kronor i veckan. Vill du köpa ett?
+        (A gym card costs 150 kronor a week. Would you like to buy one?)
+   You: Ja, tack.
+   NPC: Varsågod, här är ditt gymkort! Nu kan du träna här i sju dagar.
+        (Here is your gym card! Now you can work out here for seven days.)
+   You: Vad kostar det?
+   NPC: Det blir 150 kronor.
+        (That comes to 150 kronor.)
+== viktor
+   NPC: Hej. Ska du träna?
+   You: Hej! Vad kostar det att träna?
+   NPC: Ett gymkort kostar 150 kronor i veckan. Vill du köpa ett?
+        (A gym card costs 150 kronor a week. Would you like to buy one?)
+== erik
+   NPC: Hej. Vad vill du ha?
+   You: Hej! Vilket spår går tåget till Uppsala?
+   NPC: Nästa tåg till Uppsala går klockan 12.05 från spår ett. Det står på tavlan.
+        (The next train to Uppsala leaves at 12.05 from platform one. It's on the board.)
+== erik
+   NPC: Hej. Vad vill du ha?
+   You: Hej! Går tåget till Stockholm härifrån?
+   NPC: Till Stockholm har vi inga biljetter här. Vill du köpa en biljett till Uppsala C?
+        (We don't have tickets to Stockholm here. Would you like to buy a ticket to Uppsala C?)
+== eva
+   NPC: Hej! Jag heter Eva. Vad heter du?
+   You: Hej! Jag heter Lisa. Hur stavar man Lisa?
+   NPC: Trevligt att träffas, Lisa! Det stavas L-I-S-A.
+        (Nice to meet you, Lisa! It's spelled L-I-S-A.)
+== sven
+   NPC: Hej! Jag heter Sven. Vad heter du?
+   You: Hej! Jag är ny här.
+   NPC: Välkommen till Solberga! Det är en fin liten stad.
+        (Welcome to Solberga! It's a lovely little town.)
+   You: Var bor du?
+   NPC: Jag bor i en stuga i skogen. Och du, var bor du?
+        (I live in a cabin in the forest. And you, where do you live?)
+== omar
+   NPC: Hej! Jag heter Omar. Vad heter du?
+   You: Hej! Jag har precis flyttat hit.
+   NPC: Välkommen till Solberga! Det är en fin liten stad.
+        (Welcome to Solberga! It's a nice little town.)
+== kalle
+   NPC: Hej! Jag heter Kalle. Vad heter du?
+   You: Hej! Hur gammal är du?
+   NPC: Haha! Det är en hemlighet.
+        (Haha! That's a secret.)
+== elsa
+   NPC: Hej, hej! Jag heter Elsa. Vad heter du?
+   You: Hej! Jag är trött idag.
+   NPC: Åh, du är trött. Det är bra att vila lite. Har du sovit bra?
+        (Oh, you are tired. It's good to rest a little. Did you sleep well?)
+== karin
+   NPC: Hej! Jag heter Karin. Vad heter du?
+   You: Hej! Vad gör du i helgen?
+   NPC: Jag tränar ibland och handlar mat i helgen. Och du, vad gör du i helgen?
+        (I sometimes work out and shop for food at the weekend. And you, what do you do at the weekend?)
+== linnea
+   NPC: Hej! Jag heter Linnea. Vad heter du?
+   You: Hej! Vad ska du göra idag?
+   NPC: Jag jobbar här idag.
+        (I'm working here today.)
+== fatima
+   NPC: Hej! Jag heter Fatima. Vad heter du?
+   You: Hej! Vad heter du?
+   NPC: Jag heter Fatima. Och du?
+        (My name is Fatima. And you?)
+   You: Jag heter Lisa. Och du?
+   NPC: Trevligt att träffas, Lisa! Jag heter Fatima.
+        (Nice to meet you, Lisa! My name is Fatima.)
+== goran
+   NPC: Hej! Jag heter Goran. Vad heter du?
+   You: Hej! Jag tycker inte om att vänta.
+   NPC: Ingen fara, det tar inte lång tid!
+        (No worries, it won't take long!)
+   You: Hur länge tar det?
+   NPC: Det tar ungefär tio minuter.
+        (It takes about ten minutes.)
+== annika
+   NPC: Hej! Jag heter Annika. Vad heter du?
+   You: Hej! Har du något för huvudvärk?
+   NPC: Fråga på apoteket, de vet vad som hjälper.
+        (Ask at the pharmacy, they know what helps.)
+== student
+   NPC: Hej! Jag heter Student. Vad heter du?
+   You: Hej! Vad är det för fest här?
+   NPC: Hmm, det vet jag inte säkert. Vad heter du?
+        (Hmm, I'm not sure about that. What's your name?)
+== maja
+   NPC: Hej! Kan jag hjälpa dig med något?
+   You: Hej! Vad kostar ett bröd och en yoghurt tillsammans?
+   NPC: En yoghurt kostar 25 kronor. Ett bröd kostar 40 kronor.
+        (Yoghurt costs 25 kronor. Loaf of bread costs 40 kronor.)
+== maja
+   NPC: Hej! Kan jag hjälpa dig med något?
+   You: Hej! Har du mjölk utan laktos?
+   NPC: Nej, tyvärr, den sorten har vi inte. Vi har den vanliga.
+        (No, sorry, we don't have that kind. We have the usual one.)

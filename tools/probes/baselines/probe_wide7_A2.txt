@@ -1,0 +1,160 @@
+== astrid
+   NPC: Hej! Vad får det lov att vara?
+   You: Hej! Vad är en kanelbulle på engelska?
+   NPC: «kanelbulle» betyder «cinnamon bun» på engelska.
+        (“kanelbulle” means “cinnamon bun” in English.)
+== astrid
+   NPC: Hej! Vad får det lov att vara?
+   You: Hej! Vad kostar en kaffe?
+   NPC: En kaffe kostar 40 kronor.
+        (Coffee costs 40 kronor.)
+   You: Och en te?
+   NPC: En kopp te kostar 35 kronor.
+        (Tea costs 35 kronor.)
+   You: Okej, då tar jag en kaffe.
+   NPC: En kaffe! Det blir 40 kronor. Varsågod! Något annat?
+        (Coffee! That's 40 kronor. Here you go! Anything else?)
+== astrid
+   NPC: Hej! Vad får det lov att vara?
+   You: Hej! Jag tycker inte om kaffe.
+   NPC: Okej, då får du välja något annat! Vad vill du ha?
+        (Okay, then choose something else! What would you like?)
+== astrid
+   NPC: Hej! Vad får det lov att vara?
+   You: Hej! Vilka tider är ni öppna?
+   NPC: Öppettiderna står på dörren!
+        (The opening hours are on the door!)
+== astrid
+   NPC: Hej! Vad får det lov att vara?
+   You: Hej! Är det här kaffet varmt?
+   NPC: Ja, den är varm!
+        (Yes, it's hot!)
+== maja
+   NPC: Hej! Kan jag hjälpa dig med något?
+   You: Hej! Vad finns i kylen?
+   NPC: Vi har mjölk, yoghurt, ost, ägg, pastasallad, bröd och mycket mer. Vad vill du ha?
+        (We have milk, yoghurt, cheese, eggs, pasta salad, loaf of bread and much more. What would you like?)
+== maja
+   NPC: Hej! Kan jag hjälpa dig med något?
+   You: Hej! Jag vill köpa mjölk och två bröd.
+   NPC: En liter mjölk och två bröd! Det blir 98 kronor. Varsågod! Jag lägger det i en påse åt dig. Något annat?
+        (Milk and 2 × loaf of bread! That's 98 kronor. Here you go! I'll put it in a bag for you. Anything else?)
+   You: Vad kostar det?
+   NPC: Det blir 98 kronor.
+        (That comes to 98 kronor.)
+== maja
+   NPC: Hej! Kan jag hjälpa dig med något?
+   You: Hej! Kan jag betala kontant?
+   NPC: Ja, du kan betala med kontanter. Vad vill du köpa?
+        (Yes, you can pay in cash. What would you like to buy?)
+== maja
+   NPC: Hej! Kan jag hjälpa dig med något?
+   You: Hej! Är det dyrt här?
+   NPC: Nej, priset är rimligt.
+        (No, the price is reasonable.)
+== erik
+   NPC: Hej. Vad vill du ha?
+   You: Hej! Vilken tid går tåget till Uppsala?
+   NPC: Nästa tåg till Uppsala går klockan 12.05 från spår ett. Det står på tavlan.
+        (The next train to Uppsala leaves at 12.05 from platform one. It's on the board.)
+== erik
+   NPC: Hej. Vad vill du ha?
+   You: Hej! Jag vill köpa en biljett till Uppsala. Var är biljettautomaten?
+   NPC: En enkelbiljett till Uppsala C. 43 kronor. Här är din biljett. Trevlig resa! Automaten står där borta, vid ingången. Något annat?
+        (Single ticket to Uppsala C. 43 kronor. Here is your ticket. Have a nice trip! The machine is over there, by the entrance. Anything else?)
+== erik
+   NPC: Hej. Vad vill du ha?
+   You: Hej! Kan jag få ett dagkort, tack?
+   NPC: Ett dagkort. 180 kronor. Här är din biljett. Trevlig resa! Något annat?
+        (Day ticket (all trips today). 180 kronor. Here is your ticket. Have a nice trip! Anything else?)
+== viktor
+   NPC: Hej. Ska du träna?
+   You: Hej! Har du något bra tips för att träna?
+   NPC: Börja lugnt och värm upp först!
+        (Start slowly and warm up first!)
+== viktor
+   NPC: Hej. Ska du träna?
+   You: Hej! Jag vill bli medlem.
+   NPC: Ett gymkort kostar 150 kronor i veckan. Vill du köpa ett?
+        (A gym card costs 150 kronor a week. Would you like to buy one?)
+   You: Ja, tack. Hur mycket är det?
+   NPC: Varsågod, här är ditt gymkort! Nu kan du träna här i sju dagar. Ett gymkort kostar 150 kronor i veckan, som sagt. Vill du köpa ett?
+        (Here is your gym card! Now you can work out here for seven days. A gym card costs 150 kronor a week, as I said. Would you like to buy one?)
+== eva
+   NPC: Hej! Jag heter Eva. Vad heter du?
+   You: Hej! Vad är 'tack' på svenska?
+   NPC: «tack» betyder «thanks; please (when asking for something)» på engelska.
+        (“tack” means “thanks; please (when asking for something)” in English.)
+== elsa
+   NPC: Hej, hej! Jag heter Elsa. Vad heter du?
+   You: Hej Elsa! Vad är ditt favoritställe i stan?
+   NPC: Jag tycker om parken, den är fin!
+        (I like the park, it's lovely!)
+== elsa
+   NPC: Hej, hej! Jag heter Elsa. Vad heter du?
+   You: Hej! Jag har en katt.
+   NPC: Jaså, du har en katt! Vad roligt. Hur gammal är den?
+        (Oh, you have a cat! How nice. How old is it?)
+   You: Hur gammal är den?
+   NPC: Hmm, det vet jag inte säkert. Och du?
+        (Hmm, I'm not sure about that. And you?)
+== sven
+   NPC: Hej! Jag heter Sven. Vad heter du?
+   You: Hej! Vad gör du på fritiden?
+   NPC: Jag tränar ibland och handlar mat i helgen. Och du, vad gör du i helgen?
+        (I sometimes work out and shop for food at the weekend. And you, what do you do at the weekend?)
+== karin
+   NPC: Hej! Jag heter Karin. Vad heter du?
+   You: Hej! Jag är nervös för att prata svenska.
+   NPC: Ingen fara! Du gör det bra, och det blir lättare.
+        (No worries! You're doing well, and it gets easier.)
+== omar
+   NPC: Hej! Jag heter Omar. Vad heter du?
+   You: Hej! Jag tycker om att laga mat.
+   NPC: Det låter gott! Vad lagar du helst?
+        (That sounds good! What do you like to cook?)
+   You: Vad lagar du?
+   NPC: Jag lagar mest pasta och soppa!
+        (I mostly cook pasta and soup!)
+== linnea
+   NPC: Hej! Jag heter Linnea. Vad heter du?
+   You: Hej! Jag tycker om att läsa böcker.
+   NPC: Jaså! Böcker är fina. Biblioteket här är bra.
+        (Really! Books are nice. The library here is good.)
+== kalle
+   NPC: Hej! Jag heter Kalle. Vad heter du?
+   You: Hej! Vad heter du?
+   NPC: Jag heter Kalle. Och du?
+        (My name is Kalle. And you?)
+== fatima
+   NPC: Hej! Jag heter Fatima. Vad heter du?
+   You: Hej! Jag gillar att resa.
+   NPC: Jaså! Jag reser gärna. Sommaren är bäst för resor.
+        (Really! I like travelling. Summer is the best time for trips.)
+   You: Var har du rest?
+   NPC: Jag har rest till Italien och Grekland!
+        (I have travelled to Italy and Greece!)
+== annika
+   NPC: Hej! Jag heter Annika. Vad heter du?
+   You: Hej! Jag har ingen bil.
+   NPC: Det går bra! Man kan åka buss eller cykla.
+        (That's fine! You can take the bus or cycle.)
+== nurse
+   NPC: Hej! Jag heter Nurse. Vad heter du?
+   You: Hej! Jag har snuva.
+   NPC: Åh nej, du har snuva! Vila och drick varm te. Har du tagit något för det?
+        (Oh no, you have a cold! Rest and drink warm tea. Have you taken anything for it?)
+   You: Tack, hej då!
+   NPC: Hoppas att du mår bättre snart! Hej då! Vi ses!
+        (I hope you feel better soon! Bye! See you!)
+   [talk closed]
+== student
+   NPC: Hej! Jag heter Student. Vad heter du?
+   You: Hej! Hur länge har du bott här?
+   NPC: Jag har bott här länge. Många år!
+        (I've lived here a long time. Many years!)
+== goran
+   NPC: Hej! Jag heter Goran. Vad heter du?
+   You: Hej! Jag har glömt min nyckel.
+   NPC: Åh nej, du har glömt din nyckel. Det var tråkigt.
+        (Oh no, you forgot your key. That's a shame.)
