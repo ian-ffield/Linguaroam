@@ -1082,6 +1082,9 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 		return [{"k": "statement", "sv": "Jag tycker att Solberga är en fin liten stad!", "en": "I think Solberga is a nice little town!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 # "Pluggar du svenska?" asks whether the talk studies Swedish: it studies psychology (0.9.91)
 	if _ph(f, "pluggar du svenska"):
+		if not _is_student(ctx):
+			var jobs_v: Array = ctx.get("profile", {}).get("work", [])
+			return [{"k": "statement", "sv": "Nej. " + str(jobs_v[0]), "en": "No. " + str(jobs_v[1]), "tag": "", "q_sv": "Och du, hur går det med svenskan?", "q_en": "And you, how is your Swedish going?", "t": seg}]
 		return [{"k": "statement", "sv": "Nej, jag pluggar psykologi.", "en": "No, I study psychology.", "tag": "", "q_sv": "Och du, hur går det med svenskan?", "q_en": "And you, how is your Swedish going?", "t": seg}]
 # "Jag har tappat bort min telefon" said to the talk: a sympathy (0.9.91)
 	if _any(f, ["tappat"]) and _any(f, ["bort"]):
@@ -1090,7 +1093,7 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	if _ph(f, "var ar du") and _any(f, ["fran", "ifran"]) and "?" in seg:
 		return [{"k": "q_from"}]
 # "Hur mycket blir det totalt?" at the counter: the total of what was bought (0.9.91)
-	if bool(ctx.get("at_work", false)) and (_any(f, ["totalt", "tillsammans"]) or _ph(f, "hur mycket blir det")) and len(find_products(f, ctx.get("all_products", []))) == 0:
+	if bool(ctx.get("at_work", false)) and (_any(f, ["totalt", "tillsammans"]) or _ph(f, "hur mycket blir det") or _ph(f, "hur manga kronor blir det")) and len(find_products(f, ctx.get("all_products", []))) == 0:
 		return [{"k": "total", "t": seg}]
 	# "Jag har bara tio kronor" at the counter: a small sum buys little (0.9.91)
 	if bool(ctx.get("at_work", false)) and _any(f, ["kronor"]) and _any(f, ["bara"]) and len(find_products(f, ctx.get("all_products", []))) == 0:
@@ -1143,10 +1146,18 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	if _ph(f, "favoritmat") or _ph(f, "din favorit"):
 		return [{"k": "statement", "sv": "Jag tycker om pannkakor! Och du?", "en": "I like pancakes! And you?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Vad studerar du?" asked of the talk: what it studies (0.9.91)
-	if _ph(f, "vad studerar du") or _ph(f, "vad pluggar du") or _ph(f, "vad laser du"):
+	if _ph(f, "vad studerar du") or _ph(f, "vad pluggar du") or _ph(f, "vad laser du") or _ph(f, "pluggar du"):
 		var study: Array = ctx.get("profile", {}).get("study", [])
 		if len(study) == 2:
 			return [{"k": "statement", "sv": str(study[0]) + " Och du, vad pluggar du?", "en": str(study[1]) + " And you, what do you study?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		if not _is_student(ctx):
+			var jobs_s: Array = ctx.get("profile", {}).get("work", [])
+			var nej_sv: String = ""
+			var nej_en: String = ""
+			if _ph(f, "pluggar du") and not _ph(f, "vad pluggar du"):
+				nej_sv = "Nej. "
+				nej_en = "No. "
+			return [{"k": "statement", "sv": nej_sv + str(jobs_s[0]) + " Och du, vad pluggar du?", "en": nej_en + str(jobs_s[1]) + " And you, what do you study?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		return [{"k": "statement", "sv": "Jag pluggar psykologi. Och du, vad läser du?", "en": "I study psychology. And you, what do you study?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Jag mår dåligt" said as a fact: sympathy, and the talk asks what happened (0.9.91)
 	if _ph(f, "jag mar daligt") or _ph(f, "jag mar dalig"):
@@ -1368,6 +1379,10 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 			if str(w) in STATE_REPLY:
 				out.append({"k": "q_state", "w": str(w)})
 				return out
+	# "Vad har du på dig idag?": what the person is wearing (round 27)
+	if is_q and _ph(f, "pa dig"):
+		out.append({"k": "q_clothes"})
+		return out
 	if is_q and _ph(f, "varfor ar du"):
 		out.append({"k": "q_why"})
 		return out
@@ -1705,7 +1720,7 @@ static func _shop_moves(f: Array, st: Dictionary, ctx: Dictionary) -> Array:
 		out.append({"k": "price", "items": []})
 		return out
 	if "meny" in f or "menyn" in f or _ph(f, "dagens ratt") or _ph(f, "vad har ni") or _ph(f, "vad finns") or _ph(f, "vad saljer") or _ph(f, "vad kan jag kopa") \
-			or _ph(f, "vad rekommenderar") or _ph(f, "vad har du") or _ph(f, "vad kan jag fa") or _ph(f, "vad finns det") or _ph(f, "vad ar gott") or _ph(f, "vad ar bra") or _ph(f, "vad ar godast") or _ph(f, "vad ar bast") or _ph(f, "vad ska jag kopa"):
+			or _ph(f, "vad rekommenderar") or (_ph(f, "vad har du") and not _ph(f, "pa dig")) or _ph(f, "vad kan jag fa") or _ph(f, "vad finns det") or _ph(f, "vad ar gott") or _ph(f, "vad ar bra") or _ph(f, "vad ar godast") or _ph(f, "vad ar bast") or _ph(f, "vad ska jag kopa"):
 		out.append({"k": "menu"})
 		return out
 	if _ph(f, "nagot att ata") or _ph(f, "nagot att dricka") or _ph(f, "nat att ata") or _ph(f, "nat att dricka"):
@@ -2277,6 +2292,15 @@ static func _topic(f: Array) -> Dictionary:
 	return {}
 
 
+## Whether the person is a student (round 27). No job line, or a student's job line, keeps the psychology answer;
+## anyone else answers from their job line, so a hairdresser does not say she studies psychology.
+static func _is_student(ctx: Dictionary) -> bool:
+	var jobs: Array = ctx.get("profile", {}).get("work", [])
+	if len(jobs) != 2:
+		return true
+	return "student" in str(jobs[0]) or "plugg" in str(jobs[0])
+
+
 static func _has_topic(f: Array) -> bool:
 	return len(_topic(f)) > 0
 
@@ -2538,7 +2562,7 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 	var at_work: bool = bool(ctx.get("at_work", false))
 	if k.begins_with("me_") or k in ["intro", "topic", "ack", "yes", "no", "state", "nice", "weather"]:
 		r["social"] = true
-	if k in ["q_age", "q_family", "q_kin", "q_fact", "q_state", "q_why", "q_relative", "q_long", "opinion_q", "time", "day", "town_name", "train", "directions", "repeat", "slower", "lost", "meaning",
+	if k in ["q_age", "q_family", "q_kin", "q_fact", "q_state", "q_why", "q_clothes", "q_relative", "q_long", "opinion_q", "time", "day", "town_name", "train", "directions", "repeat", "slower", "lost", "meaning",
 			"how_say", "english", "maybe", "help", "recip", "bag", "hours", "ask_staff", "train_late", "train_wait", "free", "exchange", "swish", "size_no", "milk"]:
 		r["answered"] = true
 	if k == "greet":
@@ -2653,6 +2677,8 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 		_state_reply(m, r)
 	elif k == "q_why":
 		_why_reply(ctx, r)
+	elif k == "q_clothes":
+		_say(r, "Vanliga kläder idag. Och du?", "Just everyday clothes today. And you?")
 	elif k == "q_family" or k == "q_relative":
 		# Family is answered only from the person's profile (chat.json). Nothing in the data says where anyone's
 		# family is, so without a profile line the talk says it might tell another time. It used to claim "I have
@@ -3975,6 +4001,7 @@ const STATE_REPLY: Dictionary = {
 	"glad": ["Ja, jag är glad idag! Och du?", "Yes, I'm happy today! And you?"],
 	"ledsen": ["Nej, inte alls. Det är en bra dag. Och du?", "No, not at all. It's a good day. And you?"],
 	"sjuk": ["Nej, jag mår bra. Och du?", "No, I'm well. And you?"],
+	"arg": ["Nej, jag är inte arg. Bara lite trött. Och du?", "No, I'm not angry. Just a bit tired. And you?"],
 }
 
 # Answers about the NPC's own pets and relatives (0.9.85): [Swedish, English]. The profile's "pet" or "family" line
