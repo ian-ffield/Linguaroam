@@ -4,7 +4,7 @@ Status at this checkpoint: NOT READY AS A CANDIDATE. The survey and the deep pas
 
 ## 1. Build tested (part 3)
 
-- Web folder: /home/user/Downloads/linguaroam-web (connected). Not modified. Read-only listing and staging only.
+- Web folder: <web-folder> (connected). Not modified. Read-only listing and staging only.
 - Brief's fingerprint (last round): index.pck 25,977,128 bytes; index.* modified 2026-12-12 21:35 UTC.
 - Found: index.pck 25,977,608 bytes; index.wasm 37,902,138; index.js 315,645; all index.* modified 2026-12-12 22:12:08 to 22:12:09 UTC.
 - Result: the fingerprint CHANGED. The owner extracted a newer build at 22:12 UTC, after the brief. This is the build tested.
