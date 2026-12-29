@@ -23,7 +23,7 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = os.environ.get("GODOT", "/home/user/Downloads/Godot_v4.7.2-stable_linux.x86_64")
+GODOT = os.environ.get("GODOT", os.path.expanduser("~/Downloads/Godot_v4.7.2-stable_linux.x86_64"))
 
 
 def build_name() -> str:
