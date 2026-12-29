@@ -2235,8 +2235,13 @@ static func _family_alone(f: Array) -> bool:
 
 
 static func _topic(f: Array) -> Dictionary:
+	# "fotboll" is in two entries: the fan's line answers an opinion question ("Gillar du fotboll?"), and the training line
+	# answers everything else about football ("Spelar du fotboll?", "Fotboll på kvällen.") (round 25)
+	var opinion_q: bool = _any(f, ["gillar", "gilla", "tycker"])
 	for t in TOPICS:
 		if _any(f, t["keys"]):
+			if len(t["keys"]) == 1 and str(t["keys"][0]) == "fotboll" and not opinion_q:
+				continue
 			return t
 	return {}
 
