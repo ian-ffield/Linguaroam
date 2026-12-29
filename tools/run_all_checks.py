@@ -87,6 +87,8 @@ def main():
         name = os.path.basename(rel)
         if name in NEEDS_GODOT_OR_DISPLAY:
             status, detail, lines = "SKIP", "needs Godot or a display", []
+        elif name == "test_ingame_talk.py" and not (godot or os.environ.get("GODOT")):
+            status, detail, lines = "SKIP", "needs Godot (set GODOT or put it on PATH)", []
         else:
             status, detail, lines = run_check(os.path.join(ROOT, rel), EXTRA_ARGS.get(name, []))
         results.append((status, rel, detail, lines))
