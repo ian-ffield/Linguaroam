@@ -1035,6 +1035,18 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	# "Har du några tips för att lära mig svenska?": a tip for learning Swedish (round 28)
 	if _any(f, ["tips"]) and _any(f, ["svenska", "lara"]):
 		return [{"k": "statement", "sv": "Prata lite varje dag, även när det känns svårt. Det hjälper mest!", "en": "Talk a little every day, even when it feels hard. That helps the most!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# The gym: how long a card lasts, and what it includes (round 31). The card is offered again after the answer.
+	if str(ctx.get("service", "")) == "gym":
+		if _ph(f, "hur lange") and _any(f, ["medlem", "medlemskap", "gymkort", "kortet"]):
+			return [{"k": "gym_info", "sv": "Man betalar för en vecka i taget.", "en": "You pay for one week at a time.", "t": seg}]
+		if _ph(f, "vad ingar"):
+			return [{"k": "gym_info", "sv": "Allt på gymmet ingår, med vikter och maskiner!", "en": "Everything at the gym is included, with weights and machines!", "t": seg}]
+	# The library: books in English are on the shelves, and a book is lent at the desk (round 31)
+	if str(ctx.get("service", "")) == "library":
+		if _any(f, ["engelska"]) and _any(f, ["bok", "bocker", "boken"]):
+			return [{"k": "statement", "sv": "Titta i hyllorna, där står böckerna!", "en": "Look on the shelves, the books are there!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		if _ph(f, "kan jag lana"):
+			return [{"k": "statement", "sv": "Ja, visst! Välj en bok och kom till disken.", "en": "Yes, of course! Choose a book and come to the desk.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# A lone "Varför?" asks why about what was just said (round 30)
 	if len(f) == 1 and str(f[0]) == "varfor":
 		return [{"k": "statement", "sv": "För att jag tycker om det!", "en": "Because I like it!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
@@ -1332,7 +1344,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 			return out
 
 	# --- goodbyes
-	if _ph(f, "hej da") or "hejda" in f or "adjo" in f or (_any(f, ["hej"]) and _any(f, ["tack"]) and len(f) <= 2) or (len(f) == 1 and str(f[0]) == "ses") or _goodbye_vi_ses(f, st) or _ph(f, "ha det bra") or _ph(f, "ha det sa bra") \
+	if _ph(f, "hej da") or "hejda" in f or "adjo" in f or (_any(f, ["hej"]) and _any(f, ["tack"]) and len(f) <= 2) or (len(f) == 1 and str(f[0]) == "ses") or (_any(f, ["tack"]) and _ph(f, "da gar jag") and len(f) <= 4) or _goodbye_vi_ses(f, st) or _ph(f, "ha det bra") or _ph(f, "ha det sa bra") \
 			or _ph(f, "ha en bra dag") or _ph(f, "ha en fin dag") or _ph(f, "ha en trevlig dag") or _ph(f, "god natt") or _ph(f, "vi hors") or _ph(f, "pa aterseende") or "bye" in f:
 		out.append({"k": "bye"})
 		return out
@@ -1631,7 +1643,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	if light and (len(out) == 0 or n > 1):
 		var feel: String = _feeling(f)
 		var yes: bool = first in YES or _ph(f, "det vill jag") or _ph(f, "det gor jag") or _ph(f, "ja tack")
-		var no: bool = first in NO or _ph(f, "inte nu") or _ph(f, "det ar bra sa") or _ph(f, "det racker") or _ph(f, "ingenting") \
+		var no: bool = first in NO or _ph(f, "inte nu") or _ph(f, "har inte tid") or _ph(f, "det ar bra sa") or _ph(f, "det racker") or _ph(f, "ingenting") \
 				or _ph(f, "inget mer") or _ph(f, "inget annat") or _ph(f, "det behovs inte")
 		if _has_kind(out, "plan_no"):
 			no = false
@@ -1749,7 +1761,9 @@ static func _shop_moves(f: Array, st: Dictionary, ctx: Dictionary) -> Array:
 	if len(hits) > 0 and "mjolk" in f and "i" in f and _any(f, ["kan", "far"]) and str(ctx.get("service", "")) == "cafe":
 		out.append({"k": "milk", "items": hits})
 		return out
-	if len(hits) > 0 and not opinion:
+	if len(hits) > 0 and not opinion and _past_purchase(f):
+		out.append({"k": "understood"})
+	elif len(hits) > 0 and not opinion:
 		if asks_price:
 			out.append({"k": "price", "items": hits})
 		elif asks_where:
@@ -2034,6 +2048,11 @@ static func _is_num(tok: String) -> bool:
 	return true
 
 
+## "Jag har köpt en biljett" tells of a purchase already made (round 31).
+static func _past_purchase(f: Array) -> bool:
+	return _any(f, ["kopt", "kopte"]) and _any(f, ["har", "jag", "hade"]) and not _any(f, ["vill", "kan", "skulle"])
+
+
 static func _has_time(f: Array) -> bool:
 	for w in f:
 		var s: String = str(w)
@@ -2044,6 +2063,8 @@ static func _has_time(f: Array) -> bool:
 
 ## The time as the person wrote it: "på fredag eftermiddag" (0.9.79). "" when the clause names no time.
 static func _time_phrase(seg: String) -> String:
+	if _ph(words(seg), "nasta vecka"):
+		return "nästa vecka"
 	var raw: Array = _raw_tokens(seg)
 	var i: int = -1
 	for j in range(len(raw)):
@@ -2093,7 +2114,7 @@ static func _plan_moves(seg: String, f: Array, st: Dictionary, ctx: Dictionary) 
 		out.append({"k": "plan_no", "act": act, "phrase": phrase})
 	elif _plan_verb(f) and act != "" and not asks_when:
 		out.append({"k": "invite", "act": act, "phrase": phrase})
-	elif phrase != "" and _has_time(f) and (str(pending.get("t", "")) == "plan_when" or open_act != "") and (len(f) <= 5 or _plan_verb(f) or _any(f, ["kan", "passar", "funkar", "kommer", "ses", "vill"])):
+	elif phrase != "" and (_has_time(f) or _ph(f, "nasta vecka")) and (str(pending.get("t", "")) == "plan_when" or open_act != "") and (len(f) <= 5 or _plan_verb(f) or _any(f, ["kan", "passar", "funkar", "kommer", "ses", "vill"])):
 		# A long line with a time in it and no plan in it is a statement ("Jag cyklar varje morgon."), not the answer to "När passar det dig?" (0.9.89)
 		out.append({"k": "when_at", "phrase": phrase})
 	return out
@@ -2356,7 +2377,11 @@ static func _topic(f: Array) -> Dictionary:
 	# "fotboll" is in two entries: the fan's line answers an opinion question ("Gillar du fotboll?"), and the training line
 	# answers everything else about football ("Spelar du fotboll?", "Fotboll på kvällen.") (round 25)
 	var opinion_q: bool = _any(f, ["gillar", "gilla", "tycker"])
+	# "Vill du spela fotboll?" is football, not playing an instrument (round 31)
+	var sport: bool = "fotboll" in f and not _any(f, ["musik", "sjunga", "sang", "lat", "gitarr"])
 	for t in TOPICS:
+		if sport and "spela" in t["keys"]:
+			continue
 		if _any(f, t["keys"]):
 			if len(t["keys"]) == 1 and str(t["keys"][0]) == "fotboll" and not opinion_q:
 				continue
@@ -2993,6 +3018,10 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 	elif k == "where_else":
 		r["business"] = true
 		_say(r, "Det säljer vi inte här. Fråga någon på torget!", "We don't sell that here. Ask someone in the square!")
+	elif k == "gym_info":
+		r["answered"] = true
+		_say(r, str(m["sv"]), str(m["en"]))
+		_member(st, ctx, r, "")
 	elif k == "recommend":
 		r["business"] = true
 		var pick: Dictionary = ctx["products"][0]
