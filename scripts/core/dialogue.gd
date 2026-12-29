@@ -271,7 +271,27 @@ static func _opens_question(text: String) -> bool:
 	return len(ws) > 0 and str(ws[0]) in ["vad", "vem", "vilken", "vilket", "vilka", "hur", "var", "nar", "varfor", "kan", "ar", "har", "vill", "gor", "vet", "gillar", "tycker", "finns", "ska", "far", "bor", "jobbar", "kommer", "skulle"]
 
 
-static func turn(text: String, st: Dictionary, ctx: Dictionary) -> Dictionary:
+## "Jag vill ha en te... nej, en kaffe.": at the counter a "nej" with a thing after it is a correction, so the order is
+## what comes after it (round 30). "" when the turn is not a correction.
+static func _correction_tail(text: String, ctx: Dictionary) -> String:
+	if not bool(ctx.get("at_work", false)):
+		return ""
+	var at: int = text.to_lower().find("nej,")
+	if at < 0:
+		return ""
+	if len(find_products(words(text.substr(0, at)), ctx.get("all_products", []))) == 0:
+		return ""
+	var tail: String = text.substr(at + 4).strip_edges()
+	if len(find_products(words(tail), ctx.get("all_products", []))) == 0:
+		return ""
+	return tail
+
+
+static func turn(text_in: String, st: Dictionary, ctx: Dictionary) -> Dictionary:
+	var text: String = text_in
+	var tail: String = _correction_tail(text_in, ctx)
+	if tail != "":
+		text = tail
 	# On a returning visit the talk asks how the person is ("Hur är läget?"). A question typed then ("Kan du simma?") gets its
 	# own answer, not "Jaså, simma? Berätta mer!". "Bra, tack! Och du?" is still an answer to it (0.9.89)
 	if str(st.get("pending", {}).get("t", "")) == "how" and "?" in text and _opens_question(text) and not _is_how_text(text):
@@ -1015,6 +1035,12 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	# "Har du några tips för att lära mig svenska?": a tip for learning Swedish (round 28)
 	if _any(f, ["tips"]) and _any(f, ["svenska", "lara"]):
 		return [{"k": "statement", "sv": "Prata lite varje dag, även när det känns svårt. Det hjälper mest!", "en": "Talk a little every day, even when it feels hard. That helps the most!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# A lone "Varför?" asks why about what was just said (round 30)
+	if len(f) == 1 and str(f[0]) == "varfor":
+		return [{"k": "statement", "sv": "För att jag tycker om det!", "en": "Because I like it!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Hur lär jag mig bäst?": a study tip (round 30)
+	if _ph(f, "lar jag mig") and "?" in seg:
+		return [{"k": "statement", "sv": "Prata och lyssna varje dag! Det hjälper mest.", "en": "Talk and listen every day! That helps the most.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Vad heter jag?": the name the learner told the talk (round 29). Without one, the talk asks
 	if _ph(f, "vad heter jag") and "?" in seg:
 		var my_name: String = str(st.get("you_name", ""))
@@ -1306,7 +1332,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 			return out
 
 	# --- goodbyes
-	if _ph(f, "hej da") or "hejda" in f or "adjo" in f or (_any(f, ["hej"]) and _any(f, ["tack"]) and len(f) <= 2) or _goodbye_vi_ses(f, st) or _ph(f, "ha det bra") or _ph(f, "ha det sa bra") \
+	if _ph(f, "hej da") or "hejda" in f or "adjo" in f or (_any(f, ["hej"]) and _any(f, ["tack"]) and len(f) <= 2) or (len(f) == 1 and str(f[0]) == "ses") or _goodbye_vi_ses(f, st) or _ph(f, "ha det bra") or _ph(f, "ha det sa bra") \
 			or _ph(f, "ha en bra dag") or _ph(f, "ha en fin dag") or _ph(f, "ha en trevlig dag") or _ph(f, "god natt") or _ph(f, "vi hors") or _ph(f, "pa aterseende") or "bye" in f:
 		out.append({"k": "bye"})
 		return out
@@ -1438,7 +1464,8 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	if _ph(f, "vilken dag ar det") or _ph(f, "vad for dag ar det") or _ph(f, "vilket datum ar det") or _ph(f, "vad ar datum"):
 		out.append({"k": "day"})
 	# "Hur länge är gymmet öppet?" and "När öppnar ni?": the hours are not told here (0.9.72)
-	if (_any(f, ["oppet", "oppna", "stanger"]) and _any(f, ["lange", "nar", "tider", "sent", "nu", "ar"])) or _ph(f, "nar oppnar") or _ph(f, "nar stanger"):
+	if (_any(f, ["oppet", "oppna", "stanger"]) and _any(f, ["lange", "nar", "tider", "sent", "nu", "ar"])) or _ph(f, "nar oppnar") or _ph(f, "nar stanger") \
+			or (_any(f, ["tider"]) and _any(f, ["har"]) and not _any(f, ["tag", "buss", "bussen"])):
 		out.append({"k": "hours"})
 	# Discounts ("Kan jag få rabatt?") are asked of the staff; a train that is late ("Är tåget försenat?") is on the station board (0.9.84)
 	# Lockers, machines and gym clothes are for the staff too (0.9.84)
@@ -1462,11 +1489,13 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		out.append({"k": "platform"})
 	elif (rides and (_ph(f, "nar gar") or _ph(f, "nar kommer") or _ph(f, "vilken tid") or _ph(f, "nar avgar") or _ph(f, "vart gar") or _ph(f, "vad tid"))) \
 			or _ph(f, "vilket spar") or _ph(f, "vilket tag") or _ph(f, "vilken tag") or _ph(f, "nasta tag") or bus_q or _any(f, ["perrong", "perrongen", "perrongerna"]):
-		out.append({"k": "train"})
-	elif _looks_for(f) or _ph(f, "hur langt"):
+		out.append({"k": "train", "track": _ph(f, "vilket spar")})
+	elif _looks_for(f) or _ph(f, "hur langt") or _ph(f, "ar det langt"):
 		var place: Dictionary = _place(f)
 		if len(place) > 0:
 			out.append({"k": "directions", "place": place, "far": _ph(f, "hur langt")})
+		elif _ph(f, "hur langt") or _ph(f, "ar det langt"):
+			out.append({"k": "directions", "place": {}, "far": true})
 
 	# "Kan jag få ett kvitto?", "Kan jag prova den?" and "Var är kassan?" at the till and in the clothes shop (0.9.71)
 	if _any(f, ["kvitto", "kvittot", "kvitton"]):
@@ -1700,7 +1729,7 @@ static func _shop_moves(f: Array, st: Dictionary, ctx: Dictionary) -> Array:
 	var asks_where: bool = (("var" in f or "vart" in f) and ("finns" in f or "ar" in f or "ligger" in f or "hittar" in f or "star" in f or "har" in f)) \
 			or _ph(f, "letar efter") or _ph(f, "hittar inte")
 	var asks_have: bool = (_ph(f, "har ni") or _ph(f, "har du") or _ph(f, "finns det") or _ph(f, "saljer ni") or _ph(f, "saljer du") or _ph(f, "att ni har") or _ph(f, "stammer det")) \
-			and not _any(f, ["lange", "bott", "bor", "gammal", "gratis"])
+			and not _any(f, ["lange", "bott", "bor", "gammal", "gratis", "tider"])
 	var opinion: bool = _any(f, OPINION_VERBS) and ("du" in f) and not ("jag" in f)
 	# "Kaffet är gott!" is a remark about the product, not an order (0.9.71)
 	if len(hits) > 0 and (_at(f, "ar") > 0 or ("har" in f and not asks_have)) and _any(f, ["gott", "god", "goda", "bra", "fint", "fin", "fina"]) and not _any(f, WANT_WORDS):
@@ -1756,6 +1785,10 @@ static func _shop_moves(f: Array, st: Dictionary, ctx: Dictionary) -> Array:
 		return out
 	if asks_price and (("det" in f) or ("den" in f) or ("de" in f) or ("dom" in f) or n <= 3):
 		out.append({"k": "price", "items": []})
+		return out
+	# "Vad är gott?" and "Vad rekommenderar du?" at the counter name one thing the shop has (round 30)
+	if _ph(f, "vad rekommenderar") and bool(ctx.get("at_work", false)) and len(ctx.get("products", [])) > 0:
+		out.append({"k": "recommend"})
 		return out
 	if "meny" in f or "menyn" in f or _ph(f, "dagens ratt") or _ph(f, "vad har ni") or _ph(f, "vad finns") or _ph(f, "vad saljer") or _ph(f, "vad kan jag kopa") \
 			or _ph(f, "vad rekommenderar") or (_ph(f, "vad har du") and not _ph(f, "pa dig")) or _ph(f, "vad kan jag fa") or _ph(f, "vad finns det") or _ph(f, "vad ar gott") or _ph(f, "vad ar bra") or _ph(f, "vad ar godast") or _ph(f, "vad ar bast") or _ph(f, "vad ska jag kopa"):
@@ -2832,7 +2865,10 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 	elif k == "compliment":
 		_say(r, "Tack, vad roligt!", "Thanks, how nice!")
 	elif k == "train":
-		if str(ctx.get("service", "")) == "ticket":
+		if str(ctx.get("service", "")) == "ticket" and bool(m.get("track", false)):
+			# "Vilket spår?" is the track, not the time (round 30)
+			_say(r, "Spår ett. Det står på tavlan.", "Track one. It's on the board.")
+		elif str(ctx.get("service", "")) == "ticket":
 			_say(r, "Nästa tåg till Uppsala går klockan 12.05 från spår ett. Det står på tavlan.",
 				"The next train to Uppsala leaves at 12.05 from platform one. It's on the board.")
 		else:
@@ -2840,7 +2876,10 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 				"I don't know. Ask at the station: they have a board with all the times.")
 	elif k == "directions":
 		var place: Dictionary = m["place"]
-		if str(place["id"]) == str(ctx.get("place", "-")):
+		if len(place) == 0:
+			# "Hur långt är det?" with no place named: the talk asks where (round 30)
+			_say(r, "Det beror på vart du ska! Vart vill du gå?", "It depends on where you're going! Where do you want to go?")
+		elif str(place["id"]) == str(ctx.get("place", "-")):
 			if at_work:
 				_say(r, "Det är här! Du är framme.", "It's here! You've arrived.")
 			else:
@@ -2954,6 +2993,10 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 	elif k == "where_else":
 		r["business"] = true
 		_say(r, "Det säljer vi inte här. Fråga någon på torget!", "We don't sell that here. Ask someone in the square!")
+	elif k == "recommend":
+		r["business"] = true
+		var pick: Dictionary = ctx["products"][0]
+		_say(r, "Prova " + str(pick["def"]) + "! Det är gott.", "Try the " + str(pick["name_en"]) + "! It's good.")
 	elif k == "menu" or k == "buy_what":
 		_menu(k, st, ctx, r)
 	elif k == "pay":
