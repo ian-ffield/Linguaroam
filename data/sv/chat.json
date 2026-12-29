@@ -431,6 +431,10 @@
       "age": [
         "Jag är tjugotre år.",
         "I'm twenty-three."
+      ],
+      "play": [
+        "Ja, jag spelar gitarr!",
+        "Yes, I play guitar!"
       ]
     },
     "nils": {
@@ -505,6 +509,10 @@
       "age": [
         "Jag är sjutton år.",
         "I'm seventeen."
+      ],
+      "study": [
+        "Jag läser matte och svenska på gymnasiet.",
+        "I study maths and Swedish at upper secondary school."
       ]
     },
     "ingrid": {
