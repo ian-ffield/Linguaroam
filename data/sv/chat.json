@@ -163,6 +163,10 @@
       "from": [
         "Jag kommer från Göteborg.",
         "I'm from Gothenburg."
+      ],
+      "age": [
+        "Jag är femtiotvå år.",
+        "I'm fifty-two."
       ]
     },
     "maja": {
@@ -181,6 +185,10 @@
       "from": [
         "Jag kommer från Solberga.",
         "I'm from Solberga."
+      ],
+      "age": [
+        "Jag är tjugonio år.",
+        "I'm twenty-nine."
       ]
     },
     "erik": {
@@ -199,6 +207,10 @@
       "from": [
         "Härifrån.",
         "From here."
+      ],
+      "age": [
+        "Jag är femtioåtta år.",
+        "I'm fifty-eight."
       ]
     },
     "linnea": {
@@ -217,6 +229,10 @@
       "from": [
         "Jag kommer från Dalarna.",
         "I'm from Dalarna."
+      ],
+      "age": [
+        "Jag är sextiosex år.",
+        "I'm sixty-six."
       ]
     },
     "omar": {
@@ -235,6 +251,10 @@
       "from": [
         "Jag kommer från Syrien. Jag kom hit för tolv år sedan.",
         "I'm from Syria. I came here twelve years ago."
+      ],
+      "age": [
+        "Jag är trettiofyra år.",
+        "I'm thirty-four."
       ]
     },
     "sanna": {
@@ -253,6 +273,10 @@
       "from": [
         "Jag kommer från Stockholm.",
         "I'm from Stockholm."
+      ],
+      "age": [
+        "Jag är tjugosju år.",
+        "I'm twenty-seven."
       ]
     },
     "viktor": {
@@ -271,6 +295,10 @@
       "from": [
         "Jag kommer från Malmö.",
         "I'm from Malmö."
+      ],
+      "age": [
+        "Jag är trettiotre år.",
+        "I'm thirty-three."
       ]
     },
     "bosse": {
@@ -289,6 +317,10 @@
       "from": [
         "Jag kommer från Solberga. Alltid!",
         "I'm from Solberga. Always!"
+      ],
+      "age": [
+        "Jag är sextioett år.",
+        "I'm sixty-one."
       ]
     },
     "karin": {
@@ -307,6 +339,10 @@
       "from": [
         "Jag kommer från Uppsala.",
         "I'm from Uppsala."
+      ],
+      "age": [
+        "Jag är femtioett år.",
+        "I'm fifty-one."
       ]
     },
     "eva": {
@@ -325,6 +361,10 @@
       "from": [
         "Jag kommer från Chile, men jag har bott här länge.",
         "I'm from Chile, but I've lived here a long time."
+      ],
+      "age": [
+        "Jag är fyrtiofyra år.",
+        "I'm forty-four."
       ]
     },
     "sven": {
@@ -343,6 +383,10 @@
       "from": [
         "Jag kommer från Norrland.",
         "I'm from Norrland (the north of Sweden)."
+      ],
+      "age": [
+        "Jag är femtiosju år.",
+        "I'm fifty-seven."
       ]
     },
     "goran": {
@@ -361,6 +405,10 @@
       "from": [
         "Härifrån.",
         "From here."
+      ],
+      "age": [
+        "Jag är sjuttio år.",
+        "I'm seventy."
       ]
     },
     "elsa": {
@@ -379,6 +427,10 @@
       "from": [
         "Jag kommer från Umeå.",
         "I'm from Umeå."
+      ],
+      "age": [
+        "Jag är tjugotre år.",
+        "I'm twenty-three."
       ]
     },
     "nils": {
@@ -397,6 +449,10 @@
       "from": [
         "Jag kommer från Norge.",
         "I'm from Norway."
+      ],
+      "age": [
+        "Jag är femtiofem år.",
+        "I'm fifty-five."
       ]
     },
     "fatima": {
@@ -423,6 +479,10 @@
       "from": [
         "Jag kommer från Somalia, men Solberga är mitt hem nu.",
         "I'm from Somalia, but Solberga is my home now."
+      ],
+      "age": [
+        "Jag är trettiosex år.",
+        "I'm thirty-six."
       ]
     },
     "leo": {
@@ -441,6 +501,10 @@
       "from": [
         "Jag kommer från Solberga, typ.",
         "I'm from Solberga, like."
+      ],
+      "age": [
+        "Jag är sjutton år.",
+        "I'm seventeen."
       ]
     },
     "ingrid": {
@@ -459,6 +523,10 @@
       "from": [
         "Jag kommer från Solberga.",
         "I'm from Solberga."
+      ],
+      "age": [
+        "Jag är sjuttiotvå år.",
+        "I'm seventy-two."
       ]
     },
     "mohammed": {
@@ -477,6 +545,10 @@
       "from": [
         "Jag kommer från Irak, men nu är jag svensk!",
         "I'm from Iraq, but now I'm Swedish!"
+      ],
+      "age": [
+        "Jag är fyrtiofem år.",
+        "I'm forty-five."
       ]
     },
     "kalle": {
@@ -495,6 +567,10 @@
       "from": [
         "Jag kommer från Gotland.",
         "I'm from Gotland."
+      ],
+      "age": [
+        "Jag är trettionio år.",
+        "I'm thirty-nine."
       ]
     },
     "annika": {
@@ -513,6 +589,10 @@
       "from": [
         "Jag kommer från Värmland.",
         "I'm from Värmland."
+      ],
+      "age": [
+        "Jag är fyrtioåtta år.",
+        "I'm forty-eight."
       ]
     },
     "nurse": {
@@ -531,6 +611,10 @@
       "from": [
         "Jag kommer från Göteborg, men jag har bott här i många år.",
         "I'm from Gothenburg, but I've lived here for many years."
+      ],
+      "age": [
+        "Jag är fyrtioett år.",
+        "I'm forty-one."
       ]
     },
     "student": {
@@ -549,6 +633,10 @@
       "from": [
         "Jag kommer från en annan stad.",
         "I'm from another town."
+      ],
+      "age": [
+        "Jag är tjugotvå år.",
+        "I'm twenty-two."
       ]
     }
   }

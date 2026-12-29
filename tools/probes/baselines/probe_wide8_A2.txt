@@ -93,8 +93,8 @@
 == kalle
    NPC: Hej! Jag heter Kalle. Vad heter du?
    You: Hej! Hur gammal är du?
-   NPC: Haha! Det är en hemlighet.
-        (Haha! That's a secret.)
+   NPC: Jag är trettionio år.
+        (I'm thirty-nine.)
 == elsa
    NPC: Hej, hej! Jag heter Elsa. Vad heter du?
    You: Hej! Jag är trött idag.

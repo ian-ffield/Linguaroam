@@ -85,8 +85,8 @@
 == elsa
    NPC: Hej, hej! Jag heter Elsa. Vad heter du?
    You: Hej Elsa! Hur gammal är du?
-   NPC: Haha! Det är en hemlighet.
-        (Haha! That's a secret.)
+   NPC: Jag är tjugotre år.
+        (I'm twenty-three.)
 == elsa
    NPC: Hej, hej! Jag heter Elsa. Vad heter du?
    You: Hej! Jag tycker om musik. Och du?
