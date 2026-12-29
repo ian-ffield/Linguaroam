@@ -216,6 +216,185 @@
         "Hur länge har du jobbat här?",
         "Tack, hej!"
       ]
+    },
+    {
+      "id": "r30_astrid_change_mind",
+      "who": "astrid",
+      "at_work": true,
+      "lines": [
+        "Hej!",
+        "Jag vill ha en te... nej, en kaffe.",
+        "Och ett bröd.",
+        "Hur mycket blir det?",
+        "Tack!"
+      ]
+    },
+    {
+      "id": "r30_erik_next_train",
+      "who": "erik",
+      "at_work": true,
+      "lines": [
+        "Hej!",
+        "När går nästa tåg till Stockholm?",
+        "Och när kommer tåget tillbaka?",
+        "Vilket spår?",
+        "Tack, hej!"
+      ]
+    },
+    {
+      "id": "r30_maja_english",
+      "who": "maja",
+      "at_work": true,
+      "lines": [
+        "Hello!",
+        "Do you have milk?",
+        "Ja, mjölk, tack.",
+        "Hur mycket kostar den?",
+        "Tack!"
+      ]
+    },
+    {
+      "id": "r30_sven_plan",
+      "who": "sven",
+      "at_work": false,
+      "more": {
+        "service": "",
+        "place": "",
+        "products": []
+      },
+      "lines": [
+        "Hej Sven!",
+        "Kan vi träffas i morgon?",
+        "Vilken tid passar dig?",
+        "Klockan tio på torget.",
+        "Ses!"
+      ]
+    },
+    {
+      "id": "r30_elsa_repeat",
+      "who": "elsa",
+      "at_work": false,
+      "more": {
+        "service": "",
+        "place": "",
+        "products": []
+      },
+      "lines": [
+        "Hej Elsa!",
+        "Vad heter din mamma?",
+        "Har du syskon?",
+        "Förlåt, jag förstår inte.",
+        "Kan du säga det igen?"
+      ]
+    },
+    {
+      "id": "r30_karin_good",
+      "who": "karin",
+      "at_work": true,
+      "lines": [
+        "Hej!",
+        "Vad är gott?",
+        "Jag tar bröd.",
+        "Vad kostar det?",
+        "Tack, hej!"
+      ]
+    },
+    {
+      "id": "r30_viktor_hours",
+      "who": "viktor",
+      "at_work": true,
+      "lines": [
+        "Hej!",
+        "Vilka tider har ni?",
+        "Kan jag komma på kvällen?",
+        "Vad kostar det om jag är medlem?",
+        "Ha det bra!"
+      ]
+    },
+    {
+      "id": "r30_leo_why",
+      "who": "leo",
+      "at_work": false,
+      "more": {
+        "service": "",
+        "place": "",
+        "products": []
+      },
+      "lines": [
+        "Hej Leo!",
+        "Vad gör du?",
+        "Jag älskar hösten.",
+        "Varför?",
+        "Ha en bra dag!"
+      ]
+    },
+    {
+      "id": "r30_nils_bus",
+      "who": "nils",
+      "at_work": false,
+      "more": {
+        "service": "",
+        "place": "",
+        "products": []
+      },
+      "lines": [
+        "Hej!",
+        "Vet du var bussen stannar?",
+        "Tack. Hur långt är det?",
+        "Är det långt att gå?",
+        "Hej då!"
+      ]
+    },
+    {
+      "id": "r30_goran_mood",
+      "who": "goran",
+      "at_work": false,
+      "more": {
+        "service": "",
+        "place": "",
+        "products": []
+      },
+      "lines": [
+        "Hej Göran!",
+        "Hur mår du?",
+        "Jag är trött idag.",
+        "Jag är glad idag!",
+        "Hej då!"
+      ]
+    },
+    {
+      "id": "r30_annika_gossip",
+      "who": "annika",
+      "at_work": false,
+      "more": {
+        "service": "",
+        "place": "",
+        "products": []
+      },
+      "lines": [
+        "Hej Annika!",
+        "Har du hört något nytt?",
+        "Vad säger folk?",
+        "Jag vet inte.",
+        "Ses!"
+      ]
+    },
+    {
+      "id": "r30_eva_school",
+      "who": "eva",
+      "at_work": false,
+      "more": {
+        "service": "sfi",
+        "place": "sfi",
+        "products": []
+      },
+      "lines": [
+        "Hej Eva!",
+        "Jag heter Anna. Jag lär mig svenska.",
+        "Hur lär jag mig bäst?",
+        "Var är SFI?",
+        "Tack, hej då!"
+      ]
     }
   ]
 }

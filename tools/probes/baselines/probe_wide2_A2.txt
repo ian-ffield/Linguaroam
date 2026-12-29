@@ -157,8 +157,8 @@
 == erik
    NPC: Hej. Vad vill du ha?
    You: Vilket spår går tåget från?
-   NPC: Nästa tåg till Uppsala går klockan 12.05 från spår ett. Det står på tavlan.
-        (The next train to Uppsala leaves at 12.05 from platform one. It's on the board.)
+   NPC: Spår ett. Det står på tavlan.
+        (Track one. It's on the board.)
 == erik
    NPC: Hej. Vad vill du ha?
    You: Tack! Hej då!
