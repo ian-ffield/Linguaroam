@@ -256,6 +256,14 @@ func toggle() -> void:
 	_layout(not is_open, true)
 
 
+## Esc puts the phone away first. The pause menu opens only when the phone is already away, so one Esc
+## does not do both (it used to open the pause menu over the open phone).
+func _input(event: InputEvent) -> void:
+	if is_open and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
 func close() -> void:
 	if is_open:
 		_layout(false, true)

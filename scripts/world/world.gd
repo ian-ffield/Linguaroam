@@ -130,6 +130,8 @@ var _leaf_xforms: Array = []     # the crowns of the town's trees: one shared me
 var _leaf_colors: Array = []
 var cam_distance := 7.5
 var talk_target: Node3D = null
+var _tags_for: Node = null      # whom the name tags were last set for (see _sync_name_tags)
+var _tags_set := false
 var _last_announced := ""
 var _announce_cooldown := {}
 var _window_mat := StandardMaterial3D.new()
@@ -257,6 +259,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if player == null:
 		return
+	_sync_name_tags()
 	# Remember the last firm ground; if you fall out of the world, you are put back there
 	if player.is_on_floor() and player.global_position.y > -1.0:
 		_firm_ground = player.global_position
@@ -274,12 +277,10 @@ func _process(delta: float) -> void:
 		# First-person-ish view from your own eyes (your character is hidden),
 		# so nothing blocks the face of the person you're talking to.
 		player.character.visible = false
-		var right := player.global_basis.x
 		var back_dir := player.global_basis.z
 		var cam_pos := player.global_position + Vector3(0, 1.65, 0) + back_dir * 0.6
-		var target := talk_target.global_position + Vector3(0, 1.5, 0) + right * 1.0
 		camera.position = camera.position.lerp(cam_pos, minf(1.0, delta * 4.0))
-		camera.look_at(target, Vector3.UP)
+		camera.look_at(_talk_aim(talk_target.global_position + Vector3(0, 1.6, 0)), Vector3.UP)
 	elif transit != null and transit.is_riding():
 		# On a bus or a tram the camera sits behind and above the vehicle and looks ahead, so you
 		# can see where it is going. Your character is hidden while you ride.
@@ -2719,3 +2720,33 @@ func _street_sign(text: String, pos: Vector3, rot: float, hint: String = "") -> 
 	_label(root, text, Vector3(0, 2.5, 0.04), size, Color("#FFFFFF"), false, hint)
 	var back := _label(root, text, Vector3(0, 2.5, -0.04), size, Color("#FFFFFF"), false, hint)
 	back.rotation_degrees.y = 180
+
+
+## The point the talk camera looks at, so the face of the person you talk to sits in the free part of the window:
+## the left half, beside the talk panel, a little below the middle. A fixed aim put them at the top left, under the
+## needs panel. Whatever the window's size, the camera turns until the face is where it should be.
+func _talk_aim(head: Vector3) -> Vector3:
+	var vp := get_viewport().get_visible_rect().size
+	var goal := Vector2(vp.x * 0.25, vp.y * 0.58)
+	var focal := (vp.y * 0.5) / tan(deg_to_rad(camera.fov) * 0.5)
+	var aim := head
+	for i in 3:
+		camera.look_at(aim, Vector3.UP)
+		if camera.is_position_behind(head):
+			break
+		var err := goal - camera.unproject_position(head)
+		var k := camera.global_position.distance_to(head) / focal
+		aim += (camera.global_basis.x * (-err.x) + camera.global_basis.y * err.y) * k
+	return aim
+
+
+## While you talk to someone, only that person's name shows. The other names were big over the scene and covered
+## faces. They come back when the talk ends. Done only when the talk changes, not every frame.
+func _sync_name_tags() -> void:
+	var target: Node = talk_target if (talk_target != null and is_instance_valid(talk_target)) else null
+	if _tags_set and target == _tags_for:
+		return
+	_tags_set = true
+	_tags_for = target
+	for tag in get_tree().get_nodes_in_group("name_tags"):
+		(tag as Node3D).visible = target == null or tag.get_parent() == target

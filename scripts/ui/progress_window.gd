@@ -28,6 +28,8 @@ class SkillTreeView extends Control:
 
 	func _node_rect(n: Dictionary) -> Rect2:
 		var c := Vector2(n.pos[0] * size.x, n.pos[1] * size.y)
+		# Keep the whole box inside the tree: "Ferry abroad" at the right edge was cut in half
+		c.x = clampf(c.x, 66.0, maxf(66.0, size.x - 66.0))
 		return Rect2(c - Vector2(62, 22), Vector2(124, 44))
 
 	func _draw() -> void:
