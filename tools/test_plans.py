@@ -232,7 +232,7 @@ def main():
     npc = talk("Ska vi ses på lördag?", st)
     show("free invite lördag", "Ska vi ses på lördag?", npc)
     check("'Ska vi ses på lördag?' is an invitation, not a goodbye", "Hej då" not in npc, npc)
-    check("'Ska vi ses på lördag?' accepts the day as the person gave it", npc == "Ja, gärna! På lördag låter bra!", npc)
+    check("'Ska vi ses på lördag?' accepts the day as the person gave it, then asks the time (round 36)", npc == "Ja, gärna! På lördag låter bra! Vilken tid passar dig?", npc)
 
     st = ENG["new_state"]()
     npc = talk("Ska vi ses på lördag eftermiddag?", st)

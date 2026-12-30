@@ -241,8 +241,8 @@
 == viktor
    NPC: Hej. Ska du träna?
    You: Hur länge är gymmet öppet?
-   NPC: Fråga personalen, de vet öppettiderna!
-        (Ask the staff, they know the opening hours!)
+   NPC: Öppettiderna står på skylten. Personalen vet också.
+        (The opening hours are on the sign. The staff know too.)
 == viktor
    NPC: Hej. Ska du träna?
    You: Jag är ny i stan. Jag vill börja träna.

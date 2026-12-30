@@ -37,6 +37,7 @@ const DRILL_GOALS := {
 	"grammar_gender": "Practice goal: en and ett. Learn each noun with its article."
 }
 const Dialogue := preload("res://scripts/core/dialogue.gd")
+const Cal := preload("res://scripts/core/calendar.gd")
 const LocalModel := preload("res://scripts/core/local_model.gd")
 const Tutor := preload("res://scripts/core/tutor.gd")
 const ContextReply := preload("res://scripts/core/context_reply.gd")
@@ -489,6 +490,7 @@ func _talk_ctx() -> Dictionary:
 	return {
 		"name": String(npc.get("name", "")), "mood": String(npc.get("mood", "kind")), "service": _service,
 		"at_work": _at_work, "place": _place, "room": _room, "products": _products, "all_products": _all_products,
+		"weekday": int(Cal.date_of(int(Progress.game_day()))["weekday"]),
 		"shop_words": Life.shop_words(_service),
 		"kronor": Life.kronor, "basket": basket, "owned": Life.owned_ids(),
 		"work": work, "work_level": int(shift.get("level", 0)), "pay": int(shift.get("pay", 0)),
