@@ -69,6 +69,7 @@ func setup(look: Dictionary, pts: Dictionary, links: Dictionary, start: String, 
 		tag.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		# Same as the NPC name (npc.gd): just above the head at this height, not half a metre over it.
 		tag.position.y = 1.92 * float(look.get("height", 1.0)) + (0.15 if look.get("hair_style", "") == "bun" else 0.0)
+		tag.add_to_group("name_tags")
 		add_child(tag)
 	_bubble = Label3D.new()
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED

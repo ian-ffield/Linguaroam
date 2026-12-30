@@ -13,6 +13,7 @@ const AnswerChecker := preload("res://scripts/core/answer_checker.gd")
 const LessonPicker := preload("res://scripts/core/lesson_picker.gd")
 const PlacementTest := preload("res://scripts/core/placement.gd")
 const SideTalk := preload("res://scripts/core/side_talk.gd")
+const UiTheme := preload("res://scripts/ui/ui_theme.gd")
 
 var passed := 0
 var failed := 0
@@ -26,6 +27,7 @@ func _init() -> void:
 	_test_placement()
 	_test_content_pack()
 	_test_side_talk()
+	_test_dialog_contrast()
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -185,3 +187,30 @@ func _test_side_talk() -> void:
 	check(not SideTalk.is_greeting("Jag bor i Solberga och jobbar"), "long sentences are not greetings")
 	check(SideTalk.words_contain("hur mår du idag", ["Hur mår du?", "Hur är det?"]), "extra words still match a question")
 	check(not SideTalk.words_contain("tack", ["Tack!"]), "a single word variant does not match alone")
+
+
+## Dialogs (the welcome text, the help) must be readable: their text on their panel at least 4.5:1, as the rest of the
+## theme. Before 0.9.x the AcceptDialog had no panel of its own, so the engine's dark one sat under near-black text.
+func _test_dialog_contrast() -> void:
+	var t: Theme = UiTheme.build(18)
+	check(t.has_stylebox("panel", "AcceptDialog"), "dialogs have a panel style of their own")
+	var box := t.get_stylebox("panel", "AcceptDialog") as StyleBoxFlat
+	if box == null:
+		return
+	var ink: Color = t.get_color("font_color", "Label")   # the message of a dialog is a Label
+	check(_contrast(ink, box.bg_color) >= 4.5, "dialog text reads on its panel (4.5:1 or better)")
+
+
+func _contrast(a: Color, b: Color) -> float:
+	var la := _luminance(a)
+	var lb := _luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _luminance(c: Color) -> float:
+	return 0.2126 * _channel(c.r) + 0.7152 * _channel(c.g) + 0.0722 * _channel(c.b)
+
+
+func _channel(v: float) -> float:
+	return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
+

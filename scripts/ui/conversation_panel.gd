@@ -164,7 +164,9 @@ func _build() -> void:
 	_title = Label.new()
 	_title.add_theme_font_override("font", Fonts.load_font("res://assets/fonts/FreeSerifBold.ttf"))
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.clip_text = true                 # long names never push the buttons off screen
+	# The title wraps onto a second line when it is long, instead of being cut ("Loves baking a…"). It still
+	# keeps to the header's width, so the buttons stay on screen.
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.custom_minimum_size = Vector2(60, 0)
 	header.add_child(_title)
 	_friend = Label.new()
@@ -732,7 +734,9 @@ func _speech(text: String, fresh: Array) -> String:
 				is_fresh = true
 				break
 		if not is_fresh and key != "" and Content.gloss_of(key) != "":
-			shown = "[url=g:%s]%s[/url]" % [key, core]
+			# Words with a meaning are links (tap or hover). Godot draws a link in bright blue, so a whole sentence looked like
+			# a page of hyperlinks; the text keeps its own colour, and only the underline shows the link.
+			shown = "[url=g:%s][color=#1B1B1B]%s[/color][/url]" % [key, core]
 		out.append(String(parts[0]) + shown + String(parts[2]))
 	return " ".join(out)
 
@@ -1562,7 +1566,9 @@ func _close() -> void:
 		work_requested.emit(_service)
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
+## Esc leaves the talk. This runs before the answer field: when the field has focus (it does when the talk
+## opens) the field took the Esc, so "Leave (Esc)" did nothing until you clicked somewhere else.
+func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()

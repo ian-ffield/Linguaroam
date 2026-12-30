@@ -45,6 +45,14 @@ func open() -> void:
 	grab_focus()
 
 
+## Esc closes the window, as it closes the phone and a conversation. Before, only the × button closed
+## Progress, Goals, Review and the others, and Esc did nothing while one was open.
+func _input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		hide()
+
+
 ## When the window closes, the keyboard goes back to the game, so the walking
 ## keys work again at once.
 func _return_focus() -> void:

@@ -22,6 +22,7 @@ extends Node
 ##   {"note": "text"}                      write a line to report.txt
 ##   {"focus": "Type your answer"}         give keyboard focus to the text field with this placeholder
 ##   {"type": "Hej!"}                      type text into the focused field, one key event per character (å ä ö too)
+##   {"resize": [1920, 1080]}           change the game window size (layout check at other sizes)
 ##   {"walk_to": "viktor"}                 stand the player 1.4 m from the NPC with this id (test-only teleport)
 
 var _out := "user://playtest"
@@ -106,6 +107,19 @@ func _do(s: Dictionary) -> void:
 		await _type_text(String(s["type"]))
 	elif s.has("walk_to"):
 		await _walk_to(String(s["walk_to"]))
+	elif s.has("windows"):
+		# {"windows": 1}: write the title of every window that is shown, to report.txt (finding a window that takes Esc)
+		var shown: Array = []
+		for w in get_tree().root.find_children("*", "Window", true, false):
+			if (w as Window).visible:
+				shown.append("%s (%s)" % [(w as Window).title, w.get_class()])
+		_note("windows shown: " + str(shown))
+	elif s.has("resize"):
+		# {"resize": [w, h]}: change the game window size, to check the layout at other sizes
+		var wh: Array = s["resize"]
+		DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
+		await get_tree().create_timer(1.5).timeout
+		_note("window is now %s (asked %s)" % [str(DisplayServer.window_get_size()), str(wh)])
 	elif s.has("note"):
 		_note(String(s["note"]))
 	await get_tree().process_frame
