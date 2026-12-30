@@ -807,6 +807,129 @@
         "Nej, egentligen en te.",
         "Tack, hej då!"
       ]
+    },
+    {
+      "id": "r34_sanna_time",
+      "who": "sanna",
+      "at_work": true,
+      "lines": [
+        "Din frisyr är fin!",
+        "Har du tid imorgon?",
+        "Klockan tio, tack.",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r34_maja_cancel",
+      "who": "maja",
+      "at_work": true,
+      "lines": [
+        "Jag vill ha ett bröd.",
+        "Nej, glöm det.",
+        "Hej då!"
+      ]
+    },
+    {
+      "id": "r34_erik_price_two",
+      "who": "erik",
+      "at_work": true,
+      "lines": [
+        "När går nästa tåg?",
+        "Hur mycket kostar en enkel biljett till Uppsala?",
+        "Ja, en enkel, tack.",
+        "Tack, ha det!"
+      ]
+    },
+    {
+      "id": "r34_viktor_tired",
+      "who": "viktor",
+      "at_work": true,
+      "lines": [
+        "Jag är trött idag.",
+        "Kan jag träna ändå?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r34_nils_bus_times",
+      "who": "nils",
+      "at_work": false,
+      "lines": [
+        "När går bussen?",
+        "Var står jag?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r34_elsa_married",
+      "who": "elsa",
+      "at_work": false,
+      "lines": [
+        "Hej Elsa! Är du gift?",
+        "Har du barn?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r34_kalle_lunch",
+      "who": "kalle",
+      "at_work": false,
+      "lines": [
+        "Ska vi äta lunch tillsammans?",
+        "Vilken tid?",
+        "Okej, klockan tolv!",
+        "Tack, vi ses!"
+      ]
+    },
+    {
+      "id": "r34_ingrid_sunday",
+      "who": "ingrid",
+      "at_work": false,
+      "lines": [
+        "Vad gör du på söndag?",
+        "Jag tycker om söndagar.",
+        "Ha det!"
+      ]
+    },
+    {
+      "id": "r34_eva_sfi_price",
+      "who": "eva",
+      "at_work": false,
+      "lines": [
+        "Hej! Jag heter Anna.",
+        "Vad kostar SFI?",
+        "Tack! Hej då."
+      ]
+    },
+    {
+      "id": "r34_omar_many_books",
+      "who": "omar",
+      "at_work": true,
+      "lines": [
+        "Har du många böcker?",
+        "Kan jag låna tre böcker?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r34_astrid_quantity",
+      "who": "astrid",
+      "at_work": true,
+      "lines": [
+        "Bara en kaffe, tack.",
+        "Och en bulle. Nej, två bullar.",
+        "Hur mycket blir det?"
+      ]
+    },
+    {
+      "id": "r34_sven_sick",
+      "who": "sven",
+      "at_work": false,
+      "lines": [
+        "Hur mår du idag?",
+        "Jag har ont i huvudet.",
+        "Ha det bra!"
+      ]
     }
   ]
 }
