@@ -36,8 +36,49 @@ GODOT = (os.environ.get("GODOT") or shutil.which("godot") or shutil.which("godot
 CONVERSATIONS = os.path.join(ROOT, "tools", "ingame", "conversations.json")
 
 
+def _town_services() -> dict:
+    """Building id -> service, as scripts/world/world.gd gives it (TOWN_SERVICE)."""
+    src = open(os.path.join(ROOT, "scripts", "world", "world.gd"), encoding="utf-8").read()
+    body = re.search(r"const TOWN_SERVICE := \{(.*?)\}", src, re.S).group(1)
+    return dict(re.findall(r'"(\w+)": "(\w+)"', body))
+
+
+WORLD = json.load(open(os.path.join(ROOT, "data", "sv", "world.json"), encoding="utf-8"))
+LIFE = json.load(open(os.path.join(ROOT, "data", "sv", "life.json"), encoding="utf-8"))
+NPCS = {n["id"]: n for n in WORLD["npcs"]}
+TOWN = _town_services()
+JOB_PAY = {str(j["service"]): int(j["pay"]) for j in LIFE["jobs"]}
+
+
+def service_products(service: str) -> list:
+    """What a place sells, as Life.products_for_service gives it (the parts the mirror's products() can name)."""
+    if service in ("food", "clothes", "furniture", "bike", "pharmacy"):
+        return t.products([service])
+    if service == "cafe":
+        return t.cafe_range()
+    if service == "ticket":
+        return t.products(["ticket", "food"], True)
+    return []
+
+
 def talk_ctx(conv: dict) -> dict:
-    return t.ctx_for(conv["who"], at_work=conv.get("at_work", True), **conv.get("more", {}))
+    """The talk's context as the game builds it (conversation_panel.gd _talk_ctx). The mirror has hand-made profiles for a
+    few NPCs; every other NPC gets the place, stock, mood and pay she has in the town (world.json, world.gd TOWN_SERVICE).
+    Before this, those NPCs all got the grocery shop's context, so their talks tested the wrong place (round 33)."""
+    more = conv.get("more", {})
+    c = t.ctx_for(conv["who"], at_work=conv.get("at_work", True), **more)
+    c["haircut_price"] = int(LIFE.get("haircut_price", 550))
+    if conv["who"] in t.PEOPLE or "service" in more:
+        return c
+    npc = NPCS.get(conv["who"], {})
+    building = str(npc.get("building", ""))
+    service = "hospital" if conv["who"] == "nurse" else TOWN.get(building, "")
+    c.update({"mood": npc.get("mood", "kind"), "service": service, "place": building,
+              "products": service_products(service), "work": "ok" if service in JOB_PAY else "none",
+              "pay": JOB_PAY.get(service, 0)})
+    c["shop_words"] = t.SHOP_WORDS.get(service, {})
+    c["scene"] = t.SCENES.get(service, {})
+    return c
 
 
 def mirror_npc_lines(eng, conv: dict) -> list:

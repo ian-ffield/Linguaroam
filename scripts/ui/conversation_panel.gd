@@ -492,7 +492,7 @@ func _talk_ctx() -> Dictionary:
 		"shop_words": Life.shop_words(_service),
 		"kronor": Life.kronor, "basket": basket, "owned": Life.owned_ids(),
 		"work": work, "work_level": int(shift.get("level", 0)), "pay": int(shift.get("pay", 0)),
-		"member_price": Life.membership_price(), "member_days": Life.membership_days,
+		"member_price": Life.membership_price(), "member_days": Life.membership_days, "haircut_price": Life.haircut_price(),
 		"profile": profiles.get(String(npc.get("profile", id)), {}), "weather": Content.weather, "hour": _hour,
 		"met": Learner.friendship(id) > 0, "you_name": _known_name(),
 		"glossary": _glossary, "en_sv": _en_sv,

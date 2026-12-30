@@ -210,8 +210,8 @@
 == nurse
    NPC: Hej! Jag heter Nurse. Vad heter du?
    You: Hej! Jag mår inte bra.
-   NPC: Förlåt, vad heter du?
-        (Sorry, what's your name?)
+   NPC: Åh nej. Jag hoppas att det blir bättre snart. Vad har hänt?
+        (Oh no. I hope it gets better soon. What happened?)
    You: Vad ska jag göra?
    NPC: Du kan gå runt i stan och prata med folk. Det är bra för din svenska!
         (You can walk around town and talk to people. That's good for your Swedish!)
