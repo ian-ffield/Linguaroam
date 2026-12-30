@@ -303,6 +303,7 @@ static func turn(text_in: String, st: Dictionary, ctx: Dictionary) -> Dictionary
 	# "Jag ändrade mig, kan jag få pengarna tillbaka?" asks for money back: the turn is not "still deciding", whichever clause says it (0.9.84)
 	if _any(_alias(words(text)), ["pengarna", "tillbaka", "aterbetala", "retur"]):
 		moves = _without_kind(moves, "undecided")
+		moves = _without_kind(moves, "understood")
 	var r: Dictionary = respond(moves, st, ctx)
 	# A fact the talk does not know (where something is, how far, the NPC's own pets or family): the NPC says so, and does
 	# not make it up or ask the learner to repeat a repair (0.9.87). The local model is not asked these (is_fact_question).
@@ -1054,6 +1055,20 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 		return [{"k": "statement", "sv": "Du står precis framför mig!", "en": "You're standing right in front of me!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	if _ph(f, "var ar jag") and len(f) <= 3:
 		return [{"k": "statement", "sv": "Du är i Solberga!", "en": "You are in Solberga!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Kan jag få pengar tillbaka?": a clerk does not know the refund rules, a colleague does (round 36). Not "Vad bra!"
+	if _any(f, ["pengar"]) and _any(f, ["tillbaka"]) and "?" in seg:
+		if bool(ctx.get("at_work", false)):
+			return [{"k": "statement", "sv": "Pengar tillbaka får du fråga en kollega om, tyvärr.", "en": "You have to ask a colleague about refunds, sorry.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		return [{"k": "statement", "sv": "Det vet jag inte. Fråga personalen på stationen!", "en": "I don't know. Ask the staff at the station!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Varför är du trött?": a reason, not the mood again (round 36)
+	if _any(f, ["varfor"]) and _any(f, ["trott"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Jag har gått mycket idag, och det tar på krafterna.", "en": "I've walked a lot today, and it wears me out.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Kan du lära mig ...?": the talk is no teacher (round 36). Swedish lessons have their own answer below
+	if _ph(f, "kan du lara mig") and "?" in seg and not _any(f, ["svenska", "svenskan", "svenskt"]):
+		return [{"k": "statement", "sv": "Det kan jag tyvärr inte, jag är ingen lärare.", "en": "I'm afraid I can't, I'm not a teacher.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Jag tycker om din tröja": a thank-you, not a question about why (round 36)
+	if _any(f, ["tycker"]) and not _any(f, ["inte"]) and _any(f, ["troja", "trojan", "jacka", "jackan", "klanning", "klanningen", "skjorta", "skjortan", "byxor", "kjol", "kjolen", "klader", "skor", "mossa", "halsduk"]) and "?" not in seg:
+		return [{"k": "statement", "sv": "Tack, så snällt!", "en": "Thank you, how kind!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Din frisyr är fin!": a thank-you and an offer of a cut, at the salon (round 34)
 	if str(ctx.get("service", "")) == "salon" and _any(f, ["frisyr", "frisyren"]) and _any(f, ["fin", "fint", "snygg", "bra"]) and "?" not in seg:
 		return [{"k": "statement", "sv": "Tack! Vill du ha en klippning idag?", "en": "Thank you! Would you like a haircut today?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
@@ -1076,7 +1091,7 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	if str(st.get("pending", {}).get("t", "")) == "plan_when" and len(f) <= 2 and _any(f, ["var"]):
 		return [{"k": "statement", "sv": "På kaféet!", "en": "At the café!", "tag": "", "q_sv": "Passar det dig?", "q_en": "Does that suit you?", "t": seg}]
 	# "Ja, tack" to "Vill du ha en?" at the café: the learner names the bun to get it (round 35)
-	if str(ctx.get("service", "")) == "cafe" and ((_any(f, ["ja", "garna"]) and len(f) <= 3) or _ph(f, "det blir bra")) \
+	if str(ctx.get("service", "")) == "cafe" and ((_any(f, ["ja", "garna"]) and (len(f) <= 3 or _any(f, ["kaka", "kanelbulle"]))) or _ph(f, "det blir bra")) \
 			and "Vill du ha en" in str(st.get("last_question_sv", "")):
 		return [{"k": "statement", "sv": "Säg kanelbulle, så får du en!", "en": "Say cinnamon bun, and you get one!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 	# "Vad kostar en kaka?": the café has cinnamon buns, not cakes (round 35)
@@ -1141,8 +1156,10 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	# "Men på söndag har jag tid!": a time that suits the person (round 33)
 	if (_ph(f, "jag har tid") or _ph(f, "har jag tid")) and not _any(f, ["inte"]) and "?" not in seg:
 		return [{"k": "statement", "sv": "Vad bra! Det passar mig också.", "en": "That's good! That suits me too.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
-	# "Har du tid imorgon?": a yes, and the time is asked. A haircut booking goes to the salon chair (round 33)
-	if _ph(f, "har du tid") and _any(f, ["imorgon", "idag", "ikvall"]) and not _any(f, ["klippa", "klipp", "klippning"]):
+	# "Har du tid imorgon?": a yes, and the time is asked. At the salon a haircut is a booking too (round 36; before, it went to the chair, round 33)
+	if _ph(f, "har du tid") and _any(f, ["imorgon", "idag", "ikvall"]) and (not _any(f, ["klippa", "klipp", "klippning"]) or str(ctx.get("service", "")) == "salon"):
+		if str(ctx.get("service", "")) == "salon":
+			return [{"k": "avail", "t": seg}]
 		return [{"k": "statement", "sv": "Ja, det har jag!", "en": "Yes, I do!", "tag": "", "q_sv": "Vilken tid passar dig?", "q_en": "What time suits you?", "t": seg}]
 	# "Jag har feber. Kan jag få medicin?": the pharmacy has the medicine (round 33)
 	if _any(f, ["medicin", "tabletter"]) and "?" in seg:
@@ -1585,7 +1602,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	if _ph(f, "vad ar klockan") or _ph(f, "hur mycket ar klockan") or _ph(f, "vad ar klockan nu") or _ph(f, "hur sent ar det") or _ph(f, "hur sent ar klockan") or (_any(f, ["klockan"]) and _any(f, ["vet", "vad"])):
 		out.append({"k": "time"})
 	if _ph(f, "vilken dag ar det") or _ph(f, "vad for dag ar det") or _ph(f, "vilket datum ar det") or _ph(f, "vad ar datum"):
-		out.append({"k": "day"})
+		out.append({"k": "day", "tomorrow": _any(f, ["imorgon"])})
 	# "Hur länge är gymmet öppet?" and "När öppnar ni?": the hours are not told here (0.9.72)
 	if (_any(f, ["oppet", "oppna", "stanger"]) and _any(f, ["lange", "nar", "tider", "sent", "nu", "ar"])) or _ph(f, "nar oppnar") or _ph(f, "nar stanger") \
 			or (_any(f, ["tider"]) and _any(f, ["har"]) and not _any(f, ["tag", "buss", "bussen"])) \
@@ -2127,6 +2144,8 @@ const PLAN_ACTS: Dictionary = {"fika": "fika", "fikar": "fika", "fikat": "fika",
 ## The ways a person asks about a plan (folded phrases) (0.9.79).
 const PLAN_VERBS: Array = ["ska vi", "kan vi", "vill du", "vill ni", "ska du", "kan du", "passar", "funkar"]
 ## Words that name a day, or a part of the day (folded) (0.9.79).
+const WEEKDAY_SV: Array = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"]
+const WEEKDAY_EN: Array = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 const TIME_DAYS: Array = ["mandag", "tisdag", "onsdag", "torsdag", "fredag", "lordag", "sondag"]
 const TIME_PARTS: Array = ["imorgon", "idag", "ikvall", "morgon", "morgonen", "formiddag", "formiddagen", "eftermiddag",
 	"eftermiddagen", "kvall", "kvallen", "klockan"]
@@ -2173,6 +2192,24 @@ static func _has_time(f: Array) -> bool:
 	for w in f:
 		var s: String = str(w)
 		if s in TIME_DAYS or s in TIME_PARTS or _is_num(s):
+			return true
+	return false
+
+
+## The salon has a free chair today: yes, and the time is asked as a plan (round 36), so "klockan fyra" is a booking
+static func _avail_reply(r: Dictionary) -> void:
+	r["answered"] = true
+	_say(r, "Ja, det har jag!", "Yes, I do!")
+	_ask(r, 6, "När passar det dig?", "When suits you?", {"t": "plan_when", "act": "klippa"})
+
+
+## A clock time for a plan: a part of the day or a number, not a day. "I morgon" and "på lördag" name a day only (round 36)
+const DAY_ONLY: Array = ["mandag", "tisdag", "onsdag", "torsdag", "fredag", "lordag", "sondag", "imorgon", "idag", "morgon"]
+
+static func _has_clock(f: Array) -> bool:
+	for w in f:
+		var s: String = str(w)
+		if (s in TIME_PARTS and not (s in DAY_ONLY)) or _is_num(s):
 			return true
 	return false
 
@@ -2390,7 +2427,7 @@ static func _plan_reply(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dicti
 		if phrase != "":
 			_say(r, _cap(phrase) + " låter bra!", "That sounds good!")
 			var pw: Array = words(phrase)
-			var has_part: bool = _has_time(pw)
+			var has_part: bool = _has_clock(pw)
 			if not has_part:
 				_ask(r, 6, "Vilken tid passar dig?", "What time suits you?", {"t": "plan_when", "act": act})
 			return
@@ -2877,6 +2914,8 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			_say(r, "Haha! Det är en hemlighet.", "Haha! That's a secret.")
 	elif k == "visit":
 		_visit_reply(m, st, ctx, r)
+	elif k == "avail":
+		_avail_reply(r)
 	elif k == "when_q" or k == "invite":
 		_plan_reply(m, st, ctx, r)
 	elif k == "when_at":
@@ -2920,7 +2959,19 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			_say(r, "Klockan är ungefär " + str(NUM_WORD[h12]) + ".", "It's about " + str(h12) + " o'clock.")
 		st["told"]["clock"] = true
 	elif k == "day":
-		_say(r, "Kolla i telefonen, där står dagen och datumet.", "Check your phone, the day and date are on it.")
+		var wd0: int = int(ctx.get("weekday", -1))
+		if wd0 >= 0:
+			var tomorrow: bool = bool(m.get("tomorrow", false))
+			var day_i: int = wd0
+			var prefix: String = "Idag"
+			var prefix_en: String = "Today"
+			if tomorrow:
+				day_i = (wd0 + 1) % 7
+				prefix = "Imorgon"
+				prefix_en = "Tomorrow"
+			_say(r, prefix + " är det " + WEEKDAY_SV[day_i] + "!", prefix_en + " is " + WEEKDAY_EN[day_i] + "!")
+		else:
+			_say(r, "Kolla i telefonen, där står dagen och datumet.", "Check your phone, the day and date are on it.")
 	elif k == "exchange":
 		r["business"] = true
 		_say(r, "Ja, visst! Ta med kvittot, så byter vi.", "Of course! Bring the receipt, and we'll exchange it.")
@@ -2935,7 +2986,12 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 	elif k == "hours" and bool(ctx.get("at_work", false)):
 		# The person works here: the hours are on the door, not "ask the staff" (0.9.91)
 		var door: bool = str(ctx.get("service", "")) in ["cafe", "food"]
-		if door and bool(m.get("evening", false)):
+		if str(ctx.get("service", "")) == "gym" and bool(m.get("evening", false)):
+			# The gym's hours are on its sign, as the café's are on its door (round 36)
+			_say(r, "Kvällstiderna står på skylten. Personalen vet också.", "The evening hours are on the sign. The staff know too.")
+		elif str(ctx.get("service", "")) == "gym":
+			_say(r, "Öppettiderna står på skylten. Personalen vet också.", "The opening hours are on the sign. The staff know too.")
+		elif door and bool(m.get("evening", false)):
 			_say(r, "Kvällstiderna står också på dörren!", "The evening hours are on the door too!")
 		elif door:
 			_say(r, "Öppettiderna står på dörren!", "The opening hours are on the door!")
@@ -2952,6 +3008,9 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			_say(r, "Pengar tillbaka får du fråga en kollega om, tyvärr.", "You have to ask a colleague about refunds, sorry.")
 		else:
 			_say(r, "Det vet jag inte, tyvärr.", "I don't know, sorry.")
+	elif k == "hours" and str(ctx.get("service", "")) == "gym" and bool(m.get("evening", false)):
+		# A regular asks about the evening: the staff know it (round 36; the same line twice read badly)
+		_say(r, "Kvällstiderna vet personalen också!", "The staff know the evening hours too!")
 	elif k == "hours":
 		_say(r, "Fråga personalen om öppettiderna!", "Ask the staff about the opening hours!")
 	elif k == "ask_staff":
@@ -3038,7 +3097,11 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 		var place: Dictionary = m["place"]
 		if len(place) == 0:
 			# "Hur långt är det?" with no place named: the talk asks where (round 30)
-			_say(r, "Det beror på vart du ska! Vart vill du gå?", "It depends on where you're going! Where do you want to go?")
+			if not ("where" in st["told"]):
+				st["told"]["where"] = true
+				_say(r, "Det beror på vart du ska! Vart vill du gå?", "It depends on where you're going! Where do you want to go?")
+			else:
+				_say(r, "Säg var du ska, så säger jag hur långt det är!", "Tell me where you're going, and I'll tell you how far it is!")
 		elif str(place["id"]) == str(ctx.get("place", "-")):
 			if at_work:
 				_say(r, "Det är här! Du är framme.", "It's here! You've arrived.")
@@ -4462,7 +4525,7 @@ static func _statement(seg: String, f: Array) -> Dictionary:
 		return _st("Vad fint att " + who + " är din " + _join(rest, " ") + "!", "How nice that " + who_en + " is your " + _join(rest, " ") + "!", "family", {})
 	# "Jag vet inte riktigt" (you do not know)
 	if f[0] == "jag" and f[1] == "vet" and "inte" in f and n <= 4:
-		return _st("Det är lugnt. Ta den tid du behöver.", "That's fine. Take the time you need.", "", {})
+		return _st("Det gör inget! Vad tycker du om vädret?", "That's fine! What do you think about the weather?", "", {})
 	# "Jag har bott här i två år" (how long you have lived somewhere). A short stay means you are new (0.9.67)
 	if f[0] == "jag" and ("bott" in f or "bor" in f) and _at(f, "i") >= 2 and _any(f, ["ar", "manad", "manader", "vecka", "veckor", "hela", "livet", "alltid", "sedan", "fodd", "barndom", "lange"]):
 		var span_parts: Array = []

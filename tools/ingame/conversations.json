@@ -1049,6 +1049,146 @@
         "Vem är din bästa vän?",
         "Tack, hej!"
       ]
+    },
+    {
+      "id": "r36_viktor_evening",
+      "who": "viktor",
+      "at_work": true,
+      "lines": [
+        "Hej Viktor!",
+        "Hur länge har ni öppet?",
+        "Kan jag komma på kvällen?"
+      ]
+    },
+    {
+      "id": "r36_sven_time",
+      "who": "sven",
+      "at_work": false,
+      "lines": [
+        "Hej Sven!",
+        "Kan vi träffas i morgon?",
+        "Vilken tid passar dig?",
+        "Klockan tio, tack."
+      ]
+    },
+    {
+      "id": "r36_leo_time",
+      "who": "leo",
+      "at_work": false,
+      "lines": [
+        "Hej Leo!",
+        "Vill du träffas på fredag?",
+        "Vilken tid?",
+        "Klockan fyra."
+      ]
+    },
+    {
+      "id": "r36_sanna_booking",
+      "who": "sanna",
+      "at_work": true,
+      "more": {
+        "service": "salon",
+        "place": "salon",
+        "products": []
+      },
+      "lines": [
+        "Hej Sanna!",
+        "Har du tid att klippa mig idag?",
+        "Klockan fyra, tack."
+      ]
+    },
+    {
+      "id": "r36_erik_refund",
+      "who": "erik",
+      "at_work": true,
+      "lines": [
+        "Hej!",
+        "Kan jag få pengar tillbaka?"
+      ]
+    },
+    {
+      "id": "r36_sven_tired",
+      "who": "sven",
+      "at_work": false,
+      "lines": [
+        "Hej Sven!",
+        "Varför är du trött?"
+      ]
+    },
+    {
+      "id": "r36_annika_dont_know",
+      "who": "annika",
+      "at_work": false,
+      "lines": [
+        "Hej Annika!",
+        "Vad säger folk?",
+        "Jag vet inte."
+      ]
+    },
+    {
+      "id": "r36_bosse_dance",
+      "who": "bosse",
+      "at_work": false,
+      "lines": [
+        "Hej Bosse!",
+        "Jag gillar dans! Kan du lära mig?"
+      ]
+    },
+    {
+      "id": "r36_nils_far",
+      "who": "nils",
+      "at_work": false,
+      "lines": [
+        "Hej Nils!",
+        "Hur långt är det?",
+        "Är det långt att gå?"
+      ]
+    },
+    {
+      "id": "r36_ingrid_clothes",
+      "who": "ingrid",
+      "at_work": false,
+      "lines": [
+        "Hej Ingrid!",
+        "Jag tycker om din tröja."
+      ]
+    },
+    {
+      "id": "r36_omar_day",
+      "who": "omar",
+      "at_work": false,
+      "lines": [
+        "Hej Omar!",
+        "Vilken dag är det idag?"
+      ]
+    },
+    {
+      "id": "r36_nils_tomorrow_day",
+      "who": "nils",
+      "at_work": false,
+      "lines": [
+        "Hej Nils!",
+        "Vilken dag är det imorgon?"
+      ]
+    },
+    {
+      "id": "r36_astrid_cake_yes",
+      "who": "astrid",
+      "at_work": true,
+      "lines": [
+        "Hej Astrid!",
+        "Vad kostar en kaka?",
+        "Ja, en kaka, tack."
+      ]
+    },
+    {
+      "id": "r36_nurse_name",
+      "who": "nurse",
+      "at_work": true,
+      "lines": [
+        "Hej!",
+        "Jag har ont i magen."
+      ]
     }
   ]
 }

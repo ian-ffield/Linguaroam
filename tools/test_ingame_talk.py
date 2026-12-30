@@ -68,6 +68,9 @@ def talk_ctx(conv: dict) -> dict:
     more = conv.get("more", {})
     c = t.ctx_for(conv["who"], at_work=conv.get("at_work", True), **more)
     c["haircut_price"] = int(LIFE.get("haircut_price", 550))
+    c["weekday"] = 0  # Monday: the game calendar shows "mån 4 maj" (round 36)
+    if conv["who"] == "nurse":
+        c["name"] = "Elin"  # world.gd names the hospital nurse Elin (round 36); she is not "Nurse"
     if conv["who"] in t.PEOPLE or "service" in more:
         return c
     npc = NPCS.get(conv["who"], {})
