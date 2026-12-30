@@ -1046,12 +1046,28 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 		# "Kan jag få ett gymkort för en dag?": the card is for a week (round 33)
 		if _ph(f, "for en dag") or _any(f, ["dagkort", "endags"]):
 			return [{"k": "gym_info", "sv": "Man betalar för en vecka i taget, inte för en dag.", "en": "You pay for one week at a time, not for one day.", "t": seg}]
+	# "Vad kostar SFI?": SFI is a free course, as the town sign says (round 34)
+	if _any(f, ["sfi"]) and _any(f, ["kostar", "pris", "avgift", "gratis", "betala"]):
+		return [{"k": "statement", "sv": "SFI är gratis! Man betalar inget för kursen.", "en": "SFI is free! You don't pay anything for the course.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Var står jag?": the learner stands in front of the NPC; "Var är jag?": the town (round 34)
+	if _ph(f, "var star jag") and len(f) <= 4:
+		return [{"k": "statement", "sv": "Du står precis framför mig!", "en": "You're standing right in front of me!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	if _ph(f, "var ar jag") and len(f) <= 3:
+		return [{"k": "statement", "sv": "Du är i Solberga!", "en": "You are in Solberga!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Din frisyr är fin!": a thank-you and an offer of a cut, at the salon (round 34)
+	if str(ctx.get("service", "")) == "salon" and _any(f, ["frisyr", "frisyren"]) and _any(f, ["fin", "fint", "snygg", "bra"]) and "?" not in seg:
+		return [{"k": "statement", "sv": "Tack! Vill du ha en klippning idag?", "en": "Thank you! Would you like a haircut today?", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vilken tid?" after "När passar det dig?": the NPC suggests a time (round 34)
+	if str(st.get("pending", {}).get("t", "")) == "plan_when" and _any(f, ["vilken", "nar"]) and _any(f, ["tid", "klockan"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Vad sägs om klockan tolv?", "en": "How about twelve o'clock?", "tag": "", "q_sv": "Passar det dig?", "q_en": "Does that suit you?", "t": seg}]
 	# The library: books in English are on the shelves, and a book is lent at the desk (round 31)
 	if str(ctx.get("service", "")) == "library":
 		if _any(f, ["engelska"]) and _any(f, ["bok", "bocker", "boken"]):
 			return [{"k": "statement", "sv": "Titta i hyllorna, där står böckerna!", "en": "Look on the shelves, the books are there!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		if _ph(f, "hur lange") and _any(f, ["lana", "lanar", "lanetiden"]):
 			return [{"k": "statement", "sv": "Det står vid disken, där får du veta.", "en": "It is written at the desk, you can find out there.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		if _any(f, ["manga"]) and _any(f, ["bocker", "bok"]) and "?" in seg:
+			return [{"k": "statement", "sv": "Ja, vi har många böcker! Titta i hyllorna.", "en": "Yes, we have many books! Look on the shelves.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		if _ph(f, "kan jag lana"):
 			return [{"k": "statement", "sv": "Ja, visst! Välj en bok och kom till disken.", "en": "Yes, of course! Choose a book and come to the desk.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		# "Vilken bok rekommenderar du?": the books are on the shelves, and the librarian does not pick one (round 33)
@@ -1463,7 +1479,8 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		return out
 
 	# --- things the person tells you (0.9.49): answered with their own words, before the topic words are read
-	if pend_t != "how" and not is_q and not _any(f, HELLO):
+	# A health answer is a statement even when the NPC has just asked how you are (round 34)
+	if (pend_t != "how" or _ph(f, "jag har ont") or _ph(f, "jag har feber") or _ph(f, "jag har snuva")) and not is_q and not _any(f, HELLO):
 		var sm: Dictionary = _statement(seg, f)
 		if len(sm) > 0:
 			out.append(sm)
@@ -1492,7 +1509,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		out.append({"k": "q_name"})
 	if _ph(f, "var bor du") or _ph(f, "bor du har") or _ph(f, "bor du i") or _ph(f, "vart bor du"):
 		out.append({"k": "q_live"})
-	if (_ph(f, "pa fritiden") or _ph(f, "i helgen") or _ph(f, "pa helgen")) and ("du" in f) and not ("jag" in f):
+	if (_ph(f, "pa fritiden") or _ph(f, "i helgen") or _ph(f, "pa helgen") or (_ph(f, "vad gor du") and _any(f, ["sondag", "lordag", "fredag"]))) and ("du" in f) and not ("jag" in f):
 		out.append({"k": "q_free"})
 	elif _ph(f, "vad jobbar du") or _ph(f, "var jobbar du") or _ph(f, "vad gor du") or _ph(f, "jobbar du har") or _ph(f, "ditt jobb") or _ph(f, "vad arbetar du") \
 			or _ph(f, "vad ar ditt yrke"):
