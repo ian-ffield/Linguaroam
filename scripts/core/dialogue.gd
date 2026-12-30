@@ -1060,6 +1060,32 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 	# "Vilken tid?" after "När passar det dig?": the NPC suggests a time (round 34)
 	if str(st.get("pending", {}).get("t", "")) == "plan_when" and _any(f, ["vilken", "nar"]) and _any(f, ["tid", "klockan"]) and "?" in seg:
 		return [{"k": "statement", "sv": "Vad sägs om klockan tolv?", "en": "How about twelve o'clock?", "tag": "", "q_sv": "Passar det dig?", "q_en": "Does that suit you?", "t": seg}]
+	# "Och dusch?" at the gym: the changing room has one (round 35)
+	if str(ctx.get("service", "")) == "gym" and _any(f, ["dusch", "duschen", "duscha"]):
+		return [{"k": "statement", "sv": "Ja, det finns dusch i omklädningsrummet.", "en": "Yes, there is a shower in the changing room.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vem är din bästa vän?": the answer matches "Har du några vänner här?" (round 35)
+	if _any(f, ["basta"]) and _any(f, ["van"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Jag har ingen bästa vän här än, tyvärr.", "en": "I don't have a best friend here yet, sorry.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad är bra att göra här?": the town's places, not the shop (round 35)
+	if _ph(f, "vad ar bra att gora") or _ph(f, "vad kan man gora"):
+		return [{"k": "statement", "sv": "Du kan besöka biblioteket, gymmet eller kaféet!", "en": "You can visit the library, the gym or the café!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Finns det ett bibliotek?": there is one in Solberga (round 35)
+	if _any(f, ["finns"]) and _any(f, ["bibliotek", "biblioteket"]) and "?" in seg:
+		return [{"k": "statement", "sv": "Ja, det finns ett bibliotek här i Solberga!", "en": "Yes, there is a library here in Solberga!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Var då?" after "När passar det dig?": the place to meet is the café (round 35)
+	if str(st.get("pending", {}).get("t", "")) == "plan_when" and len(f) <= 2 and _any(f, ["var"]):
+		return [{"k": "statement", "sv": "På kaféet!", "en": "At the café!", "tag": "", "q_sv": "Passar det dig?", "q_en": "Does that suit you?", "t": seg}]
+	# "Ja, tack" to "Vill du ha en?" at the café: the learner names the bun to get it (round 35)
+	if str(ctx.get("service", "")) == "cafe" and ((_any(f, ["ja", "garna"]) and len(f) <= 3) or _ph(f, "det blir bra")) \
+			and "Vill du ha en" in str(st.get("last_question_sv", "")):
+		return [{"k": "statement", "sv": "Säg kanelbulle, så får du en!", "en": "Say cinnamon bun, and you get one!", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+	# "Vad kostar en kaka?": the café has cinnamon buns, not cakes (round 35)
+	if str(ctx.get("service", "")) == "cafe" and _any(f, ["kaka", "kakor", "kakan"]) \
+			and not _any(f, ["gott", "god", "goda", "bra", "fint", "fin", "fina", "harlig", "smakar", "mums", "ljuvlig", "jattegod", "jattegott", "ser"]):
+		var kb: Array = find_products(["kanelbulle"], ctx.get("products", []))
+		if _any(f, ["kostar", "pris"]) and len(kb) > 0:
+			return [{"k": "statement", "sv": "Kakor har vi inte, men en kanelbulle kostar " + str(int(kb[0]["p"]["price"])) + " kronor.", "en": "We don't have cakes, but a cinnamon bun costs " + str(int(kb[0]["p"]["price"])) + " kronor.", "tag": "", "q_sv": "Vill du ha en?", "q_en": "Would you like one?", "t": seg}]
+		return [{"k": "statement", "sv": "Kakor har vi inte, men vi har kanelbullar.", "en": "We don't have cakes, but we have cinnamon buns.", "tag": "", "q_sv": "Vill du ha en?", "q_en": "Would you like one?", "t": seg}]
 	# The library: books in English are on the shelves, and a book is lent at the desk (round 31)
 	if str(ctx.get("service", "")) == "library":
 		if _any(f, ["engelska"]) and _any(f, ["bok", "bocker", "boken"]):
@@ -1068,6 +1094,10 @@ static func moves_of(seg: String, st: Dictionary, ctx: Dictionary) -> Array:
 			return [{"k": "statement", "sv": "Det står vid disken, där får du veta.", "en": "It is written at the desk, you can find out there.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		if _any(f, ["manga"]) and _any(f, ["bocker", "bok"]) and "?" in seg:
 			return [{"k": "statement", "sv": "Ja, vi har många böcker! Titta i hyllorna.", "en": "Yes, we have many books! Look on the shelves.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		if _any(f, ["bibliotekskort", "lanekort", "kort"]) and "?" in seg:
+			return [{"k": "statement", "sv": "Det kan du få vid disken! Fråga där.", "en": "You can get one at the desk! Ask there.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
+		if _any(f, ["behover"]) and _any(f, ["for"]):
+			return [{"k": "statement", "sv": "Det får du veta vid disken, där står det.", "en": "You find out at the desk, it's written there.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		if _ph(f, "kan jag lana"):
 			return [{"k": "statement", "sv": "Ja, visst! Välj en bok och kom till disken.", "en": "Yes, of course! Choose a book and come to the desk.", "tag": "", "q_sv": "", "q_en": "", "t": seg}]
 		# "Vilken bok rekommenderar du?": the books are on the shelves, and the librarian does not pick one (round 33)
@@ -1514,7 +1544,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 	elif _ph(f, "vad jobbar du") or _ph(f, "var jobbar du") or _ph(f, "vad gor du") or _ph(f, "jobbar du har") or _ph(f, "ditt jobb") or _ph(f, "vad arbetar du") \
 			or _ph(f, "vad ar ditt yrke"):
 		out.append({"k": "q_work"})
-	if (_ph(f, "vad gillar du") or _ph(f, "vad tycker du om") or _ph(f, "vad alskar du")) and n <= 6 and not _has_topic(f) \
+	if (_ph(f, "vad gillar du") or _ph(f, "vad tycker du om") or _ph(f, "vad alskar du")) and n <= 6 and not _has_topic(f) and not ("vadret" in f or "vader" in f) \
 			and not _has_kind(out, "q_like"):
 		out.append({"k": "q_like"})
 	# "ifrån" folds to "ifran" (0.9.38): "Kommer du ifrån?" was missed before, so the talk did not answer it
@@ -1623,7 +1653,7 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 			or (str(ctx.get("service", "")) == "gym" and _any(f, ["trana", "tranar"]) and _any(f, ["vill", "borja", "kan", "far"]) and not _any(f, ["ont", "skada", "skadad", "vark", "smarta", "sjuk", "anda"]) and str(st.get("said", "")) != "pain")
 	var shop_moves: Array = []
 	# At the salon, "låt oss börja" (let's start) means the haircut (0.9.51)
-	var hair_talk: bool = "klippa" in f or "klippning" in f or "klipper" in f or "frisyr" in f or "frisyren" in f or _ph(f, "klipp mig") \
+	var hair_talk: bool = "klippa" in f or "klippning" in f or "klipper" in f or "frisyr" in f or "frisyren" in f or (str(ctx.get("service", "")) == "salon" and "haret" in f) or _ph(f, "klipp mig") \
 			or (str(ctx.get("service", "")) == "salon" and "borja" in f)
 	var todo_talk: bool = _ph(f, "vad ska jag gora") or _ph(f, "vad kan jag gora") or _ph(f, "vad gor jag")
 	if gym_talk:
@@ -1631,7 +1661,9 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		if _any(f, ["trana", "tranar"]):
 			gym_intro = "vill" if _any(f, ["vill", "borja"]) else ("kan" if _any(f, ["kan", "far"]) else "")
 		out.append({"k": "member", "intro": gym_intro})
-	elif hair_talk and _any(f, ["kostar", "pris"]) and str(ctx.get("service", "")) == "salon":
+	elif str(ctx.get("service", "")) == "salon" and _any(f, ["farga", "fargar", "fargning"]):
+		out.append({"k": "statement", "sv": "Vi klipper håret här, men vi färgar inte.", "en": "We cut hair here, but we don't dye it.", "tag": "", "q_sv": "", "q_en": "", "t": seg})
+	elif (hair_talk or _ph(f, "hur mycket")) and _any(f, ["kostar", "pris"]) and str(ctx.get("service", "")) == "salon":
 		out.append({"k": "haircut_price"})
 	elif hair_talk:
 		out.append({"k": "haircut"})
@@ -3168,7 +3200,12 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			r["tip"] = "Walk to a chair by a mirror and press E. A window opens: choose your style, then press the button to have your hair cut (550 kr)."
 	elif k == "todo":
 		var job_state: String = str(ctx.get("work", "none"))
-		if job_state == "busy":
+		var said_now: String = str(st.get("said", ""))
+		if said_now == "child":
+			_say(r, "Vila och drick mycket vatten. Kom tillbaka hit om det blir värre.", "Let them rest and drink plenty of water. Come back here if it gets worse.")
+		elif said_now == "homework":
+			_say(r, "Gör den hemma ikväll. Imorgon kan du fråga mig!", "Do it at home tonight. Tomorrow you can ask me!")
+		elif job_state == "busy":
 			_say(r, "Lyssna på mig, så säger jag det igen.", "Listen to me and I'll say it again.")
 		elif job_state == "ok" and bool(ctx.get("at_work", false)):
 			r["business"] = true
@@ -4469,6 +4506,9 @@ static func _statement(seg: String, f: Array) -> Dictionary:
 	if day_word != "":
 		var day_en: String = str(DAY_EN.get(fold(day_word), day_word))
 		return _st("Åh, en " + day_word + " dag! Vad hände?", "Oh, a " + day_en + " day! What happened?", "", {})
+	# "Mitt barn är sjukt": a child who is ill, not a fun remark (round 35)
+	if _any(f, ["barn", "barnet", "dotter", "son"]) and _any(f, ["sjukt", "sjuk", "sjuka"]) and "?" not in seg:
+		return _st("Åh nej, ditt barn är sjukt! Det var tråkigt.", "Oh no, your child is ill! That's sad.", "child", {"q_sv": "Har barnet feber?", "q_en": "Does the child have a fever?"})
 	# "Mina barn går i skolan" (children)
 	if f[0] in ["mina", "min", "mitt"] and "barn" in f and n >= 3:
 		return _st("Vad roligt! Hur gamla är dina barn?", "How nice! How old are your children?", "family", {})
@@ -4478,7 +4518,7 @@ static func _statement(seg: String, f: Array) -> Dictionary:
 		for i in range(3, n):
 			parts2.append(_your(str(raw[i])))
 		var obj2: String = _join(parts2, " ")
-		return _st("Åh nej, du har glömt " + obj2 + ". Det var tråkigt.", "Oh no, you forgot " + _thing_en(f) + ". That's a shame.", "", {})
+		return _st("Åh nej, du har glömt " + obj2 + ". Det var tråkigt.", "Oh no, you forgot " + _thing_en(f) + ". That's a shame.", ("homework" if "laxa" in f else ""), {})
 	# "Jag är trött efter jobbet" (how you feel). Tired, the talk asks whether you slept well (0.9.57)
 	if f[0] == "jag" and f[1] == "ar" and str(f[2]) in FEELING_REPLY:
 		var fr: Array = FEELING_REPLY[str(f[2])]
