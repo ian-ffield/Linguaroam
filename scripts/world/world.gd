@@ -132,6 +132,7 @@ var cam_distance := 7.5
 var talk_target: Node3D = null
 var _tags_for: Node = null      # whom the name tags were last set for (see _sync_name_tags)
 var _tags_set := false
+const NAME_TAG_RANGE := 14.0      # a name further off than this is not shown (see _layout_name_tags)
 var _last_announced := ""
 var _announce_cooldown := {}
 var _window_mat := StandardMaterial3D.new()
@@ -2740,13 +2741,74 @@ func _talk_aim(head: Vector3) -> Vector3:
 	return aim
 
 
-## While you talk to someone, only that person's name shows. The other names were big over the scene and covered
-## faces. They come back when the talk ends. Done only when the talk changes, not every frame.
+## The name tags of the people around you. While you talk to someone, only that person's name shows. Otherwise the
+## names are laid out every frame: a name is hidden when its person is far off, when it would be cut by the edge of
+## the window, or when it would sit on a name already shown (the nearer person keeps theirs). Names used to be big
+## over the scene, overlapping each other and covering faces.
 func _sync_name_tags() -> void:
 	var target: Node = talk_target if (talk_target != null and is_instance_valid(talk_target)) else null
-	if _tags_set and target == _tags_for:
+	if target != null:
+		if _tags_set and target == _tags_for:
+			return
+		_tags_set = true
+		_tags_for = target
+		for tag in get_tree().get_nodes_in_group("name_tags"):
+			(tag as Node3D).visible = tag.get_parent() == target
 		return
-	_tags_set = true
-	_tags_for = target
-	for tag in get_tree().get_nodes_in_group("name_tags"):
-		(tag as Node3D).visible = target == null or tag.get_parent() == target
+	_tags_set = false
+	_tags_for = null
+	_layout_name_tags()
+
+
+func _layout_name_tags() -> void:
+	if camera == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var focal := (vp.y * 0.5) / tan(deg_to_rad(camera.fov) * 0.5)
+	var candidates: Array = []
+	for node in get_tree().get_nodes_in_group("name_tags"):
+		var tag := node as Label3D
+		if tag == null:
+			continue
+		tag.visible = false
+		var holder := tag.get_parent() as Node3D
+		if holder == null or not holder.is_visible_in_tree():
+			continue
+		var at := tag.global_position
+		if camera.is_position_behind(at):
+			continue
+		var dist := camera.global_position.distance_to(at)
+		if dist > NAME_TAG_RANGE:
+			continue
+		var size := _tag_size_px(tag, dist, focal)
+		var p := camera.unproject_position(at)
+		# The text is bottom aligned: it grows up from the point, so its box is above it
+		var box := Rect2(p.x - size.x * 0.5, p.y - size.y, size.x, size.y)
+		if box.position.x < 0.0 or box.position.y < 0.0 or box.end.x > vp.x or box.end.y > vp.y:
+			continue
+		candidates.append({"tag": tag, "dist": dist, "box": box})
+	candidates.sort_custom(func(a, b): return float(a["dist"]) < float(b["dist"]))
+	var placed: Array = []
+	for c in candidates:
+		var box: Rect2 = c["box"]
+		var clash := false
+		for other in placed:
+			if (other as Rect2).intersects(box.grow(3.0)):
+				clash = true
+				break
+		if clash:
+			continue
+		placed.append(box)
+		(c["tag"] as Label3D).visible = true
+
+
+## A name's size on the screen, in pixels: its widest line, and its lines, at this distance.
+func _tag_size_px(tag: Label3D, dist: float, focal: float) -> Vector2:
+	var lines := tag.text.split("\n")
+	var w := 0.0
+	if tag.font != null:
+		for line in lines:
+			w = maxf(w, tag.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, tag.font_size).x)
+	var k := tag.pixel_size * focal / maxf(dist, 0.1)
+	var line_h := float(tag.font_size) * 1.15
+	return Vector2((w + float(tag.outline_size) * 2.0) * k, (line_h * lines.size() + float(tag.outline_size)) * k)
