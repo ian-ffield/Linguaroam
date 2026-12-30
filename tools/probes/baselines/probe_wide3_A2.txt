@@ -14,11 +14,11 @@
 == astrid
    NPC: Hej! Vad får det lov att vara?
    You: Hej! Jag tar en kaka.
-   NPC: Nej, tyvärr, det har vi inte. Vi har kaffe, te, kanelbulle och fika. Vad vill du ha?
-        (No, sorry, we don't have that. We have coffee, tea, cinnamon bun and fika: coffee and a bun. What would you like?)
+   NPC: Kakor har vi inte, men vi har kanelbullar. Vill du ha en?
+        (We don't have cakes, but we have cinnamon buns. Would you like one?)
    You: Ja, tack.
-   NPC: Säg gärna vad du vill ha!
-        (Just tell me what you'd like!)
+   NPC: Säg kanelbulle, så får du en!
+        (Say cinnamon bun, and you get one!)
 == astrid
    NPC: Hej! Vad får det lov att vara?
    You: Hej! Var ligger toaletten?

@@ -36,11 +36,11 @@
    NPC: Ja, det har vi! En kanelbulle kostar 45 kronor. Vill du ha det?
         (Yes, we have that! Cinnamon bun (kanelbulle) costs 45 kronor. Would you like it?)
    You: Vad kostar en kaka?
-   NPC: Vilken vill du ha? En kanelbulle?
-        (Which one would you like? Cinnamon bun (kanelbulle)?)
+   NPC: Kakor har vi inte, men en kanelbulle kostar 45 kronor. Vill du ha en?
+        (We don't have cakes, but a cinnamon bun costs 45 kronor. Would you like one?)
    You: Det blir bra. Kan jag betala med kort?
-   NPC: Okej. Säg till om du vill ha något. Ja, det går bra med kort!
-        (Okay. Tell me if you want something. Yes, cards are fine!)
+   NPC: Säg kanelbulle, så får du en! Ja, det går bra med kort!
+        (Say cinnamon bun, and you get one! Yes, cards are fine!)
 == astrid
    NPC: Hej! Vad får det lov att vara?
    You: Hej!

@@ -930,6 +930,125 @@
         "Jag har ont i huvudet.",
         "Ha det bra!"
       ]
+    },
+    {
+      "id": "r35_erik_card",
+      "who": "erik",
+      "at_work": true,
+      "lines": [
+        "Kan jag betala med kort?",
+        "Tack! Hej då."
+      ]
+    },
+    {
+      "id": "r35_maja_bags",
+      "who": "maja",
+      "at_work": true,
+      "lines": [
+        "Har ni påsar?",
+        "Nej, tack. Jag har en egen påse.",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r35_astrid_wifi",
+      "who": "astrid",
+      "at_work": true,
+      "lines": [
+        "Har ni wifi här?",
+        "Tack! Vad kostar en kaka?",
+        "Ja, en kaka, tack."
+      ]
+    },
+    {
+      "id": "r35_sanna_color",
+      "who": "sanna",
+      "at_work": true,
+      "lines": [
+        "Kan du färga håret?",
+        "Hur mycket kostar det?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r35_nurse_child",
+      "who": "nurse",
+      "at_work": false,
+      "lines": [
+        "Mitt barn är sjukt.",
+        "Vad ska jag göra?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r35_omar_card",
+      "who": "omar",
+      "at_work": true,
+      "lines": [
+        "Kan jag få ett bibliotekskort?",
+        "Vad behöver jag för det?",
+        "Tack!"
+      ]
+    },
+    {
+      "id": "r35_viktor_towel",
+      "who": "viktor",
+      "at_work": true,
+      "lines": [
+        "Finns det handdukar här?",
+        "Och dusch?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r35_ingrid_weather",
+      "who": "ingrid",
+      "at_work": false,
+      "lines": [
+        "Vad tycker du om vädret idag?",
+        "Är det kallt ute?",
+        "Ha det!"
+      ]
+    },
+    {
+      "id": "r35_mohammed_town",
+      "who": "mohammed",
+      "at_work": false,
+      "lines": [
+        "Vad är bra att göra här?",
+        "Finns det ett bibliotek?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r35_goran_coffee",
+      "who": "goran",
+      "at_work": false,
+      "lines": [
+        "Vill du fika med mig?",
+        "Var då?",
+        "Okej, vi ses!"
+      ]
+    },
+    {
+      "id": "r35_eva_homework",
+      "who": "eva",
+      "at_work": false,
+      "lines": [
+        "Jag har glömt min läxa.",
+        "Vad ska jag göra nu?",
+        "Tack, hej då!"
+      ]
+    },
+    {
+      "id": "r35_annika_friends",
+      "who": "annika",
+      "at_work": false,
+      "lines": [
+        "Har du några vänner här?",
+        "Vem är din bästa vän?",
+        "Tack, hej!"
+      ]
     }
   ]
 }
