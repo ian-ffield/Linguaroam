@@ -114,6 +114,17 @@ func _do(s: Dictionary) -> void:
 			if (w as Window).visible:
 				shown.append("%s (%s)" % [(w as Window).title, w.get_class()])
 		_note("windows shown: " + str(shown))
+	elif s.has("tags"):
+		# {"tags": 1}: write every name tag: its text, distance, and whether it is shown (debugging the name layout)
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		for node in get_tree().get_nodes_in_group("name_tags"):
+			var t3 := node as Label3D
+			if t3 == null or cam == null:
+				continue
+			var d := cam.global_position.distance_to(t3.global_position)
+			var behind := cam.is_position_behind(t3.global_position)
+			var at := cam.unproject_position(t3.global_position) if not behind else Vector2.ZERO
+			_note("tag %s | dist %.1f | shown %s | behind %s | screen (%d,%d) | holder visible %s" % [t3.text.replace("\n", " / "), d, str(t3.visible), str(behind), int(at.x), int(at.y), str(t3.get_parent().is_visible_in_tree())])
 	elif s.has("resize"):
 		# {"resize": [w, h]}: change the game window size, to check the layout at other sizes
 		var wh: Array = s["resize"]
