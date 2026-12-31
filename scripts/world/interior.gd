@@ -25,6 +25,11 @@ const BicycleModel := preload("res://scripts/world/bicycle.gd")
 const SIGN_FONT := "res://assets/fonts/FreeSerifBold.ttf"
 
 const H := 3.4         # ceiling height
+## How far inside the front wall you come in. The camera needs room behind you (world.gd, _room_reach): at 1.2 m it sat in the door.
+const SPAWN_IN := 2.2
+## Rooms where the chairs stand just inside the door: there you come in at the old depth, or the person to talk to is out of reach
+## from the spawn (tools/check_rooms.py checks it).
+const SPAWN_IN_BY_SERVICE := {"library": 1.2}
 const DOOR_W := 1.6
 const DOOR_H := 2.6
 const PX := 0.006      # the size of one text pixel on signs and price tags
@@ -276,7 +281,7 @@ static func build(root: Node3D, kind: String, sign_text: String, sign_en: String
 	root.add_child(lamp)
 
 	_sign(root, kind, service, sign_text, sign_en, w, d)
-	return {"spawn": Vector3(0, 0, d * 0.5 - 1.2), "npc": npc_spot, "exit": Vector3(0, 0, d * 0.5 + 0.9),
+	return {"spawn": Vector3(0, 0, d * 0.5 - float(SPAWN_IN_BY_SERVICE.get(service, SPAWN_IN))), "npc": npc_spot, "exit": Vector3(0, 0, d * 0.5 + 0.9),
 		"things": things, "jobs": jobs, "width": w, "depth": d}
 
 
@@ -336,7 +341,7 @@ static func _sign(root: Node3D, kind: String, service: String, text: String, tex
 	var max_w: float = w - 2.0
 	# 0.9.52: the size is measured with the sign font itself, not guessed per character
 	var fs: int = _fit_size(text, 40, max_w - 0.5)
-	var fs_en: int = maxi(int(fs * 0.5), 12)     # never so small that the English is unreadable
+	var fs_en: int = maxi(int(fs * 0.6), 14)     # never so small that the English is unreadable (0.6 of the Swedish)
 	if en != "":
 		fs_en = _fit_size(en, fs_en, max_w - 0.5)
 	var plate_w: float = clampf(maxf(_text_width(text, fs), _text_width(en, fs_en)) + 0.5, 2.6, max_w)
@@ -424,7 +429,7 @@ const TAG_CHAR := 0.56
 static func _tag_font(longest: int, bay: float) -> int:
 	var room: float = bay - 0.12
 	var size: float = (room - 0.16) / (maxf(float(longest), 1.0) * TAG_CHAR * PX)
-	return int(clampf(size, 12.0, 26.0))
+	return int(clampf(size, 16.0, 26.0))     # 16 at least: smaller prices were too small to read across a shop
 
 
 ## A price tag: a cream plate with the name and the price.

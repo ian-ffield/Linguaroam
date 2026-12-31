@@ -132,6 +132,7 @@ var cam_distance := 7.5
 var talk_target: Node3D = null
 var _tags_for: Node = null      # whom the name tags were last set for (see _sync_name_tags)
 var _tags_set := false
+const CAM_INDOOR_MIN := 0.9       # the closest the camera comes to you indoors (see _room_reach)
 const NAME_TAG_RANGE := 14.0      # a name further off than this is not shown (see _layout_name_tags)
 var _last_announced := ""
 var _announce_cooldown := {}
@@ -294,7 +295,8 @@ func _process(delta: float) -> void:
 		# Third-person camera: behind and above the player, smoothly following.
 		_cam_yaw = lerp_angle(_cam_yaw, player.rotation.y, minf(1.0, delta * 3.0))
 		var back := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
-		var want := player.position + back * cam_distance + Vector3(0, 1.2 + cam_distance * 0.4, 0)
+		var reach := cam_distance if _inside == null else _room_reach(back)
+		var want := player.position + back * reach + Vector3(0, 1.2 + reach * 0.4, 0)
 		# Keep the camera out of walls: if something is between the player and
 		# the camera, move the camera in front of it.
 		var head := player.position + Vector3(0, 1.4, 0)
@@ -702,13 +704,13 @@ func show_prompt(t: Dictionary, text: String) -> void:
 	if _prompt == null or not is_instance_valid(_prompt):
 		_prompt = Label3D.new()
 		_prompt.font = _label_font
-		_prompt.font_size = 46
+		_prompt.font_size = 18
 		_prompt.pixel_size = 0.006
 		_prompt.outline_size = 14
 		_prompt.outline_modulate = Color("#14161A")
 		_prompt.modulate = Color("#FFE27A")
 		_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_prompt.no_depth_test = true
+		_prompt.no_depth_test = false     # behind a shelf or a counter it is hidden, not drawn over them
 		_prompt.render_priority = 5
 		_inside.add_child(_prompt)
 	_prompt.text = text
@@ -883,6 +885,11 @@ func _cull_people(delta: float) -> void:
 	for id in npcs:
 		var n: Node3D = npcs[id]
 		var far := n.global_position.distance_to(player.global_position) > 60.0
+		if far:
+			# Settled before they are switched off, so a walker stops in a standing pose, not mid-stride
+			var ch: Variant = n.get("character")
+			if ch != null and ch.has_method("settle"):
+				ch.settle()
 		n.process_mode = Node.PROCESS_MODE_DISABLED if far else Node.PROCESS_MODE_INHERIT
 
 
@@ -2763,6 +2770,12 @@ func _sync_name_tags() -> void:
 func _layout_name_tags() -> void:
 	if camera == null:
 		return
+	if _inside != null:
+		# Indoors no names are drawn: at arm's length they were huge and covered the shelves and the signs. The line at
+		# the bottom of the screen names the person you are next to.
+		for node in get_tree().get_nodes_in_group("name_tags"):
+			(node as Node3D).visible = false
+		return
 	var vp := get_viewport().get_visible_rect().size
 	var focal := (vp.y * 0.5) / tan(deg_to_rad(camera.fov) * 0.5)
 	var candidates: Array = []
@@ -2800,6 +2813,21 @@ func _layout_name_tags() -> void:
 			continue
 		placed.append(box)
 		(c["tag"] as Label3D).visible = true
+
+
+## Indoors the camera stays in the room. Seven and a half metres back it hung outside the shop, so the first view was
+## grass and a washed-out far wall. It comes in as close as the walls need, and never closer than CAM_INDOOR_MIN.
+func _room_reach(back: Vector3) -> float:
+	var local := player.position - INTERIOR_BASE
+	var half_w := _room_width * 0.5 - 0.3
+	var half_d := _room_depth * 0.5 - 0.3
+	var reach := cam_distance
+	while reach > CAM_INDOOR_MIN:
+		var p := local + back * reach
+		if absf(p.x) <= half_w and absf(p.z) <= half_d:
+			return reach
+		reach -= 0.2
+	return CAM_INDOOR_MIN
 
 
 ## A name's size on the screen, in pixels: its widest line, and its lines, at this distance.
