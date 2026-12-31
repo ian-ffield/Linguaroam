@@ -86,6 +86,12 @@ const KID_VOICE := 1.42         # a child's voice is this much higher than the p
 const KID_SPEED := 0.9          # metres per second, running about the playground
 const KID_PAUSE := 0.3          # the chance a child stops for a moment when they reach a spot
 const SEAT_MAX := 40.0          # and this long, at most
+const PAVE_LO := 5.6            # a passer-by walks between these distances from the street's centre (the pavement runs 5 to 8 m)
+const PAVE_HI := 7.4
+const PASS_RANGE := 1.2         # someone this close ahead of a passer-by is passed on one side (_sidestep)
+const PASS_RATE := 1.0          # the lane moves across the pavement at this speed to pass (metres per second)
+const TURN_RATE := 4.0          # a passer-by's body turns at this many radians a second, so they never snap round
+const TURN_TOLERANCE := 0.35    # they walk once they are within this many radians of the way they go (_turning)
 
 var player: Node3D
 var transit = null              # the buses and trams (transit.gd): cars give way to them
@@ -152,6 +158,26 @@ func people() -> Array:
 	return _people
 
 
+## For the play-test driver: one row per city passer-by (not kids), with what decides whether they move: their state,
+## hold, stuck count, where they are on the street, whether they would be refused the next step, and whether they are crowded.
+func debug_rows() -> Array:
+	var out: Array = []
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for v in _vehicles:
+		if String(v["kind"]) != "person" or bool(v.get("kid", false)):
+			continue
+		var node := v["node"] as Node3D
+		var here := _person_feet(v)
+		var h := _heading(v)
+		var ahead := here + Vector3(h.x, 0.0, h.y) * 0.25
+		out.append({"id": String(node.get("data").get("id", "?")), "state": String(v["state"]), "hold": snappedf(float(v.get("hold", 0.0)), 0.01),
+			"stuck": int(v.get("stuck", 0)), "axis": int(v["axis"]), "line": int(v["line"]), "pos": snappedf(float(v["pos"]), 0.01),
+			"dir": float(v["dir"]), "off": snappedf(float(v["off"]), 0.01), "x": snappedf(node.global_position.x, 0.01),
+			"z": snappedf(node.global_position.z, 0.01), "refused": Obstacles.refuses(space, here, ahead, _skip),
+			"crowded": _crowded(v, _ground_xz(v)), "in_town": _in_town(v)})
+	return out
+
+
 ## A person who is talking to you stands still until the talk is over.
 func _held(v: Dictionary) -> bool:
 	if String(v["kind"]) != "person":
@@ -210,8 +236,12 @@ func _spawn(kind: String) -> void:
 			speed = _rng.randf_range(8.5, 11.0)
 		"person":
 			speed = _rng.randf_range(3.0, 3.6) if runner else _rng.randf_range(1.1, 1.6)
+	if kind == "person":
+		# The legs go round at the pace of the walk: a faster walker takes longer strides, not quicker ones on the spot
+		var ch = node.get("character")
+		ch.anim_speed = speed / (2.2 if runner else 1.3)
 	var v := {"node": node, "kind": kind, "axis": 0, "line": 0, "pos": 0.0, "dir": 1.0,
-		"speed": speed, "cur": speed, "off": 0.0, "wait": 0.0, "state": "walk", "cross": 0, "wait_t": 0.0}
+		"speed": speed, "cur": speed, "off": 0.0, "wait": 0.0, "state": "walk", "cross": 0, "wait_t": 0.0, "lane": PAVEMENT}
 	# Everyone starts on a pavement near you (0.9.56), a child too, not at the origin in the old town
 	_respawn(v)
 	if kid:
@@ -411,7 +441,7 @@ func _crowded(v: Dictionary, xz: Vector2, was = null) -> bool:
 					continue
 				var wxz := _ground_xz(w)
 				var d := wxz.distance_to(xz)
-				if d < PERSON_SPACE and (was == null or d < wxz.distance_to(was)):
+				if d < PERSON_SPACE and (was == null or d < wxz.distance_to(was) or d < 0.05):
 					return true
 	return false
 
@@ -728,7 +758,19 @@ func _step_person(v: Dictionary, delta: float, users: Array) -> void:
 func _walk_person(v: Dictionary, delta: float, users: Array, space: PhysicsDirectSpaceState3D) -> void:
 	if float(v.get("hold", 0.0)) > 0.0:
 		v["hold"] = float(v["hold"]) - delta
+		v["still"] = true
 		return
+	v["still"] = false
+	if _unchecked(v):
+		# Seated, or at a doorway: the body is set by its own code, so it simply faces the way it is set to
+		v["yaw"] = _target_yaw(v)
+		_step_person(v, delta, users)
+		return
+	# They turn to face the way they go before they walk on, so nobody walks sideways or backwards (_turning)
+	if _turning(v, delta):
+		v["still"] = true
+		return
+	_sidestep(v, delta)
 	var before: Dictionary = v.duplicate()
 	var start_xz := _ground_xz(v)
 	var from: Vector3 = _person_feet(before)
@@ -747,11 +789,73 @@ func _walk_person(v: Dictionary, delta: float, users: Array, space: PhysicsDirec
 		_blocked(v)
 		return
 	if _crowded(v, _ground_xz(v), start_xz):
-		# Someone is in the way: both stop for a moment, so bodies do not close in on each other (QA round 7)
+		# Someone is in the way: this step is kept back and they pass on one side instead. There is no timed stop,
+		# so nobody stands still with their legs going (see the audit, round 40).
 		v.assign(before)
-		v["hold"] = randf_range(0.4, 0.9)
+		v["still"] = true
+		_sidestep(v, delta)
 		return
 	v["stuck"] = 0
+
+
+## The body's yaw that faces the way a person is going.
+func _target_yaw(v: Dictionary) -> float:
+	var h := _facing(v)
+	return atan2(-h.x, -h.y)
+
+
+## Turns the body towards the way the person goes, at TURN_RATE. True while it is still well off that way: then
+## the person turns on the spot and does not move (see _walk_person).
+func _turning(v: Dictionary, delta: float) -> bool:
+	var want := _target_yaw(v)
+	var yaw := float(v.get("yaw", want))
+	var err := wrapf(want - yaw, -PI, PI)
+	yaw += clampf(err, -TURN_RATE * delta, TURN_RATE * delta)
+	v["yaw"] = yaw
+	return absf(err) > TURN_TOLERANCE
+
+
+## The direction across the pavement, in the ground plane: the way +off points.
+func _lateral(v: Dictionary) -> Vector2:
+	return Vector2(0.0, 1.0) if int(v["axis"]) == 0 else Vector2(-1.0, 0.0)
+
+
+## Someone ahead of a passer-by within PASS_RANGE is passed on the side away from them: the lane moves across the
+## pavement (PAVE_LO to PAVE_HI). With nobody in the way the lane eases back to the middle of the pavement.
+func _sidestep(v: Dictionary, delta: float) -> void:
+	var lane := float(v.get("lane", PAVEMENT))
+	var here := _ground_xz(v)
+	var ahead := _heading(v)
+	var lat := _lateral(v)
+	var push := 0.0
+	var seen := false
+	var k := _grid_key(here)
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var cell := Vector2i(k.x + dx, k.y + dz)
+			if not _grid.has(cell):
+				continue
+			for w in _grid[cell]:
+				if is_same(w, v):
+					continue
+				var rel := _ground_xz(w) - here
+				# Someone right on the spot (an exact overlap, which a dot product cannot place) is passed too
+				if rel.length() > PASS_RANGE or (rel.length() > 0.05 and rel.dot(ahead) <= 0.0):
+					continue
+				seen = true
+				var side := rel.dot(lat)
+				if absf(side) < 0.05:
+					# Dead level with them: the one with the smaller id goes to the +side, so two never pick the same side
+					side = 1.0 if (v["node"] as Object).get_instance_id() < (w["node"] as Object).get_instance_id() else -1.0
+				push -= signf(side)
+	if seen:
+		lane = clampf(lane + push * float(v["dir"]) * PASS_RATE * delta, PAVE_LO, PAVE_HI)
+	else:
+		lane = move_toward(lane, PAVEMENT, 0.4 * delta)
+	v["lane"] = lane
+	# The lateral move is made here too, not only by _drift inside the step: a step that is kept back (someone is close)
+	# is undone by _walk_person, and this move must survive that, or two people on one spot never part.
+	v["off"] = move_toward(float(v["off"]), float(v["dir"]) * lane, PASS_RATE * delta)
 
 
 ## The states where a person is placed against scenery on purpose: on a bench, at a doorway, and in a vehicle's seat.
@@ -802,7 +906,7 @@ func _turn_person(v: Dictionary) -> void:
 
 ## A turned-round passer-by drifts across the pavement to the side they now keep to, PERSON_DRIFT metres a second (0.9.59).
 func _drift(v: Dictionary, delta: float) -> void:
-	var goal := float(v["dir"]) * PAVEMENT
+	var goal := float(v["dir"]) * float(v.get("lane", PAVEMENT))
 	v["off"] = move_toward(float(v["off"]), goal, PERSON_DRIFT * delta)
 
 
@@ -819,6 +923,9 @@ func _ground_xz(v: Dictionary) -> Vector2:
 func _facing(v: Dictionary) -> Vector2:
 	if _is_seat(v):
 		return _seat_heading(v)
+	if String(v["state"]) == "step_in" or String(v["state"]) == "step_out":
+		var goal := float(v["door"]["lat"]) if String(v["state"]) == "step_in" else float(v["home_off"])
+		return _lateral(v) * signf(goal - float(v["off"]))
 	if _is_kid(v) and String(v["state"]) == "play":
 		var d: Vector2 = v["play_to"] - v["play_xz"]
 		return d.normalized() if d.length() > 0.01 else Vector2(0.0, -1.0)
@@ -1122,7 +1229,7 @@ func _turn_right(v: Dictionary, k: int) -> void:
 	v["dir"] = 1.0 if new_dir > 0.0 else -1.0
 	v["line"] = k
 	v["pos"] = here.y if new_axis == 1 else here.x
-	v["off"] = float(v["dir"]) * PAVEMENT
+	v["off"] = float(v["dir"]) * float(v.get("lane", PAVEMENT))
 	v["state"] = "walk"
 
 
@@ -1204,15 +1311,14 @@ func _place(v: Dictionary) -> void:
 	node.position = Vector3(xz.x, y, xz.y)
 	if String(v["kind"]) == "person":
 		var kid_pause := _is_kid(v) and float(v.get("play_wait", 0.0)) > 0.0
-		node.set("waiting", String(v["state"]) == "wait" or seated or kid_pause)
+		node.set("waiting", String(v["state"]) == "wait" or seated or kid_pause or bool(v.get("still", false)))
 	if talking:
 		return      # turning to face you is done by the person (city_person.gd)
 	var d := float(v["dir"])
 	if String(v["kind"]) == "person":
 		# A person's model faces -z (as city_person.gd's face() assumes), so it is turned to
 		# face the way it walks. Before, people were turned 90 degrees and walked sideways.
-		var h := _facing(v)
-		node.rotation.y = atan2(-h.x, -h.y)
+		node.rotation.y = float(v.get("yaw", 0.0))
 	elif int(v["axis"]) == 0:
 		node.rotation.y = 0.0 if d > 0.0 else PI
 	else:

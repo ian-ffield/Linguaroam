@@ -25,7 +25,7 @@ extends Node
 ##   {"resize": [1920, 1080]}           change the game window size (layout check at other sizes)
 ##   {"doors": 1}                        write every loaded door (name, kind, front), to find a shop
 ##   {"to_door": "Bageriet"}               stand at that shop's door (test-only teleport); then {"tap": "interact"} goes in
-##   {"people": 1}                        write every townsperson's position, facing and walking (NPC movement)
+##   {"people": 1}                        write every townsperson, resident, student and passer-by: place, facing, state, overlaps
 ##   {"stuck": 1}                          say whether the player overlaps a solid thing (a bad spawn point)
 ##   {"camera": 1}                         write the camera and player positions (debugging views)
 ##   {"leave": 1}                         step out of the building you are in (what F does at the exit)
@@ -34,6 +34,7 @@ extends Node
 var _out := "user://playtest"
 var _steps: Array = []
 var _report: FileAccess
+var _person_shape: CylinderShape3D = null
 
 
 func _ready() -> void:
@@ -119,37 +120,68 @@ func _do(s: Dictionary) -> void:
 		else:
 			for d in _all_doors(world):
 				_note("door %s | %s | %s | front %s" % [d.get("name", ""), d.get("name_en", ""), d.get("kind", ""), str(d.get("front", ""))])
+	elif s.has("passers"):
+		# {"passers": 1}: one line per city passer-by with what decides whether they move (traffic.gd debug_rows)
+		for w in _all(get_tree().root):
+			if w is Node and w.get_script() != null and String(w.get_script().resource_path).ends_with("traffic.gd"):
+				for r in (w as Object).call("debug_rows"):
+					_note("passer | %s | %s | hold %s | stuck %d | axis %d line %d pos %s dir %s off %s | at %s %s | refused %s crowded %s town %s" % [
+						r.id, r.state, str(r.hold), int(r.stuck), int(r.axis), int(r.line), str(r.pos), str(r.dir), str(r.off),
+						str(r.x), str(r.z), str(r.refused), str(r.crowded), str(r.in_town)])
 	elif s.has("people"):
-		# {"people": 1}: write every townsperson and resident: position, facing, walking and where a walker is heading
-		# (debugging NPC movement). One line each: people | kind | id | x | z | yaw | walking | target x | target z
+		# {"people": 1}: write every townsperson, resident, student and passer-by, one line each, for the NPC audit.
+		# people | kind | id | x | y | z | yaw | walking | talking | waiting | facing | pause | dist to you | overlaps
+		var pl3 := get_tree().root.find_child("Player", true, false) as Node3D
+		if _person_shape == null:
+			_person_shape = CylinderShape3D.new()
+			_person_shape.radius = 0.3
+			_person_shape.height = 1.5
 		for c in _all(get_tree().root):
 			if not (c is Node3D) or c.get_script() == null:
 				continue
 			var path := String(c.get_script().resource_path)
-			if not (path.ends_with("pedestrian.gd") or path.ends_with("npc.gd")):
-				continue
 			var n3 := c as Node3D
 			var who := String(n3.get_meta("npc_id", ""))
-			if who == "":
-				who = String(n3.get("data").get("id", "?")) if n3.get("data") is Dictionary else "?"
-			var kind := "walker" if path.ends_with("pedestrian.gd") else "resident"
-			var walking := false
+			var data: Variant = n3.get("data")
+			if who == "" and data is Dictionary:
+				who = String((data as Dictionary).get("id", "?"))
+			var kind := ""
+			if path.ends_with("pedestrian.gd"):
+				kind = "townsperson"
+			elif path.ends_with("npc.gd"):
+				kind = "resident"
+			elif path.ends_with("city_person.gd"):
+				kind = "student" if (data is Dictionary and String((data as Dictionary).get("profile", "")) == "student") else "passer"
+			else:
+				continue
 			var ch: Variant = n3.get("character")
-			if ch != null and ch is Object:
-				walking = bool((ch as Object).get("walking"))
-			var tx := 0.0
-			var tz := 0.0
-			if kind == "walker":
-				var tgt := String(n3.get("_target"))
-				var pts: Dictionary = n3.get("points")
-				if pts.has(tgt):
-					tx = float((pts[tgt] as Vector3).x)
-					tz = float((pts[tgt] as Vector3).z)
-			var pause := float(n3.get("_pause")) if kind == "walker" else 0.0
+			var walking: bool = ch != null and bool((ch as Object).get("walking"))
+			var talking: bool = n3.get("talking") == true
+			var waiting: bool = n3.get("waiting") == true
 			var facing: bool = n3.get("_face_target") != null
-			var pl3 := get_tree().root.find_child("Player", true, false) as Node3D
-			var dpl := n3.global_position.distance_to(pl3.global_position) if pl3 != null else -1.0
-			_note("people | %s | %s | %.2f | %.2f | %.3f | %s | %.2f | %.2f | pause %.2f | facing %s | player %.1f" % [kind, who, n3.global_position.x, n3.global_position.z, n3.rotation.y, str(walking), tx, tz, pause, str(facing), dpl])
+			var pz: Variant = n3.get("_pause")
+			var pause := float(pz) if pz != null else 0.0
+			var dist := -1.0
+			if pl3 != null:
+				dist = Vector2(n3.global_position.x - pl3.global_position.x, n3.global_position.z - pl3.global_position.z).length()
+			var excl: Array[RID] = []
+			for co in n3.find_children("*", "CollisionObject3D", true, false):
+				excl.append((co as CollisionObject3D).get_rid())
+			if pl3 is CollisionObject3D:
+				excl.append((pl3 as CollisionObject3D).get_rid())
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = _person_shape
+			q.transform = Transform3D(Basis(), n3.global_position + Vector3(0, 0.9, 0))
+			q.exclude = excl
+			var hits: Array = n3.get_world_3d().direct_space_state.intersect_shape(q, 8)
+			var names: Array = []
+			for h in hits:
+				var col: Object = (h as Dictionary).get("collider")
+				if col is Node:
+					names.append("%s/%s" % [str((col as Node).get_parent().name), str((col as Node).name)])
+			_note("people | %s | %s | %.2f | %.2f | %.2f | %.3f | %s | %s | %s | %s | %.2f | %.1f | %s" % [kind, who,
+				n3.global_position.x, n3.global_position.y, n3.global_position.z, n3.rotation.y, str(walking), str(talking),
+				str(waiting), str(facing), pause, dist, "-" if names.is_empty() else str(names)])
 	elif s.has("stuck"):
 		# {"stuck": 1}: say whether the player's body overlaps a solid thing right now (a bad spawn point)
 		var body := get_tree().root.find_child("Player", true, false) as CharacterBody3D
