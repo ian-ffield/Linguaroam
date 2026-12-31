@@ -226,6 +226,20 @@ func _do(s: Dictionary) -> void:
 		await _to_door(String(s["to_door"]))
 	elif s.has("walk_to"):
 		await _walk_to(String(s["walk_to"]))
+	elif s.has("stalls"):
+		# {"stalls": 1}: write every bridge-corner stall that has been built: its tag, kind and E spot
+		var wn := _world_node()
+		var city_node: Object = wn.get("city") if wn != null else null
+		if city_node == null:
+			_note("stalls: no city")
+		else:
+			var stalls: Dictionary = city_node.get("market_stalls")
+			for k in stalls.keys():
+				_note("stall %s | %s | at %s" % [k, stalls[k].get("id", ""), str(stalls[k].get("pos", Vector3.ZERO))])
+			_note("stalls built: %d" % stalls.size())
+	elif s.has("goto_stall"):
+		# {"goto_stall": "farm"}: stand at the E spot of the first loaded stall of that kind (farm or swap), waiting for the city
+		await _goto_stall(String(s["goto_stall"]))
 	elif s.has("windows"):
 		# {"windows": 1}: write the title of every window that is shown, to report.txt (finding a window that takes Esc)
 		var shown: Array = []
@@ -362,6 +376,33 @@ func _to_door(query: String) -> void:
 	var fp: Vector3 = found["front"]
 	(pl as Node3D).global_position = Vector3(fp.x, (pl as Node3D).global_position.y, fp.z)
 	_note("at the door of %s (%s, %s) after %.1f s" % [found.get("name", ""), found.get("name_en", ""), found.get("kind", ""), t])
+	await get_tree().create_timer(1.0).timeout
+
+
+func _goto_stall(kind: String) -> void:
+	var wn := _world_node()
+	var pl := get_tree().root.find_child("Player", true, false)
+	if wn == null or not (pl is Node3D):
+		_note("NOT FOUND (no world or player)")
+		return
+	var city_node: Object = wn.get("city")
+	var t := 0.0
+	var found: Dictionary = {}
+	while t < 25.0 and found.is_empty():
+		var stalls: Dictionary = city_node.get("market_stalls")
+		for k in stalls.keys():
+			if String(stalls[k].get("id", "")) == kind:
+				found = stalls[k]
+				break
+		if found.is_empty():
+			await get_tree().create_timer(0.5).timeout
+			t += 0.5
+	if found.is_empty():
+		_note("NOT FOUND (no loaded stall of this kind): " + kind)
+		return
+	var sp: Vector3 = found["pos"]
+	(pl as Node3D).global_position = Vector3(sp.x, (pl as Node3D).global_position.y, sp.z + 1.0)
+	_note("at the %s stall, E spot %s, after %.1f s" % [kind, str(sp), t])
 	await get_tree().create_timer(1.0).timeout
 
 

@@ -34,6 +34,7 @@ const TOWN_SERVICE := {"station": "ticket", "cafe": "cafe", "shop": "food", "sal
 ## The people who serve you in shops that have nobody of their own.
 const CLERK_ROLES := {"food": ["Shop assistant", "Butiksbiträde"], "cafe": ["Works at the café", "Kafébiträde"],
 	"clothes": ["Shop assistant", "Butiksbiträde"], "furniture": ["Shop assistant", "Butiksbiträde"],
+	"books": ["Shop assistant", "Butiksbiträde"], "flowers": ["Shop assistant", "Butiksbiträde"],
 	"bike": ["Bicycle mechanic", "Cykelmekaniker"], "ticket": ["Ticket clerk", "Biljettförsäljare"],
 	"salon": ["Hairdresser", "Frisör"], "pharmacy": ["Pharmacist", "Farmaceut"],
 	"hospital": ["Nurse", "Sjuksköterska"], "restaurant": ["Cook", "Kock"]}
@@ -764,7 +765,7 @@ func enter_door(d: Dictionary) -> bool:
 	_inside.position = INTERIOR_BASE
 	add_child(_inside)
 	var owner := bool(d.get("owner", false))
-	var owned: Array = Life.owned_furniture if owner else []
+	var owned: Array = (Life.owned_furniture + Life.owned_books + Life.owned_flowers) if owner else []
 	var service := String(d.get("service", "none"))
 	var info: Dictionary = InteriorScript.build(_inside, String(d.get("kind", "shop")), String(d.get("name", "")),
 		String(d.get("name_en", "")), int(d.get("seed", 1)), service, owned, owner, Life.products_for_service(service))
@@ -2348,13 +2349,21 @@ func crop_position(key: String) -> Vector3:
 
 
 ## The street thing (fountain, toilet or garden crate) close enough to use, or {}.
+## The street things, and the bridge-corner stalls (city.gd market_stalls), for the E prompt.
+func _all_street_things() -> Array:
+	var out: Array = street_things.duplicate()
+	if city != null:
+		out.append_array(city.market_stalls.values())
+	return out
+
+
 func nearest_street_thing() -> Dictionary:
 	if player == null or is_inside():
 		return {}
 	var best: Dictionary = {}
 	var best_d: float = 100000.0
 	var here: Vector3 = player.global_position
-	for it in street_things:
+	for it in _all_street_things():
 		var t: Dictionary = it
 		var at: Vector3 = t.pos
 		var d: float = Vector2(at.x - here.x, at.z - here.z).length()

@@ -840,6 +840,8 @@ func _street_thing_verb(action: String) -> String:
 		return "drink at the fountain (dricksfontän)"
 	if action == "kiosk":
 		return "buy from the kiosk (köp)"
+	if action == "market":
+		return "buy or sell at the stall (köp, sälj)"
 	if action == "square":
 		return "count your visit to this square (besök torget)"
 	if action == "find":
@@ -1925,6 +1927,49 @@ func _shop_rows(category: String) -> Array:
 	return rows
 
 
+## A stall at the bridge corners (city.gd _market_stall). The farmers' stall sells fruit by the kilo; the swap meet sells
+## clothes and buys back the ones you do not wear, at half their price.
+func _open_market(kind: String) -> void:
+	world.player.cancel_target()
+	var heading := "Torghandel · Farmers' stall" if kind == "farm" else "Loppis · Swap meet"
+	shop_win.show_list(heading, Callable(self, "_market_rows").bind(kind))
+
+
+func _market_rows(kind: String) -> Array:
+	var rows: Array = []
+	if kind == "farm":
+		for item in Life.catalog("food"):
+			if String(item.get("section", "")) != "frukt":
+				continue
+			var id := String(item.get("id", ""))
+			var text := "%s · %s · %d kr  · at home: %d" % [item.get("name", id), item.get("name_en", ""),
+				int(item.get("price", 0)), int(Life.stock.get(id, 0))]
+			rows.append({"text": text, "button": "Buy", "action": Life.buy.bind("food", id)})
+		# What you carry from the garden or bought here: the stall buys one back for half its price
+		for sid in Life.stock.keys():
+			var item: Dictionary = Life.farm_item(String(sid))
+			var count := int(Life.stock.get(sid, 0))
+			if not item.is_empty() and count > 0:
+				var back := maxi(1, int(item.get("price", 0)) / 2)
+				var text := "%s · you have %d · sell one for %d kr" % [item.get("name", sid), count, back]
+				rows.append({"text": text, "button": "Sell", "action": Life.sell_produce.bind(String(sid))})
+		return rows
+	for item in Life.catalog("clothes"):
+		var id := String(item.get("id", ""))
+		var price := int(item.get("price", 0))
+		if Life.owned_clothes.has(id):
+			if Life.worn.values().has(id):
+				rows.append({"text": "%s (%s) · you are wearing it" % [item.get("name", id), item.get("name_en", "")],
+					"button": "Worn", "disabled": true, "action": Callable()})
+			else:
+				var text := "%s (%s) · you can sell it for %d kr" % [item.get("name", id), item.get("name_en", ""), price / 2]
+				rows.append({"text": text, "button": "Sell", "action": Life.sell_clothes.bind(id)})
+		else:
+			var text := "%s (%s) · %d kr" % [item.get("name", id), item.get("name_en", ""), price]
+			rows.append({"text": text, "button": "Buy", "action": Life.buy.bind("clothes", id)})
+	return rows
+
+
 func _effects_text(item: Dictionary) -> String:
 	var parts := PackedStringArray()
 	if int(item.get("hunger", 0)) > 0:
@@ -2091,6 +2136,8 @@ func _use_street_thing(st: Dictionary) -> void:
 			_toast_show(Life.visit_square(String(st.get("id", ""))), 6.0)
 		"kiosk":
 			_toast_show(Life.buy("cafe", String(st.get("id", ""))), 4.0)
+		"market":
+			_open_market(String(st.get("id", "")))
 		"find":
 			var fid := String(st.get("id", ""))
 			_toast_show(Life.collect_find(fid), 7.0)

@@ -678,6 +678,19 @@
       "pl": "bokhyllor"
     }
   ],
+  "books": [
+    {"id": "lattlast", "name": "Lättläst bok", "name_en": "easy-reader book", "price": 89, "words": ["lättläst", "lättlästa", "lättläst bok", "lättlästa boken"], "say": "en lättläst bok", "pl": "lättlästa böcker", "def": "den lättlästa boken"},
+    {"id": "ordbok", "name": "Ordbok", "name_en": "dictionary", "price": 249, "words": ["ordbok", "ordboken", "lexikon"], "say": "en ordbok", "pl": "ordböcker", "def": "ordboken"},
+    {"id": "sagobok", "name": "Sagobok", "name_en": "fairy-tale book", "price": 129, "words": ["sagobok", "sagoboken", "saga", "sagor"], "say": "en sagobok", "pl": "sagoböcker", "def": "sagoboken"},
+    {"id": "pocketbok", "name": "Pocketbok", "name_en": "paperback", "price": 149, "words": ["pocketbok", "pocketboken", "roman", "romanen"], "say": "en pocketbok", "pl": "pocketböcker", "def": "pocketboken"},
+    {"id": "kokbok", "name": "Kokbok", "name_en": "cookbook", "price": 199, "words": ["kokbok", "kokboken"], "say": "en kokbok", "pl": "kokböcker", "def": "kokboken"}
+  ],
+  "flowers": [
+    {"id": "tulpaner", "name": "Tulpaner", "name_en": "tulips", "price": 65, "words": ["tulpan", "tulpaner", "tulpanerna"], "say": "en bukett tulpaner", "pl": "tulpaner", "def": "tulpanerna"},
+    {"id": "rosor", "name": "Rosor", "name_en": "roses", "price": 95, "words": ["ros", "rosor", "rosen", "rosorna"], "say": "en bukett rosor", "pl": "rosor", "def": "rosorna"},
+    {"id": "solrosor", "name": "Solrosor", "name_en": "sunflowers", "price": 75, "words": ["solros", "solrosor", "solrosorna"], "say": "en bukett solrosor", "pl": "solrosor", "def": "solrosorna"},
+    {"id": "liljor", "name": "Liljor", "name_en": "lilies", "price": 110, "words": ["lilja", "liljor", "liljorna"], "say": "en bukett liljor", "pl": "liljor", "def": "liljorna"}
+  ],
   "ticket": [
     {
       "id": "enkel",
@@ -857,6 +870,7 @@
   "garden_produce": [
     {
       "id": "morot",
+      "price": 14,
       "name": "Morötter",
       "name_en": "carrots",
       "hunger": 12,
@@ -866,6 +880,7 @@
     },
     {
       "id": "potatis",
+      "price": 20,
       "name": "Potatis",
       "name_en": "potatoes",
       "hunger": 22,
@@ -875,6 +890,7 @@
     },
     {
       "id": "jordgubbar",
+      "price": 24,
       "name": "Jordgubbar",
       "name_en": "strawberries",
       "hunger": 6,
@@ -991,6 +1007,18 @@
       "category_en": "We have coffee, tea, cinnamon buns and fika.",
       "absent": []
     },
+      "books": {
+        "category": ["böcker", "böckerna", "bok", "boken"],
+        "category_sv": "Vi har lättlästa böcker, ordböcker, sagoböcker, pocketböcker och kokböcker.",
+        "category_en": "We have easy-reader books, dictionaries, fairy-tale books, paperbacks and cookbooks.",
+        "absent": ["tidning", "tidningar", "dvd", "film", "filmer", "cd", "musik"]
+      },
+      "flowers": {
+        "category": ["blommor", "blommorna", "blomma", "blomman", "bukett"],
+        "category_sv": "Vi har tulpaner, rosor, solrosor och liljor.",
+        "category_en": "We have tulips, roses, sunflowers and lilies.",
+        "absent": ["kaktus", "kaktusar", "träd", "frön", "lökar", "växt", "växter"]
+      },
     "furniture": {
       "category": ["möbler", "möbel"],
       "category_sv": "Vi har en växt, en tavla, en matta, en lampa och en bokhylla.",

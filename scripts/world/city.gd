@@ -239,8 +239,9 @@ const MARKET_CASE := Color("#C9B28A")
 ## Each entry: sign name, English name, service, and (optionally) the room kind inside (interior.gd).
 ## Bakeries and pharmacies have rooms of their own (0.9.36); the others use their service's room.
 const SHOP_KINDS := {
-	"shop": [["Bageriet", "bakery", "food", "bakery"], ["Bokhandeln", "bookshop", "furniture"],
-		["Blomsterbutiken", "flower shop", "furniture"], ["Secondhandbutiken", "second-hand shop", "clothes"],
+	"shop": [["Bageriet", "bakery", "food", "bakery"], ["Bokhandeln", "bookshop", "books"],
+		["Blomsterbutiken", "flower shop", "flowers"], ["Secondhandbutiken", "second-hand shop", "clothes"],
+		["Möbelhuset", "furniture shop", "furniture"],
 		["Apoteket", "pharmacy", "pharmacy", "pharmacy"], ["Livsbutiken", "grocery", "food"], ["Frisörsalongen", "hair salon", "salon"]],
 	"cafe": [["Kaféet", "café", "cafe"], ["Pizzerian", "pizzeria", "restaurant", "cafe"], ["Fikarummet", "coffee break café", "cafe"]],
 }
@@ -275,6 +276,11 @@ var _job: Dictionary = {}          # the chunk being built, a little per frame
 var _t := 0.0
 var _lamp_mats: Array = []         # the lamp materials, 2 groups x LAMP_CHANNELS
 var _lamp_on: Array = []           # whether each of those is lit now
+
+
+## The bridge-corner stalls you can buy from or sell to (E at the counter): tag -> {action, id, pos, reach}. Filled as the
+## corners are built, and read by world.gd (nearest_street_thing), so a stall that is streamed in again is the same one.
+var market_stalls: Dictionary = {}
 
 
 func setup() -> void:
@@ -1367,6 +1373,7 @@ static func _market_point(edge_x: float, z0: float, dir: float, u: float, v: flo
 ## more, with a walkway of about 5 m between it and the path. A paved square, two stalls (a farmers' stall with a
 ## striped canopy, or a swap-meet table under a blue cloth) and a musician with a guitar.
 func _bridge_market(g: Geo, key: Vector2i, edge_x: float, z0: float, dir: float, dv: float = 0.0) -> void:
+	var tag := "%d_%d_%d" % [key.x, key.y, int(dir)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(key.x, key.y, int(dir)))
 	# dv moves the whole market south by that many metres (see _build_block); the layout is unchanged otherwise.
@@ -1374,8 +1381,8 @@ func _bridge_market(g: Geo, key: Vector2i, edge_x: float, z0: float, dir: float,
 	g.quad(Vector3(sq[0].x, 0.07, sq[0].z), Vector3(sq[1].x, 0.0, 0.0), Vector3(0.0, 0.0, sq[1].z), Vector3.UP, PATH_C)
 	var first := "farm" if rng.randf() < 0.6 else "swap"
 	var second := ("swap" if first == "farm" else "farm") if rng.randf() < 0.5 else first
-	_market_stall(g, rng, _market_rect(edge_x, z0, dir, 9.0, 11.4, 8.0 + dv, 9.6 + dv), first)
-	_market_stall(g, rng, _market_rect(edge_x, z0, dir, 11.6, 14.0, 5.4 + dv, 7.0 + dv), second)
+	_market_stall(g, rng, _market_rect(edge_x, z0, dir, 9.0, 11.4, 8.0 + dv, 9.6 + dv), first, tag + "a")
+	_market_stall(g, rng, _market_rect(edge_x, z0, dir, 11.6, 14.0, 5.4 + dv, 7.0 + dv), second, tag + "b")
 	var base := _market_point(edge_x, z0, dir, 12.6, 10.4 + dv)
 	_market_figure(g, base, Color(MARKET_SHIRTS[rng.randi() % MARKET_SHIRTS.size()]), true)
 	# the open guitar case at his feet, with a few coins in it
@@ -1387,9 +1394,11 @@ func _bridge_market(g: Geo, key: Vector2i, edge_x: float, z0: float, dir: float,
 
 ## One stall on its counter: `rect` from _market_rect. A farmers' stall has a striped canopy on four posts and crates
 ## of produce; a swap-meet stall has a blue cloth and things for sale. A vendor stands behind the counter.
-func _market_stall(g: Geo, rng: RandomNumberGenerator, rect: Array, kind: String) -> void:
+func _market_stall(g: Geo, rng: RandomNumberGenerator, rect: Array, kind: String, tag: String = "") -> void:
 	var c: Vector3 = rect[0]
 	var h: Vector3 = rect[1]
+	# The counter's E spot is in front of the vendor, on the walking side: the farmers' stall sells fruit, the swap meet clothes
+	market_stalls[tag] = {"action": "market", "id": kind, "pos": Vector3(c.x, 0.0, c.z + h.z + 0.55), "reach": 2.6}
 	g.box(Vector3(c.x, 0.45, c.z), Vector3(h.x * 2.0, 0.9, h.z * 2.0), BENCH_C, true)
 	if kind == "farm":
 		var shift := rng.randi() % AWNINGS.size()

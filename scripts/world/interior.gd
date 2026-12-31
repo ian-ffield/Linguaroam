@@ -44,6 +44,7 @@ const SIZES := {
 const SERVICE_SIZES := {
 	"ticket": Vector2(20.0, 14.0), "food": Vector2(16.0, 12.0), "gym": Vector2(16.0, 12.0),
 	"salon": Vector2(10.0, 8.0), "hospital": Vector2(14.0, 10.0),
+	"books": Vector2(12.0, 9.0), "flowers": Vector2(12.0, 9.0),
 }
 ## Sign colours (plate, letters) by service, or by kind when there is no service.
 const PLATES := {
@@ -56,6 +57,7 @@ const PLATES := {
 	"shed": [Color("#6B4E2E"), Color("#FFF2D5")], "salon": [Color("#B0457A"), Color("#FFFFFF")],
 	"testcenter": [Color("#3A4F7A"), Color("#FFFFFF")], "hospital": [Color("#C8102E"), Color("#FFFFFF")],
 	"bakery": [Color("#8A5A2B"), Color("#FFF3DC")], "pharmacy": [Color("#1E7A5A"), Color("#FFFFFF")],
+	"books": [Color("#6A3FA0"), Color("#FFFFFF")], "flowers": [Color("#2E6B2E"), Color("#FFFFFF")],
 }
 
 ## The rooms whose walls and floors vary from one door to the next (0.9.36). Each takes a colour pair from
@@ -182,6 +184,14 @@ static func build(root: Node3D, kind: String, sign_text: String, sign_en: String
 			walls = Color("#EFEBE0")
 			floor_c = Color("#A88A66")
 			windows = [1.0]
+		"books":
+			walls = Color("#F3EBDD")
+			floor_c = Color("#8F6E4E")
+			windows = [1.0]
+		"flowers":
+			walls = Color("#EEF6EC")
+			floor_c = Color("#C9B79C")
+			windows = [-1.0, 1.0]
 	# Each shop and flat takes its own colours from its seed, so no two look alike (0.9.36).
 	# The owner's home keeps its own look.
 	if VARIED_ROOMS.has(room) and not (room == "home" and owner):
@@ -259,6 +269,10 @@ static func build(root: Node3D, kind: String, sign_text: String, sign_en: String
 			npc_spot = _clothes(g, root, things, jobs, products)
 		"furniture":
 			npc_spot = _furniture(g, root, products)
+		"books":
+			npc_spot = _books(g, root, products)
+		"flowers":
+			npc_spot = _flowers(g, root, products)
 		_:
 			npc_spot = _plain_shop(g, rng)
 	if WORK_SERVICES.has(service) and not jobs.is_empty():
@@ -291,7 +305,7 @@ static func _room_of(kind: String, service: String) -> String:
 	if kind == "bakery" or kind == "pharmacy":
 		return kind
 	match service:
-		"food", "ticket", "cafe", "library", "sfi", "testcenter", "gym", "salon", "clothes", "furniture", "bike", "shed", "hospital":
+		"food", "ticket", "cafe", "library", "sfi", "testcenter", "gym", "salon", "clothes", "furniture", "bike", "shed", "hospital", "books", "flowers":
 			return service
 	match kind:
 		"cafe":
@@ -434,11 +448,20 @@ static func _tag_font(longest: int, bay: float) -> int:
 
 ## A price tag: a cream plate with the name and the price.
 static func _tag(g: Geo, root: Node3D, name_sv: String, price: int, pos: Vector3, yaw: float, font_size: int = 26) -> void:
-	var wide: float = maxf(0.4, float(name_sv.length()) * TAG_CHAR * float(font_size) * PX + 0.16)
-	var high: float = float(font_size) * PX * 2.7
+	# The price is the big line, the shopper's first read; the name is smaller under it (0.9.84)
+	var price_size: int = int(round(float(font_size) * 1.2))
+	var name_size: int = maxi(16, int(round(float(font_size) * 0.72)))
+	var price_text: String = "%d kr" % price
+	var wide: float = maxf(0.4, maxf(_text_width(name_sv, name_size), _text_width(price_text, price_size)) + 0.16)
+	var ph: float = float(price_size) * PX * 1.15
+	var nh: float = float(name_size) * PX * 1.15
+	var high: float = ph + nh + 0.06
 	_plate(g, pos, yaw, wide, high, Color("#FFFDF2"))
 	_plate(g, pos - _facing(yaw) * 0.004, yaw, wide + 0.05, high + 0.05, Color("#2B2F36"))
-	_text(root, "%s\n%d kr" % [name_sv, price], pos + _facing(yaw) * 0.015, yaw, font_size, Color("#1B1B1B"))
+	var price_y: float = high * 0.5 - 0.03 - ph * 0.5
+	var name_y: float = -high * 0.5 + 0.03 + nh * 0.5
+	_text(root, price_text, pos + Vector3(0, price_y, 0) + _facing(yaw) * 0.015, yaw, price_size, Color("#1B1B1B"))
+	_text(root, name_sv, pos + Vector3(0, name_y, 0) + _facing(yaw) * 0.015, yaw, name_size, Color("#1B1B1B"))
 
 
 ## A coloured header board with a word and its meaning ("KYL · cooler").
@@ -1096,6 +1119,7 @@ static func _home(g: Geo, root: Node3D, things: Array, owned: Array) -> Vector3:
 				g.box(Vector3(-1.5, 1.85, -3.5), Vector3(0.45, 0.35, 0.45), Color("#FFF2B3"))
 			"bokhylla":
 				_bookcase(g, root, Vector3(2.2, 0, _d * 0.5 - 0.6), PI, 1.6, "", "")
+	_home_books_and_flowers(g, owned)
 	return Vector3(1.5, 0, 0.6)
 
 
@@ -1563,6 +1587,102 @@ static func _fold_pile(g: Geo, base: Vector3, c: Color) -> void:
 		g.box(Vector3(base.x + dx, y + 0.055, base.z), Vector3(0.46, 0.1, 0.36), c)
 		g.box(Vector3(base.x + dx, y + 0.108, base.z), Vector3(0.46, 0.025, 0.36), ribbed)
 		g.box(Vector3(base.x + dx + 0.18, y + 0.06, base.z + 0.19), Vector3(0.1, 0.07, 0.02), ribbed)
+
+
+## The colours of the books for sale, and of the ones you own (the bookshop, and your shelf at home).
+const BOOK_COLOURS := {"lattlast": "#4D9DE0", "ordbok": "#2E7D4F", "sagobok": "#D9A441", "pocketbok": "#C0392B", "kokbok": "#E8A658"}
+## The colours of the flowers for sale, and of the ones in your vase (the flower shop, and the vase at home).
+const FLOWER_COLOURS := {"tulpaner": "#E63946", "rosor": "#C2185B", "solrosor": "#F2C230", "liljor": "#F2A7C3"}
+
+
+## The bookshop (0.9.84): bookcases along the back and the right wall, a table with the books for sale and a price on
+## each, and the counter with the till by the door. Its products are the books; the clerk sells them in talk.
+static func _books(g: Geo, root: Node3D, products: Array) -> Vector3:
+	var back: float = -_d * 0.5
+	_bookcase(g, root, Vector3(-2.2, 0, back + 0.6), 0.0, 7.0, "BÖCKER", "books")
+	_bookcase(g, root, Vector3(_w * 0.5 - 0.6, 0, -0.6), -PI * 0.5, 3.4, "", "")
+	# The table in the middle, with the books stacked on it and a tag in front of each
+	g.box(Vector3(-0.2, 0.8, 0.4), Vector3(6.0, 0.08, 1.2), Color("#A67C52"), true)
+	for lx in [-2.9, 2.5]:
+		var lf: float = lx
+		g.box(Vector3(lf, 0.4, 0.4), Vector3(0.1, 0.8, 1.0), Color("#6B4A2E"))
+	var i: int = 0
+	for p in _only(products, "books"):
+		var prod: Dictionary = p
+		var id: String = String(prod.get("id", ""))
+		var x: float = -2.6 + float(i) * 1.2
+		var c: Color = Color(String(BOOK_COLOURS.get(id, "#4D9DE0")))
+		g.box(Vector3(x, 0.9, 0.4), Vector3(0.5, 0.14, 0.36), c, true)
+		g.box(Vector3(x + 0.03, 1.0, 0.4), Vector3(0.44, 0.1, 0.32), c.darkened(0.25))
+		_tag(g, root, String(prod.get("name", "")), int(prod.get("price", 0)), Vector3(x, 1.08, 1.04), 0.0, 18)
+		i += 1
+	_counter(g, 2.2, 2.4, 3.6)
+	_till(g, Vector3(3.6, 1.18, 2.0))
+	return Vector3(3.6, 0, 1.0)
+
+
+## The flower shop (0.9.84): shelves of vases on the back wall, a table of four buckets with a price on each, and the
+## counter with the till by the door. Its products are the flowers; the clerk sells them in talk.
+static func _flowers(g: Geo, root: Node3D, products: Array) -> Vector3:
+	var back: float = -_d * 0.5
+	var wood := Color("#9C7A54")
+	for sy in [1.3, 2.0]:
+		var sh: float = sy
+		g.box(Vector3(0, sh, back + 0.3), Vector3(8.0, 0.06, 0.5), wood)
+		for vx in [-3.6, -1.2, 1.2, 3.6]:
+			var vf: float = vx
+			g.box(Vector3(vf, sh + 0.17, back + 0.3), Vector3(0.3, 0.28, 0.3), Color("#7FB7D6"), true)
+	# The table in the middle, with a bucket for each kind of flower
+	g.box(Vector3(0, 0.85, 0.2), Vector3(8.0, 0.08, 1.0), wood, true)
+	for lx in [-3.9, 3.9]:
+		var lf: float = lx
+		g.box(Vector3(lf, 0.42, 0.2), Vector3(0.1, 0.84, 0.9), Color("#6B4A2E"))
+	var i: int = 0
+	for p in _only(products, "flowers"):
+		var prod: Dictionary = p
+		var id: String = String(prod.get("id", ""))
+		var x: float = -2.7 + float(i) * 1.8
+		var c: Color = Color(String(FLOWER_COLOURS.get(id, "#E63946")))
+		g.box(Vector3(x, 1.0, 0.2), Vector3(0.7, 0.3, 0.7), Color("#8E887C"), true)
+		# A bunch: seven blooms in a ring of different heights, each on its own stem out of the bucket
+		for k in 7:
+			var a: float = TAU * float(k) / 7.0
+			var bx: float = cos(a) * 0.13
+			var bz: float = sin(a) * 0.13
+			var by: float = 1.62 + float(k % 3) * 0.07
+			g.box(Vector3(x + bx * 0.4, (1.15 + by) * 0.5, 0.2 + bz * 0.4), Vector3(0.025, by - 1.15, 0.025), Color("#3F7D4F"))
+			g.box(Vector3(x + bx, by, 0.2 + bz), Vector3(0.17, 0.17, 0.17), c)
+		_tag(g, root, String(prod.get("name", "")), int(prod.get("price", 0)), Vector3(x, 1.0, 0.74), 0.0, 18)
+		i += 1
+	_counter(g, 2.2, 2.4, 3.6)
+	_till(g, Vector3(3.6, 1.18, 2.0))
+	return Vector3(3.6, 0, 1.0)
+
+
+## What you have bought for the home (0.9.84): your books stand on a shelf on the left wall, and your flowers in a vase on
+## the dining table. Nothing is drawn for a thing you do not own.
+static func _home_books_and_flowers(g: Geo, owned: Array) -> void:
+	var books: Array = []
+	var flowers: Array = []
+	for id in owned:
+		if BOOK_COLOURS.has(String(id)):
+			books.append(String(id))
+		elif FLOWER_COLOURS.has(String(id)):
+			flowers.append(String(id))
+	if not books.is_empty():
+		var o := Vector3(-4.86, 0, -0.9)
+		_lbox(g, o, PI * 0.5, 0.0, 1.0, 0.1, Vector3(1.5, 0.04, 0.24), Color("#8B5A3C"), true)
+		for k in books.size():
+			var hgt: float = 0.2 + float(k % 3) * 0.03
+			var along: float = -0.5 + float(k) * 0.16
+			_lbox(g, o, PI * 0.5, along, 1.02 + hgt * 0.5, 0.06, Vector3(0.12, hgt, 0.1), Color(String(BOOK_COLOURS[books[k]])))
+	if not flowers.is_empty():
+		var vase := Vector3(3.2, 0.93, -0.4)
+		g.box(vase, Vector3(0.16, 0.3, 0.16), Color("#7FB7D6"), true)
+		var offs: Array = [Vector3(-0.06, 0.2, -0.03), Vector3(0.07, 0.24, 0.02), Vector3(0.0, 0.3, -0.05), Vector3(-0.02, 0.27, 0.07)]
+		for k in flowers.size():
+			var off: Vector3 = offs[k % offs.size()]
+			g.box(vase + off, Vector3(0.14, 0.14, 0.14), Color(String(FLOWER_COLOURS[flowers[k]])))
 
 
 ## A shop for things for your home: each one on show with its price.
