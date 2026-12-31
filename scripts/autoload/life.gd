@@ -42,6 +42,8 @@ var goal_id := ""           # ... and the item id (0.9.41). Saving is only a tar
 var stock: Dictionary = {}   # food id -> how many you have at home
 var owned_clothes: Array = []
 var owned_furniture: Array = []
+var owned_books: Array = []     # one copy of each book you bought (the bookshop)
+var owned_flowers: Array = []    # one bunch of each kind you bought (the flower shop)
 var worn: Dictionary = {}    # clothes slot -> clothes id
 var cooldowns: Dictionary = {}   # job id -> seconds until you can work it again
 var squares_seen: Array = []  # the mini centrums (squares) you have been to, by name (0.9.39)
@@ -91,6 +93,8 @@ func load_state() -> void:
 	stock = d.get("stock", {})
 	owned_clothes = d.get("owned_clothes", [])
 	owned_furniture = d.get("owned_furniture", [])
+	owned_books = d.get("owned_books", [])
+	owned_flowers = d.get("owned_flowers", [])
 	worn = d.get("worn", {})
 	cooldowns = d.get("cooldowns", {})
 	squares_seen = d.get("squares", [])
@@ -121,6 +125,8 @@ func reset() -> void:
 	stock = {}
 	owned_clothes = []
 	owned_furniture = []
+	owned_books = []
+	owned_flowers = []
 	worn = {}
 	cooldowns = {}
 	squares_seen = []
@@ -132,7 +138,7 @@ func save() -> void:
 	Storage.put_doc("life", {
 		"kronor": kronor, "hunger": hunger, "thirst": thirst, "energy": energy, "toilet": toilet, "fitness": fitness, "training_pending": training_pending, "picked_today": picked_today, "health": health,
 		"membership_days": membership_days, "bike": bike, "tickets": tickets, "nights": nights, "last_shower": last_shower, "found_ids": found_ids, "goal_cat": goal_cat, "goal_id": goal_id, "stock": stock,
-		"owned_clothes": owned_clothes, "owned_furniture": owned_furniture, "worn": worn,
+		"owned_clothes": owned_clothes, "owned_furniture": owned_furniture, "owned_books": owned_books, "owned_flowers": owned_flowers, "worn": worn,
 		"cooldowns": cooldowns, "squares": squares_seen, "payments": payments,
 	})
 
@@ -327,7 +333,7 @@ func gift_due(key: String) -> bool:
 ## "furniture", "gym" or "bike".
 func catalog(category: String) -> Array:
 	match category:
-		"food", "cafe", "clothes", "furniture", "gym", "ticket", "pharmacy":
+		"food", "cafe", "clothes", "furniture", "gym", "ticket", "pharmacy", "books", "flowers":
 			return _data.get(category, [])
 		"bike":
 			return [{"id": "bicycle", "name": "Cykel", "name_en": "bicycle",
@@ -340,6 +346,44 @@ func price_of(category: String, id: String) -> int:
 	return int(_find(catalog(category), id).get("price", 0))
 
 
+## Sells a piece of clothing you own back to the swap meet, at half its price. What you are wearing is not for sale.
+func sell_clothes(id: String) -> String:
+	var item := _find(catalog("clothes"), id)
+	if item.is_empty() or not owned_clothes.has(id):
+		return "You do not own that."
+	if worn.values().has(id):
+		return "You are wearing %s. Take it off first." % _both_names(item, id)
+	var back := int(item.get("price", 0)) / 2
+	owned_clothes.erase(id)
+	kronor += back
+	_changed()
+	return "Sold %s for %d kr." % [_both_names(item, id), back]
+
+
+## The goods the farmers' stall buys back: garden produce, and the fruit from the shop. {} for anything else.
+func farm_item(id: String) -> Dictionary:
+	var item := _find(_data.get("garden_produce", []), id)
+	if item.is_empty():
+		item = _find(catalog("food"), id)
+		if String(item.get("section", "")) != "frukt":
+			return {}
+	return item
+
+
+## The farmers' stall pays half of the price back for one of the goods you have at home.
+func sell_produce(id: String) -> String:
+	var item := farm_item(id)
+	if item.is_empty() or int(stock.get(id, 0)) <= 0:
+		return "You have none of that to sell."
+	var back := maxi(1, int(item.get("price", 0)) / 2)
+	stock[id] = int(stock[id]) - 1
+	if int(stock[id]) <= 0:
+		stock.erase(id)
+	kronor += back
+	_changed()
+	return "Sold %s for %d kr." % [String(item.get("name", id)), back]
+
+
 ## Buys something. Returns a line of text for the player.
 func buy(category: String, id: String) -> String:
 	var item := _find(catalog(category), id)
@@ -350,6 +394,10 @@ func buy(category: String, id: String) -> String:
 	if category == "clothes" and owned_clothes.has(id):
 		return "You already own %s." % shown
 	if category == "furniture" and owned_furniture.has(id):
+		return "You already have %s." % shown
+	if category == "books" and owned_books.has(id):
+		return "You already have %s." % shown
+	if category == "flowers" and owned_flowers.has(id):
 		return "You already have %s." % shown
 	if category == "bike" and bike:
 		return "You already have a bicycle."
@@ -365,6 +413,10 @@ func buy(category: String, id: String) -> String:
 			owned_clothes.append(id)
 		"furniture":
 			owned_furniture.append(id)
+		"books":
+			owned_books.append(id)
+		"flowers":
+			owned_flowers.append(id)
 		"bike":
 			bike = true
 		"ticket":
@@ -624,7 +676,7 @@ func products_for_room(service: String, room: String) -> Array:
 ## (the station: tickets and the kiosk), "clothes", "furniture", "bike".
 func products_for_service(service: String) -> Array:
 	match service:
-		"food", "clothes", "furniture", "bike", "pharmacy":
+		"food", "clothes", "furniture", "bike", "pharmacy", "books", "flowers":
 			return products_for([service])
 		"cafe":
 			return _without_restaurant(products_for(["cafe"]), false)
@@ -654,7 +706,7 @@ func shop_words(service: String) -> Dictionary:
 
 
 func all_products() -> Array:
-	return products_for(["food", "cafe", "ticket", "clothes", "furniture", "bike", "pharmacy"])
+	return products_for(["food", "cafe", "ticket", "clothes", "furniture", "bike", "pharmacy", "books", "flowers"])
 
 
 ## The shelves of the grocery store: section id -> {"name", "name_en", "sv", "en"}.
@@ -667,6 +719,8 @@ func owned_ids() -> Array:
 	var out: Array = []
 	out.append_array(owned_clothes)
 	out.append_array(owned_furniture)
+	out.append_array(owned_books)
+	out.append_array(owned_flowers)
 	if bike:
 		out.append("bicycle")
 	return out

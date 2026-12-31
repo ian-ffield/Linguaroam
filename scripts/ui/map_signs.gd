@@ -17,7 +17,7 @@ const SHORT_NAMES := {"station": "Solberga C", "shop": "Livs", "cafe": "Konditor
 	"library": "Bibliotek", "sfi": "SFI-skolan", "testcenter": "Språkcentrum", "salon": "Frisör",
 	"pavilion": "Dansbanan", "shed": "Trädgården", "terminal": "Färjeterminal"}
 ## Which picture a city door gets (by what the place offers).
-const CITY_SIGNS := {"food": "cart", "cafe": "cup", "clothes": "shirt", "furniture": "chair", "bike": "bike",
+const CITY_SIGNS := {"food": "cart", "cafe": "cup", "clothes": "shirt", "furniture": "chair", "books": "book", "flowers": "flower", "bike": "bike",
 	"salon": "scissors", "hospital": "hospital", "pharmacy": "cross"}
 ## The colour of each picture sign.
 const COLOURS := {"house": "#2E7D32", "cart": "#1F6FB5", "cup": "#7A4A2A", "train": "#1F4E8C", "dumbbell": "#D2601A",

@@ -173,6 +173,8 @@ const ELSEWHERE: Dictionary = {
 	"ticket": ["Biljetter köper du på stationen.", "You buy tickets at the station."],
 	"clothes": ["Kläder köper du i en klädbutik i staden.", "You buy clothes at a clothes shop in the city."],
 	"furniture": ["Möbler köper du i en möbelbutik i staden.", "You buy furniture at a furniture shop in the city."],
+	"books": ["Böcker köper du i bokhandeln i staden.", "You buy books at the bookshop in the city."],
+	"flowers": ["Blommor köper du i blomsterbutiken i staden.", "You buy flowers at the flower shop in the city."],
 	"bike": ["Cyklar köper du i cykelbutiken i staden.", "You buy bicycles at the bicycle shop in the city."],
 }
 

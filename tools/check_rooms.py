@@ -253,7 +253,7 @@ def products(cats, kiosk_only_food=False):
 
 
 def products_for_service(service):
-    if service in ("food", "cafe", "clothes", "furniture", "bike"):
+    if service in ("food", "cafe", "clothes", "furniture", "bike", "books", "flowers"):
         return products([service])
     if service == "ticket":
         return products(["ticket", "food"], True)
@@ -269,9 +269,10 @@ ROOMS = [
     ("salon", "shop", "salon", False), ("clothes", "shop", "clothes", False), ("furniture", "shop", "furniture", False),
     ("plain_shop", "shop", "none", False), ("hospital", "hospital", "hospital", False),
     ("bakery", "bakery", "food", False), ("pharmacy", "pharmacy", "pharmacy", False),
+    ("bookshop", "shop", "books", False), ("flower_shop", "shop", "flowers", False),
 ]
 WITH_PERSON = ["food", "ticket", "cafe", "sfi", "library", "testcenter", "gym", "bike", "shed", "salon", "clothes", "furniture",
-               "bakery", "pharmacy"]
+               "bakery", "pharmacy", "bookshop", "flower_shop"]
 # 0.9.36: these rooms take their colours, layouts and stock from their seed, so each is built for a dozen seeds
 VARIED_TITLES = ["grocery", "cafe", "plain_shop", "clothes", "furniture", "salon", "flat", "bakery", "pharmacy"]
 SEEDS = sorted(set([7] + list(range(1, 13))))
@@ -373,7 +374,7 @@ def main():
         title = title0 if seed == 7 else "%s #%d" % (title0, seed)
         del ALL_BOXES[:]
         del ALL_QUADS[:]
-        owned = ["vaxt", "tavla", "matta", "lampa", "bokhylla"] if owner else []
+        owned = ["vaxt", "tavla", "matta", "lampa", "bokhylla", "lattlast", "ordbok", "tulpaner", "rosor"] if owner else []
         try:
             info = env["build"](Node3D(), kind, "Skylt", "Sign (an explanation)", seed, service, owned, owner, products_for_service(service))
         except Exception as e:                     # a mistake in interior.gd that Godot would stop at too
