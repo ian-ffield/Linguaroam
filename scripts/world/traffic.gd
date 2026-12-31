@@ -701,9 +701,9 @@ func _step_person(v: Dictionary, delta: float, users: Array) -> void:
 		return
 	if String(v["state"]) == "walk":
 		# Now and then a passer-by goes in at a door on their side of the street, or sits on a bench
-		if _rng.randf() < VISIT_CHANCE * delta and _start_visit(v):
+		if _rng.randf() < VISIT_CHANCE * _busyness() * delta and _start_visit(v):
 			return
-		if _rng.randf() < SEAT_CHANCE * delta and _start_seat(v):
+		if _rng.randf() < SEAT_CHANCE * _busyness() * delta and _start_seat(v):
 			return
 		var junc: Array = _next_cross(v)
 		var nk := int(junc[1])
@@ -1032,6 +1032,19 @@ func _add_door(key: Vector3i, along: float, lat: float, front: Vector3) -> void:
 
 ## A passer-by walking past a door on their side of the street may go in. This picks one in the same
 ## block, a few metres ahead or behind, and turns them to walk to it. False when there is none.
+## How busy the town is by the clock (0.9.85): the commute and the evening bring more people into the shops and onto the
+## benches, the middle of the day is normal, and at night few are out. Scales VISIT_CHANCE and SEAT_CHANCE.
+func _busyness() -> float:
+	var h := float(Progress.clock_hour)
+	if h < 7.0 or h >= 22.0:
+		return 0.1
+	if h < 9.0 or (h >= 17.0 and h < 20.0):
+		return 1.5
+	if h >= 20.0:
+		return 0.5
+	return 1.0
+
+
 func _start_visit(v: Dictionary) -> bool:
 	var side := 1 if float(v["off"]) > 0.0 else -1
 	var key := Vector3i(int(v["axis"]), int(v["line"]), side)

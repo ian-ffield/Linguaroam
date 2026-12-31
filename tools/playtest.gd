@@ -2,6 +2,7 @@
 # Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
 # SPDX-License-Identifier: GPL-3.0-or-later
 extends Node
+const Obstacles := preload("res://scripts/world/obstacles.gd")
 ## Plays the real game (scenes/main.tscn) from a script of steps, for the bug-hunt passes. It sends keys, input
 ## actions and mouse clicks through the viewport, saves screenshots, and writes the visible text of the screen to
 ## report.txt, so a run can be read afterwards. It needs a window (headless cannot draw).
@@ -182,6 +183,57 @@ func _do(s: Dictionary) -> void:
 			_note("people | %s | %s | %.2f | %.2f | %.2f | %.3f | %s | %s | %s | %s | %.2f | %.1f | %s" % [kind, who,
 				n3.global_position.x, n3.global_position.y, n3.global_position.z, n3.rotation.y, str(walking), str(talking),
 				str(waiting), str(facing), pause, dist, "-" if names.is_empty() else str(names)])
+			# The townsperson's daily routine (0.9.85): what errand they are on, and whether they are out of sight
+			if n3.has_method("routine_text") and String(n3.call("routine_text")) != "":
+				_note("routine | %s | %s | visible %s" % [who, String(n3.call("routine_text")), str(n3.visible)])
+				# What stands between them and their next point (a ray from the chest), when they are walking to one
+				var pts_v: Variant = n3.get("points")
+				var tgt_v: Variant = n3.get("_target")
+				if pts_v is Dictionary and tgt_v != null and (pts_v as Dictionary).has(tgt_v) and n3.visible:
+					var rq := PhysicsRayQueryParameters3D.create(n3.global_position + Vector3(0, 0.9, 0),
+						(pts_v as Dictionary)[tgt_v] + Vector3(0, 0.9, 0))
+					rq.exclude = excl
+					var rh: Dictionary = n3.get_world_3d().direct_space_state.intersect_ray(rq)
+					var hit_name := "-"
+					if not rh.is_empty():
+						var hc: Object = rh["collider"]
+						var hp: Vector3 = rh["position"]
+						hit_name = "%s/%s at %.2f,%.2f" % [str((hc as Node).get_parent().name), str((hc as Node).name), hp.x, hp.z]
+					_note("ray | %s | to %s | hits %s" % [who, str(tgt_v), hit_name])
+	elif s.has("map"):
+		# {"map": 1}: a one-metre map of the square as the walkers see it: '#' where a person cannot stand (solid scenery
+		# at walking height), '.' where they can, and the walking points (letters a..l) and the stops (lower case stops marked *)
+		var mw := _world_node()
+		if mw == null:
+			_note("NOT FOUND (no world)")
+		else:
+			var space: PhysicsDirectSpaceState3D = mw.get_world_3d().direct_space_state
+			var rg: Dictionary = mw.call("routine_graph")
+			var marks := {}
+			for k in (rg["points"] as Dictionary).keys():
+				var pv: Vector3 = (rg["points"] as Dictionary)[k]
+				marks["%d,%d" % [int(round(pv.x)), int(round(pv.z))]] = String(k).substr(0, 1) if not String(k).begins_with("door_") and not String(k).begins_with("bench_") else ("D" if String(k).begins_with("door_") else "B")
+			_note("map x from -14 to 17 (one column a metre), z from -26 to 27 (one row a metre)")
+			for zi in range(-26, 28):
+				var row := "%4d " % zi
+				for xi in range(-14, 18):
+					var key := "%d,%d" % [xi, zi]
+					if marks.has(key):
+						row += String(marks[key])
+					elif Obstacles.clear(space, Vector3(xi, 0, zi), []):
+						row += "."
+					else:
+						row += "#"
+				_note("map | " + row)
+	elif s.has("hour"):
+		# {"hour": 19.5}: set the time of day, to see the townspeople's evening and night routines (the clock keeps running)
+		var hw := _world_node()
+		if hw == null:
+			_note("NOT FOUND (no world)")
+		else:
+			hw.set("day_hour", float(s["hour"]))
+			Progress.clock_hour = float(s["hour"])
+			_note("time set to %.1f" % float(s["hour"]))
 	elif s.has("stuck"):
 		# {"stuck": 1}: say whether the player's body overlaps a solid thing right now (a bad spawn point)
 		var body := get_tree().root.find_child("Player", true, false) as CharacterBody3D
