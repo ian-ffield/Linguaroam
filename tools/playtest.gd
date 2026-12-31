@@ -23,6 +23,12 @@ extends Node
 ##   {"focus": "Type your answer"}         give keyboard focus to the text field with this placeholder
 ##   {"type": "Hej!"}                      type text into the focused field, one key event per character (å ä ö too)
 ##   {"resize": [1920, 1080]}           change the game window size (layout check at other sizes)
+##   {"doors": 1}                        write every loaded door (name, kind, front), to find a shop
+##   {"to_door": "Bageriet"}               stand at that shop's door (test-only teleport); then {"tap": "interact"} goes in
+##   {"people": 1}                        write every townsperson's position, facing and walking (NPC movement)
+##   {"stuck": 1}                          say whether the player overlaps a solid thing (a bad spawn point)
+##   {"camera": 1}                         write the camera and player positions (debugging views)
+##   {"leave": 1}                         step out of the building you are in (what F does at the exit)
 ##   {"walk_to": "viktor"}                 stand the player 1.4 m from the NPC with this id (test-only teleport)
 
 var _out := "user://playtest"
@@ -105,6 +111,87 @@ func _do(s: Dictionary) -> void:
 			_note("focus field: %s (clicked at %s)" % [String(s["focus"]), str(field.get_global_rect().get_center())])
 	elif s.has("type"):
 		await _type_text(String(s["type"]))
+	elif s.has("doors"):
+		# {"doors": 1}: write every door that is loaded now (name, kind, front), to find a shop by name
+		var world := _world_node()
+		if world == null:
+			_note("NOT FOUND (no world node)")
+		else:
+			for d in _all_doors(world):
+				_note("door %s | %s | %s | front %s" % [d.get("name", ""), d.get("name_en", ""), d.get("kind", ""), str(d.get("front", ""))])
+	elif s.has("people"):
+		# {"people": 1}: write every townsperson and resident: position, facing, walking and where a walker is heading
+		# (debugging NPC movement). One line each: people | kind | id | x | z | yaw | walking | target x | target z
+		for c in _all(get_tree().root):
+			if not (c is Node3D) or c.get_script() == null:
+				continue
+			var path := String(c.get_script().resource_path)
+			if not (path.ends_with("pedestrian.gd") or path.ends_with("npc.gd")):
+				continue
+			var n3 := c as Node3D
+			var who := String(n3.get_meta("npc_id", ""))
+			if who == "":
+				who = String(n3.get("data").get("id", "?")) if n3.get("data") is Dictionary else "?"
+			var kind := "walker" if path.ends_with("pedestrian.gd") else "resident"
+			var walking := false
+			var ch: Variant = n3.get("character")
+			if ch != null and ch is Object:
+				walking = bool((ch as Object).get("walking"))
+			var tx := 0.0
+			var tz := 0.0
+			if kind == "walker":
+				var tgt := String(n3.get("_target"))
+				var pts: Dictionary = n3.get("points")
+				if pts.has(tgt):
+					tx = float((pts[tgt] as Vector3).x)
+					tz = float((pts[tgt] as Vector3).z)
+			var pause := float(n3.get("_pause")) if kind == "walker" else 0.0
+			var facing: bool = n3.get("_face_target") != null
+			var pl3 := get_tree().root.find_child("Player", true, false) as Node3D
+			var dpl := n3.global_position.distance_to(pl3.global_position) if pl3 != null else -1.0
+			_note("people | %s | %s | %.2f | %.2f | %.3f | %s | %.2f | %.2f | pause %.2f | facing %s | player %.1f" % [kind, who, n3.global_position.x, n3.global_position.z, n3.rotation.y, str(walking), tx, tz, pause, str(facing), dpl])
+	elif s.has("stuck"):
+		# {"stuck": 1}: say whether the player's body overlaps a solid thing right now (a bad spawn point)
+		var body := get_tree().root.find_child("Player", true, false) as CharacterBody3D
+		if body == null:
+			_note("NOT FOUND (no player body)")
+		else:
+			var shape_node: CollisionShape3D = null
+			for c in body.find_children("*", "CollisionShape3D", true, false):
+				shape_node = c as CollisionShape3D
+				break
+			if shape_node == null or shape_node.shape == null:
+				_note("NOT FOUND (no collision shape on the player)")
+			else:
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = shape_node.shape
+				var lifted := shape_node.global_transform
+				lifted.origin += Vector3(0, 0.15, 0)     # lifted, so the floor under the feet is not counted
+				q.transform = lifted
+				q.exclude = [body.get_rid()]
+				q.collide_with_bodies = true
+				var hits: Array = body.get_world_3d().direct_space_state.intersect_shape(q, 8)
+				var names: Array = []
+				for h in hits:
+					var col: Object = (h as Dictionary).get("collider")
+					names.append("%s (%s)" % [str(col.name) if col != null else "?", str(col.get_parent().name) if col != null and (col as Node).get_parent() != null else "?"])
+				_note("stuck check at %s: %s %s" % [str(body.global_position), "OVERLAPS" if not hits.is_empty() else "clear", str(names)])
+	elif s.has("camera"):
+		# {"camera": 1}: write the camera and player positions and where the camera looks (debugging views)
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		var pl3 := get_tree().root.find_child("Player", true, false) as Node3D
+		if cam != null and pl3 != null:
+			_note("camera at %s looks %s | player at %s facing %s" % [str(cam.global_position), str(-cam.global_transform.basis.z), str(pl3.global_position), str(-pl3.global_transform.basis.z)])
+	elif s.has("leave"):
+		# {"leave": 1}: step out of the building you are in (what F does at the exit), to test-visit the next shop
+		var wld := _world_node()
+		if wld != null and wld.is_inside():
+			wld.leave_building()
+			_note("stepped out")
+		await get_tree().create_timer(1.0).timeout
+	elif s.has("to_door"):
+		# {"to_door": "Bageriet"}: stand at the door of the first loaded shop whose name or kind contains this (test-only teleport)
+		await _to_door(String(s["to_door"]))
 	elif s.has("walk_to"):
 		await _walk_to(String(s["walk_to"]))
 	elif s.has("windows"):
@@ -197,6 +284,55 @@ func _type_text(text: String) -> void:
 
 ## Matches an NPC by its id, or by its talk profile (the hospital's nurse has the profile "nurse").
 ## The player stands 1 m from her, on the side away from the nearest other NPC, so the talk is with her (E picks the nearest).
+## The world node: the one with the door functions (the town, its streamed city and its doors).
+func _world_node() -> Node:
+	for c in _all(get_tree().root):
+		if c.has_method("nearby_door") and c.has_method("doorway_walked_through"):
+			return c
+	return null
+
+
+## Every door that is loaded: the town's own doors, and the city blocks streamed in around the player.
+func _all_doors(world: Node) -> Array:
+	var out: Array = []
+	var town: Variant = world.get("_town_doors")
+	if town is Array:
+		out.append_array(town)
+	var city: Variant = world.get("city")
+	if city != null and city.has_method("loaded_doors"):
+		out.append_array(city.loaded_doors())
+	return out
+
+
+## Teleports the player to the front of the first door whose name or kind has this text, waiting for the city
+## blocks to stream in (up to 25 s). Press E there (a "tap": "interact" step) to go in.
+func _to_door(query: String) -> void:
+	var world := _world_node()
+	var pl := get_tree().root.find_child("Player", true, false)
+	if world == null or not (pl is Node3D):
+		_note("NOT FOUND (no world or player)")
+		return
+	var q := query.to_lower()
+	var found: Dictionary = {}
+	var t := 0.0
+	while t < 25.0 and found.is_empty():
+		for d in _all_doors(world):
+			var text := ("%s %s %s" % [d.get("name", ""), d.get("name_en", ""), d.get("kind", "")]).to_lower()
+			if text.contains(q):
+				found = d
+				break
+		if found.is_empty():
+			await get_tree().create_timer(0.5).timeout
+			t += 0.5
+	if found.is_empty():
+		_note("NOT FOUND (no loaded door matches): " + query)
+		return
+	var fp: Vector3 = found["front"]
+	(pl as Node3D).global_position = Vector3(fp.x, (pl as Node3D).global_position.y, fp.z)
+	_note("at the door of %s (%s, %s) after %.1f s" % [found.get("name", ""), found.get("name_en", ""), found.get("kind", ""), t])
+	await get_tree().create_timer(1.0).timeout
+
+
 func _walk_to(npc_id: String) -> void:
 	var pl := get_tree().root.find_child("Player", true, false)
 	var target: Node3D = null

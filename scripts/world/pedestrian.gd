@@ -30,6 +30,7 @@ var _bubble_t := 0.0
 var _greeted_recently := 0.0
 var _face_target: Variant = null
 var _skip: Array[RID] = []      # bodies the scenery check ignores: their own, and the player's (obstacles.gd)
+var _avoid: Dictionary = {}     # "from>to" -> seconds left: something solid is in the way that way (see _physics_process)
 
 
 func setup(look: Dictionary, pts: Dictionary, links: Dictionary, start: String, player_node: Node3D, v: Dictionary, person: Dictionary = {}) -> void:
@@ -88,6 +89,10 @@ func _pick_next() -> void:
 	var options: Array = graph.get(_cur, []).duplicate()
 	if options.size() > 1:
 		options.erase(_prev)
+	# A way that a wall or a pole blocks is not picked again for a while: they bounced between it and the corner
+	var open: Array = options.filter(func(o): return not _avoid.has("%s>%s" % [_cur, o]))
+	if open.size() > 0:
+		options = open
 	_prev = _cur
 	_target = options.pick_random() if options.size() > 0 else _cur
 
@@ -95,6 +100,10 @@ func _pick_next() -> void:
 ## Physics step, so the scenery check (obstacles.gd) can query the physics space (0.9.62).
 func _physics_process(delta: float) -> void:
 	_greeted_recently -= delta
+	for k in _avoid.keys():
+		_avoid[k] = float(_avoid[k]) - delta
+		if float(_avoid[k]) <= 0.0:
+			_avoid.erase(k)
 	if _bubble.visible:
 		_bubble_t -= delta
 		if _bubble_t <= 0.0:
@@ -147,6 +156,7 @@ func _physics_process(delta: float) -> void:
 	var here := global_position
 	var ahead := here + dir * speed * delta
 	if Obstacles.refuses(space, here, ahead, _skip):
+		_avoid["%s>%s" % [_cur, _target]] = 25.0
 		var prev_t := _target
 		_target = _cur
 		_cur = prev_t
