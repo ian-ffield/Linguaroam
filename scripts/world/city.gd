@@ -1174,8 +1174,8 @@ func _metro_plaza(g: Geo, glass: Geo, plates: Array, doors: Array, index: int, x
 	g.box(Vector3(cx, 3.0, front_z), Vector3(pw + 0.6, 0.3, 0.12), blue)
 	plates.append([name_sv, Transform3D(Basis(Vector3.UP, PI), Vector3(cx, 3.0, front_z - 0.08)), white, 30])
 	# A blue T on a pole, beside the pavilion
-	g.box(Vector3(cx + 7.6, 1.7, z0 + 1.6), Vector3(0.14, 3.4, 0.14), steel)
-	g.box(Vector3(cx + 7.6, 3.6, z0 + 1.6), Vector3(1.2, 1.2, 0.12), blue)
+	g.box(Vector3(cx + 7.6, 1.7, z0 + 1.6), Vector3(0.14, 3.4, 0.14), steel, true)
+	g.box(Vector3(cx + 7.6, 3.6, z0 + 1.6), Vector3(1.2, 1.2, 0.12), blue, true)
 	plates.append(["T", Transform3D(Basis(Vector3.UP, PI), Vector3(cx + 7.6, 3.6, z0 + 1.5)), white, 90])
 	# The way in: the door opens onto the pavement, which is where the player stands to walk in
 	doors.append({"front": station_front(block), "kind": "metro", "name": "Tunnelbana · %s" % name_sv,
@@ -1227,8 +1227,8 @@ func _hospital(g: Geo, plates: Array, doors: Array, x0: float, z0: float, x1: fl
 	for s in [-1.0, 1.0]:
 		g.box(Vector3(cx + s * (door_w * 0.5 + 0.12), 1.35, front - 0.04), Vector3(0.24, 2.7, 0.12), red)
 	g.box(Vector3(cx, 2.85, front - 0.04), Vector3(door_w + 0.5, 0.3, 0.12), red)
-	g.box(Vector3(cx, 3.2, front - 1.2), Vector3(7.0, 0.25, 2.4), steel)
-	g.box(Vector3(cx, 3.05, front - 2.42), Vector3(5.0, 0.46, 0.06), red)
+	g.box(Vector3(cx, 3.2, front - 1.2), Vector3(7.0, 0.25, 2.4), steel, true)
+	g.box(Vector3(cx, 3.05, front - 2.42), Vector3(5.0, 0.46, 0.06), red, true)
 	plates.append(["Entré · Akut", Transform3D(Basis(Vector3.UP, PI), Vector3(cx, 3.05, front - 2.47)), white, 40])
 	# The name on a red sign high on the front
 	g.box(Vector3(cx, 9.0, front - 0.06), Vector3(12.0, 1.6, 0.12), red)
@@ -1524,11 +1524,26 @@ static func _clear_point(zones: Array, p: Vector3) -> bool:
 ## A blue street name plate on a facade, with the name written on it later.
 func _plate(g: Geo, plates: Array, edge: Vector3, n: Vector3, t: Vector3, text: String) -> void:
 	var p := edge + n * 0.12 + Vector3.UP * 3.4
-	g.box(p, _wall_size(t, n, 2.2, 0.06, 0.5), PLATE_BLUE)
+	# A plate on a house front is held by the house. Where no solid stands behind it (the edge of a park, a gap), a pole
+	# from the ground holds it up. The check is made before the plate itself is added, so the plate cannot hold itself.
+	var held := _solid_near(g, p + n * 0.08)
+	g.box(p, _wall_size(t, n, 2.2, 0.06, 0.5), PLATE_BLUE, true)
+	if not held:
+		g.box(Vector3(p.x, 1.575, p.z), Vector3(0.1, 3.15, 0.1), Color("#5B6572"), true)
 	# Sized to the plate, as the shop signs are (0.9.52): a long street name ran past its edges
 	var font := "res://assets/fonts/FreeSerifBold.ttf"
 	var size := _fit_plate(text, font, 30, 1.9)
 	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), p + n * 0.08), Color.WHITE, size, font])
+
+
+## True when a solid of the geometry lies within 0.35 m of `point`: the reach that the sign check uses.
+static func _solid_near(g: Geo, point: Vector3) -> bool:
+	for s in g.solids:
+		var c: Vector3 = s[0]
+		var h: Vector3 = (s[1] as Vector3) * 0.5
+		if absf(point.x - c.x) <= h.x + 0.35 and absf(point.y - c.y) <= h.y + 0.35 and absf(point.z - c.z) <= h.z + 0.35:
+			return true
+	return false
 
 
 ## A small park, in one of PARK_STYLES layouts, so that no two look alike. Each layout has its own
@@ -2206,9 +2221,9 @@ func _hanging_sign(g: Geo, plates: Array, rng: RandomNumberGenerator, edge: Vect
 	var board := Color(String(SIGN_BOARDS[rng.randi() % SIGN_BOARDS.size()]))
 	var ink := Color("#FFFDF5") if board.get_luminance() < 0.5 else Color("#2B2B2B")
 	var face := _sign_face(n, t)
-	g.box(edge + n * 0.35 + Vector3.UP * 3.25, _wall_size(t, n, 0.05, 0.7, 0.05), FRAME)      # the bracket
+	g.box(edge + n * 0.35 + Vector3.UP * 3.175, _wall_size(t, n, 0.05, 0.7, 0.05), FRAME, true)      # the bracket
 	var hang := edge + n * 0.7 + Vector3.UP * 2.9
-	g.box(hang, _wall_size(t, n, 0.08, 1.3, 0.6), board)
+	g.box(hang, _wall_size(t, n, 0.08, 1.3, 0.6), board, true)
 	var size := _fit_plate(text, font, 36, 1.1)
 	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)), hang + face * 0.08), ink, size, font])
 
@@ -2227,7 +2242,10 @@ func _valance_sign(g: Geo, plates: Array, rng: RandomNumberGenerator, edge: Vect
 	var board := Color(String(SIGN_BOARDS[rng.randi() % SIGN_BOARDS.size()]))
 	var ink := Color("#FFFDF5") if board.get_luminance() < 0.5 else Color("#2B2B2B")
 	var valance := edge + n * 1.27 + Vector3.UP * 2.55
-	g.box(valance, _wall_size(t, n, 2.6, 0.05, 0.36), board)
+	g.box(valance, _wall_size(t, n, 2.6, 0.05, 0.36), board, true)
+	# two arms from the wall carry the valance, so it is held by something solid
+	for s in [-1.0, 1.0]:
+		g.box(edge + t * s + n * 0.635 + Vector3.UP * 2.55, _wall_size(t, n, 0.08, 1.27, 0.08), FRAME, true)
 	var size := _fit_plate(text, font, 30, 2.4)
 	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), valance + n * 0.05), ink, size, font])
 
@@ -2597,7 +2615,8 @@ func _parking_garage(g: Geo, plates: Array, parked: Geo, canopy: Array, rng: Ran
 		var step_h := float(s + 1) * fh / 10.0
 		g.box(Vector3(cx + w * 0.5 + 4.0 - 0.5 * float(s), step_h * 0.5, rz), Vector3(0.5, step_h, 3.2), concrete, true)
 	# the P-hus sign on the roof edge, facing the street
-	g.box(Vector3(cx, top + 1.6, front + 0.2), Vector3(7.0, 1.6, 0.25), PLATE_BLUE)
+	g.box(Vector3(cx, top + 0.7, front + 0.2), Vector3(7.0, 0.2, 0.25), PLATE_BLUE, true)    # the mount, from the roof slab to the sign
+	g.box(Vector3(cx, top + 1.6, front + 0.2), Vector3(7.0, 1.6, 0.25), PLATE_BLUE, true)
 	plates.append(["P-HUS", Transform3D(Basis.IDENTITY, Vector3(cx, top + 1.6, front + 0.36)), white, 110])
 	# two cars waiting on the forecourt, and a couple of trees by the corners
 	_car(parked, Vector3(cx + w * 0.2, 0.06, front + 2.8), Color("#E8E8E8"), true)
