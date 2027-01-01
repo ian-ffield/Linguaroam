@@ -927,8 +927,10 @@ def round25_regressions():
         check("KNOWN leak (Decision 23): %r after %s is understood, so it earns friendship and XP" % (text, pid),
               bool(r["understood"]), str(r["sv"]))
     r = free_reply_after("Blåbär sjunger mig.", {"t": "q", "id": "d_from"})
-    check("KNOWN leak (Decision 23): a sentence is guessed as a place after «Var kommer du ifrån?», and is understood",
-          bool(r["understood"]) and "från Blåbär sjunger mig" in str(r["sv"]), str(r["sv"]))
+    # 0.9.95: the talk no longer invents an origin for it («Jaha, från …! Vad spännande.»). It asks where the place is
+    # instead, so the leak is the same (understood, so rewarded) and the reply is an honest question about an unknown place.
+    check("KNOWN leak (Decision 23): a sentence is taken for a place after «Var kommer du ifrån?», and is understood",
+          bool(r["understood"]) and "Blåbär sjunger mig" in str(r["sv"]) and "från Blåbär" not in str(r["sv"]), str(r["sv"]))
 
 
 def main():

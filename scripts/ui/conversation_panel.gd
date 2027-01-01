@@ -118,6 +118,9 @@ var _busy: bool = false            # you are in the middle of a shift
 var _products: Array = []          # what they sell (Life.products_for_service)
 var _all_products: Array = []      # everything that is sold anywhere
 var _glossary: Dictionary = {}     # Swedish word form (å ä ö folded) -> English
+var _line_sv: String = ""          # the NPC line on screen, Swedish and English (its word tips show the sentence, 0.9.95)
+var _line_en: String = ""
+var _tip_en: Array = []            # the English of each sentence a word tip may show, by the tip's id (0.9.95)
 var _en_sv: Dictionary = {}        # English word -> Swedish
 var _work_after_close: bool = false   # a shift was agreed on: it starts when the talk closes
 var _history: Array = []           # the talk so far, for the optional local model
@@ -223,8 +226,12 @@ func _build() -> void:
 	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.z_index = 20
 	_tip.visible = false
+	# a solid panel behind the hint, so it reads clearly over the talk's text (0.9.95: it was see-through)
+	_tip.add_theme_stylebox_override("panel", UiTheme.box(Color("#FFFDF7"), UiTheme.ACCENT, 2, 8, 12, 8))
 	_tip_label = Label.new()
-	_tip_label.add_theme_font_size_override("font_size", 22)
+	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip_label.custom_minimum_size = Vector2(380, 0)
+	_tip_label.add_theme_font_size_override("font_size", 20)
 	_tip_label.add_theme_color_override("font_color", UiTheme.ACCENT)
 	_tip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.add_child(_tip_label)
@@ -379,6 +386,7 @@ func _scroll_to_end() -> void:
 ## you), "place" (their building), "hour" (the time of day), "busy" (you are on
 ## a shift) and "say" (a sentence of yours to send at once).
 func open(npc_data: Dictionary, node: Node3D, where: Dictionary = {}) -> void:
+	_tip_en = []   # the word tips of the last talk are not kept (0.9.95)
 	npc = npc_data
 	npc_node = node
 	turns_this_visit = 0
@@ -445,6 +453,8 @@ func _open_free() -> void:
 	_refresh_header()
 	_pictures_clear()
 	var r: Dictionary = Dialogue.opening(_st, _talk_ctx())
+	_line_sv = String(r.get("sv", ""))
+	_line_en = String(r.get("en", ""))
 	_npc_text.text = "[b]%s:[/b] [color=#1F3F7A]%s[/color]" % [npc.get("name", ""), _speech(String(r.get("sv", "")), [])]
 	_english.text = "English: " + String(r.get("en", ""))
 	_english.visible = _english_btn.button_pressed
@@ -672,6 +682,8 @@ func _present(exchange: Dictionary, fresh: Array) -> void:
 		Progress.add_xp("new_word", first_time.size())
 
 	# The talk keeps its earlier lines, so your replies and theirs stay in view as the talk goes on (0.9.66).
+	_line_sv = line
+	_line_en = _line(ex.npc_line_en)
 	var said: String = "[b]%s:[/b] %s" % [npc.name, _speech(line, new_words)]
 	_npc_text.text = said if _npc_text.text == "" else _npc_text.text + "\n" + said
 	_english.text = "English: " + _line(ex.npc_line_en)
@@ -722,7 +734,19 @@ func _npc_voice() -> Dictionary:
 func _speech(text: String, fresh: Array) -> String:
 	var hints: bool = Settings.get_value("word_hints")
 	var out: PackedStringArray = []
-	for raw in text.split(" "):
+	# A word's tip shows the English of its own sentence (0.9.95). The English is taken now, while the line is the one on
+	# screen, and kept with the word, so a tip on an older line still shows that line's sentence.
+	var raws: Array = text.split(" ")
+	var en_of_sent: Array = _sentence_map(text)
+	var sent_of: Array = []
+	var sent_n: int = 0
+	for raw0 in raws:
+		sent_of.append(sent_n)
+		var end0: String = String(raw0).strip_edges()
+		if end0.ends_with(".") or end0.ends_with("!") or end0.ends_with("?"):
+			sent_n += 1
+	for i in range(len(raws)):
+		var raw: String = String(raws[i])
 		var parts: Array = TextUtil.split_word(raw)
 		var core: String = parts[1]
 		if core == "" or not hints:
@@ -736,10 +760,12 @@ func _speech(text: String, fresh: Array) -> String:
 				shown = "[url=%s][color=#B03A2E][b]%s[/b][/color][/url]" % [id, core]
 				is_fresh = true
 				break
-		if not is_fresh and key != "" and Content.gloss_of(key) != "":
+		if not is_fresh and key != "" and Content.senses_of(key).size() > 0:
 			# Words with a meaning are links (tap or hover). Godot draws a link in bright blue, so a whole sentence looked like
 			# a page of hyperlinks; the text keeps its own colour, and only the underline shows the link.
-			shown = "[url=g:%s][color=#1B1B1B]%s[/color][/url]" % [key, core]
+			var sent_en: String = String(en_of_sent[min(int(sent_of[i]), len(en_of_sent) - 1)]) if len(en_of_sent) > 0 else ""
+			_tip_en.append(sent_en)
+			shown = "[url=g:%s:%d][color=#1B1B1B]%s[/color][/url]" % [key, _tip_en.size() - 1, core]
 		out.append(String(parts[0]) + shown + String(parts[2]))
 	return " ".join(out)
 
@@ -1207,6 +1233,8 @@ func _respond(side_reply: Dictionary = {}, order: Dictionary = {}, reaction: Dic
 		# followup is inside side_reply (Dialogue.respond places it), so it never comes before the answer (0.9.79).
 		said = String(side_reply.get("sv", ""))
 		said_en = String(side_reply.get("en", ""))
+	_line_sv = said
+	_line_en = said_en
 	_npc_text.text += "\n[b]%s:[/b] [color=#1F3F7A]%s[/color]" % [npc.name, _speech(said, [])]
 	_english.text += "   /   " + said_en
 	if ex.has("followup_pictures"):
@@ -1422,6 +1450,8 @@ func _on_model_reply(result: int, code: int, _headers: PackedStringArray, body: 
 
 
 func _log_chat(you: String, sv: String, en: String) -> void:
+	_line_sv = sv
+	_line_en = en
 	_npc_text.text += "\n[b]You:[/b] %s\n[b]%s:[/b] [color=#1F3F7A]%s[/color]" % [you, npc.name, _speech(sv, [])]
 	_english.text += "   /   " + en
 
@@ -1526,11 +1556,62 @@ func _toggle_english() -> void:
 func _on_word_hover(meta) -> void:
 	var s := String(meta)
 	if s.begins_with("g:"):
-		_show_tip(Content.gloss_of(s.substr(2)))
+		var bits: PackedStringArray = s.split(":")
+		var key: String = String(bits[1]) if len(bits) > 1 else ""
+		var tip_id: int = int(bits[2]) if len(bits) > 2 else -1
+		_show_tip(_word_tip(key, tip_id))
 		return
 	var w: Dictionary = Content.word_by_id.get(s, {})
 	if not w.is_empty():
 		_word_info.text = "%s = %s" % [w.sv, w.en]
+
+
+## The hint for a word (0.9.95): every meaning it has, then the English of the sentence it is in. "Vad" lists what, how
+## (Vad spännande! = How exciting!) and the rest, so the meaning of the sentence is never guessed from one word.
+func _word_tip(key: String, tip_id: int) -> String:
+	var lines: PackedStringArray = []
+	var sens: Array = Content.senses_of(key)
+	if len(sens) > 1:
+		lines.append("%s — could mean:" % key)
+		for i in range(min(len(sens), 6)):
+			lines.append("•  " + String(sens[i]))
+	elif len(sens) == 1:
+		lines.append("%s = %s" % [key, String(sens[0])])
+	var en_line: String = String(_tip_en[tip_id]) if tip_id >= 0 and tip_id < len(_tip_en) else ""
+	if en_line != "":
+		lines.append("In this sentence: " + en_line)
+	return "\n".join(lines)
+
+
+## The English for each sentence of a Swedish text that is the line on screen (0.9.95). The whole English line is used when the
+## sentences do not line up; a text that is not the line on screen has no English, so no wrong sentence is shown.
+func _sentence_map(text: String) -> Array:
+	if _line_en == "" or text != _line_sv:
+		return []
+	var sv_sents: Array = _split_sentences(_line_sv)
+	var en_sents: Array = _split_sentences(_line_en)
+	var out: Array = []
+	for i in range(len(sv_sents)):
+		out.append(String(en_sents[i]) if len(en_sents) == len(sv_sents) else _line_en)
+	if len(out) == 0:
+		out.append(_line_en)
+	return out
+
+
+## The sentences of a line, each with its end mark (0.9.95).
+func _split_sentences(text: String) -> Array:
+	var out: Array = []
+	var cur: String = ""
+	for i in range(len(text)):
+		var ch: String = text.substr(i, 1)
+		cur += ch
+		if ch == "." or ch == "!" or ch == "?":
+			if i + 1 >= len(text) or text.substr(i + 1, 1) == " ":
+				out.append(cur.strip_edges())
+				cur = ""
+	if cur.strip_edges() != "":
+		out.append(cur.strip_edges())
+	return out
 
 
 ## The small tip that follows the mouse while a word is pointed at.
@@ -1540,8 +1621,8 @@ func _show_tip(text: String) -> void:
 	_tip_label.text = text
 	var pos := get_global_mouse_position() + Vector2(16, -44)
 	var view := get_viewport_rect().size
-	if pos.x + 320.0 > view.x:
-		pos.x = view.x - 320.0
+	if pos.x + 400.0 > view.x:
+		pos.x = view.x - 400.0
 	_tip.global_position = pos
 	_tip.visible = true
 

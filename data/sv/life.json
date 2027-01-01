@@ -923,6 +923,7 @@
       "done_en": "You cleaned your teeth with the toothbrush.",
       "price": 39,
       "health": 4,
+      "reusable": true,
       "words": [
         "tandborste",
         "tandborsten",

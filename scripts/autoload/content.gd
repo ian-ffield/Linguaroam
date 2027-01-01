@@ -12,6 +12,7 @@ var languages: Array = []
 var words: Array = []
 var word_by_id: Dictionary = {}
 var glosses: Dictionary = {}     # English meanings of NPC words that are not in the lexicon
+var senses: Dictionary = {}      # every meaning of a word a learner may need, with an example (data/sv/senses.json, 0.9.95)
 var form_index: Dictionary = {}     # surface form -> Array of lemma ids
 var verb_forms: Dictionary = {}     # surface form of a lexicon verb -> true (round 27: a limit is never a verb)
 var names: Dictionary = {}          # proper names: never counted as new words
@@ -58,6 +59,8 @@ func load_language(code: String) -> bool:
 
 	if FileAccess.file_exists("res://data/%s/glosses.json" % code):
 		glosses = _read_json("res://data/%s/glosses.json" % code).get("words", {})
+	if FileAccess.file_exists("res://data/%s/senses.json" % code):
+		senses = _read_json("res://data/%s/senses.json" % code).get("words", {})
 	exchanges = _read_json("res://data/%s/exchanges.json" % code).get("exchanges", [])
 	Log.ok("Conversations: %d" % exchanges.size())
 	world = _read_json("res://data/%s/world.json" % code)
@@ -119,6 +122,18 @@ func gloss_of(key: String) -> String:
 		var w: Dictionary = word_by_id[form_index[key][0]]
 		return String(w.get("en", ""))
 	return String(glosses.get(key, ""))
+
+
+## Every meaning of a word, for the hover tip (0.9.95): the senses file first, then the lexicon or gloss meaning split at ";".
+func senses_of(key: String) -> Array:
+	if senses.has(key):
+		return senses[key]
+	var out: Array = []
+	for part in gloss_of(key).split(";"):
+		var t: String = String(part).strip_edges()
+		if t != "" and not out.has(t):
+			out.append(t)
+	return out
 
 
 func _add_line(seen: Dictionary, names: Array, t: String) -> void:

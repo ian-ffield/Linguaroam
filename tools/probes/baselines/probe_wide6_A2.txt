@@ -123,8 +123,8 @@
    NPC: Vad bra att du mår bra!
         (Good that you're doing well!)
    You: Och du?
-   NPC: Jag? Jo, jag mår bra, tack!
-        (Me? I'm fine, thanks!)
+   NPC: Jag mår bra också, tack!
+        (I'm fine too, thanks!)
 == fatima
    NPC: Hej! Jag heter Fatima. Vad heter du?
    You: Hej! Vilken dag är det idag?

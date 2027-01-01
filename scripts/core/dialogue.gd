@@ -86,7 +86,7 @@ const VERB_FIX: Dictionary = {"kop": "köpa", "koper": "köpa", "bestall": "best
 	"betal": "betala", "betalar": "betala", "jobbar": "jobba", "arbetar": "arbeta", "pratar": "prata",
 	"hjalper": "hjälpa", "ater": "äta", "dricker": "dricka", "tar": "ta", "har": "ha", "gar": "gå"}
 ## Words that are English and not Swedish: two of them in a turn mean you spoke English.
-const ENGLISH: Array = ["want", "the", "please", "would", "like", "buy", "much", "where", "have", "what", "you", "are", "my",
+const ENGLISH: Array = ["want", "the", "please", "would", "like", "buy", "much", "where", "have", "what", "you", "are", "my", "don", "didn",
 	"name", "thanks", "thank", "does", "this", "that", "with", "and", "need", "speak", "how", "ticket", "coffee", "your",
 	"it", "there", "do", "get", "give", "me", "one", "two", "sorry", "understand", "don't", "dont", "know", "work", "here"]
 ## Words that are not a name, even alone: "Ursäkta" and "Jaha" are not "Vad heter du?" answered (0.9.67).
@@ -129,6 +129,47 @@ const TOPICS: Array = [
 ]
 
 ## Places people can point you to. "self" is the building id the place belongs to.
+## Places a learner can say they come from, folded and lower case (spaces as underscores). A place that is not here
+## is asked about, not cheered (0.9.95).
+const KNOWN_PLACES: Array = [
+	"stockholm", "goteborg", "malmo", "uppsala", "vasteras", "orebro", "linkoping", "helsingborg", "jonkoping",
+	"norrkoping", "lund", "umea", "gavle", "boras", "eskilstuna", "sodertalje", "karlstad", "vaxjo", "halmstad",
+	"sundsvall", "lulea", "ostersund", "kalmar", "kristianstad", "karlskrona", "skovde", "varberg",
+	"trollhattan", "kiruna", "visby", "falun", "gotland", "lappland", "norrland", "skane", "dalarna", "smaland",
+	"halland", "vastergotland", "blekinge", "varmland", "harjedalen", "jamtland", "medelpad", "gastrikland",
+	"bohuslan", "oland", "solberga", "gnesta", "vaxholm", "sigtuna", "kalix", "pajala", "sverige", "finland",
+	"norge", "danmark", "island", "tyskland", "polen", "italien", "spanien", "frankrike", "grekland", "turkiet",
+	"irak", "iran", "syrien", "afghanistan", "somalia", "eritrea", "etiopien", "kina", "japan", "indien",
+	"thailand", "vietnam", "filippinerna", "ryssland", "ukraina", "estland", "lettland", "litauen",
+	"storbritannien", "england", "skottland", "irland", "wales", "usa", "amerika", "kanada", "mexiko",
+	"brasilien", "argentina", "chile", "colombia", "peru", "kuba", "egypten", "marocko", "algeriet", "tunisien",
+	"nigeria", "kenya", "sydafrika", "ghana", "australien", "nya_zeeland", "portugal", "belgien",
+	"nederlanderna", "schweiz", "osterrike", "ungern", "rumanien", "bulgarien", "kroatien", "serbien",
+	"bosnien", "kosovo", "albanien", "makedonien", "georgien", "armenien", "azerbajdzjan", "kazakstan",
+	"uzbekistan", "pakistan", "bangladesh", "sri_lanka", "nepal", "libanon", "jordanien", "saudiarabien",
+	"forenade_arabemiraten", "israel", "palestina", "mongoliet", "sydkorea", "nordkorea", "taiwan", "malaysia",
+	"indonesien", "singapore", "kambodja", "laos", "myanmar", "burma", "tjeckien", "slovakien", "slovenien",
+	"montenegro", "moldavien", "cypern", "malta", "luxemburg", "liechtenstein", "monaco", "arizona",
+	"kalifornien", "texas", "florida", "new_york", "chicago", "los_angeles", "miami", "boston", "seattle",
+	"denver", "las_vegas", "phoenix", "paris", "london", "berlin", "rom", "madrid", "barcelona", "wien", "prag",
+	"warszawa", "krakow", "kiev", "moskva", "istanbul", "kairo", "nairobi", "tokyo", "peking", "shanghai",
+	"seoul", "bangkok", "delhi", "mumbai", "teheran", "bagdad", "damaskus", "beirut", "amman", "jerusalem",
+	"dubai", "kabul", "sydney", "melbourne", "toronto", "montreal", "vancouver", "lissabon", "bryssel",
+	"amsterdam", "kopenhamn", "oslo", "helsingfors", "reykjavik", "riga", "tallinn", "vilnius", "budapest",
+	"bukarest", "sofia", "belgrad", "zagreb", "ljubljana", "athen", "stuttgart", "hamburg", "munchen", "koln",
+	"frankfurt"
+]
+
+## Words that are not places even where a place goes: the talk says so and asks again (0.9.95).
+const NOT_PLACES: Array = ["fuck", "fucking", "shit", "skit", "skita", "fan", "fanken", "helvete", "javla", "javlar", "kuk", "hora", "fitta"]
+## A single word that is not a name when the talk asks for one (an English word, a filler, nonsense) (0.9.95).
+const NOT_NAMES: Array = ["what", "sorry", "hmm", "ooo", "oo", "oh", "ah", "asdf", "xyz", "blabla", "understand", "kanske", "where",
+	"why", "how", "who", "when", "please", "thanks", "hello", "yes", "no", "okay", "maybe", "dont", "know", "mm", "eh", "uh", "aa"]
+## English words the talk does not echo back as unknown words ("I don't understand" is not "Jaså, understand?") (0.9.95).
+const ENGLISH_WORDS: Array = ["understand", "sorry", "please", "thanks", "really", "think", "where", "what", "know", "want", "need",
+	"hello", "station", "today", "because", "maybe", "okay", "something", "nothing", "tomorrow", "much", "there", "here"]
+
+
 const PLACES: Array = [
 	{"id": "station", "keys": ["station", "stationen", "tagstation", "tagstationen", "taget", "tag", "centralen"],
 		"sv": "Stationen ligger söder om torget. Gå rakt fram längs gatan.", "en": "The station is south of the square. Go straight ahead along the street."},
@@ -290,6 +331,7 @@ static func _correction_tail(text: String, ctx: Dictionary) -> String:
 
 
 static func turn(text_in: String, st: Dictionary, ctx: Dictionary) -> Dictionary:
+	st["turn_raw"] = text_in   # the whole learner turn, so a reply can tell "bra, och du?" from another "and you?" (0.9.95)
 	var text: String = text_in
 	var tail: String = _correction_tail(text_in, ctx)
 	if tail != "":
@@ -523,6 +565,8 @@ static func respond(moves: Array, st: Dictionary, ctx: Dictionary, reaction: Dic
 			_ask(r, 3, "Ingen fara! Vad vill du ha?" if sorry_now else "Säg gärna vad du vill ha!", "No worries! What would you like?" if sorry_now else "Just tell me what you'd like!", {"t": "what"})
 		elif str(ctx.get("mood", "kind")) == "grumpy":
 			_say(r, "Mm.", "Mm.")
+		elif str(before.get("id", "")) in ["d_from", "r_from"] and (_any(words(raw_said), YES) or _any(words(raw_said), NO)):
+			_say(r, "Från vilket land eller vilken stad?", "From which country or town?")
 		else:
 			_echo_say(r, raw_said, "Jaså, {w}? Berätta mer!", "Oh, {w}? Tell me more!", "Hur då?", "How so?")
 	return _finish(st, ctx, r)
@@ -1733,12 +1777,12 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 
 	# --- how are you, and "and you?"
 	if _ph(f, "hur mar du") or _ph(f, "hur ar det") or _ph(f, "hur ar laget") or _ph(f, "hur har du det") or _ph(f, "hur star det till") \
-			or (_ph(f, "allt bra") and (is_q or pend_t != "how")) or _ph(f, "hur gar det") or (("laget" in f) and n <= 2) or _ph(f, "mar du bra") \
+			or (_ph(f, "allt bra") and (is_q or pend_t != "how")) or _ph(f, "hur gar det") or (("laget" in f) and n <= 2) or _ph(f, "mar du bra") or _ph(f, "om du mar") \
 			or (_ph(f, "vad hander") and n <= 3):       # "Vad händer?" is how things are, asked in passing
 		out.append({"k": "how_q"})
 	elif ((_ph(f, "och du") or _ph(f, "du da") or _ph(f, "och sjalv") or _ph(f, "du sjalv")) and n <= 3) or (n == 1 and first == "sjalv") \
 			or (n >= 2 and str(f[n - 2]) == "och" and str(f[n - 1]) == "du"):
-		out.append({"k": "recip"})
+		out.append({"k": "recip", "t": seg})
 
 	# --- questions about the person
 	if _ph(f, "vad heter du") or _ph(f, "vem ar du") or _ph(f, "ditt namn"):
@@ -2279,6 +2323,9 @@ static func _about_me(seg: String, f: Array, pend_t: String, q: String) -> Dicti
 	var fr: int = _at(f, "fran")
 	if fr < 0:
 		fr = _at(f, "ifran")
+	var en_from: int = _at(f, "from")
+	if en_from >= 1 and en_from <= 2 and en_from + 1 < n and (str(f[0]) == "i" or str(f[0]) == "im"):
+		return {"k": "me_from", "place": _cap(_raw_after(seg, ["from"], []))}
 	if (_ph(f, "jag kommer fran") or _ph(f, "jag ar fran") or _ph(f, "kommer fran") or (fr == 0 and n >= 2)) and fr + 1 < n:
 		return {"k": "me_from", "place": _cap(_raw_after(seg, ["fran", "ifran"], ["borjan"]))}
 	if _ph(f, "jag bor") or (f[0] == "bor" and n >= 2):
@@ -2309,7 +2356,7 @@ static func _about_me(seg: String, f: Array, pend_t: String, q: String) -> Dicti
 	if ("ar" in f and "gammal" in f and "jag" in f) or (_ph(f, "jag ar") and n >= 4 and str(f[n - 1]) == "ar"):
 		return {"k": "me_age"}
 	if pend_t == "q" and q == "r_name" and n == 1 and not (str(f[0]) in YES) and not (str(f[0]) in NO) and not (str(f[0]) in ACK) \
-			and not (str(f[0]) in HELLO) and not (str(f[0]) in SKIP_NAMES):
+			and not (str(f[0]) in HELLO) and not (str(f[0]) in SKIP_NAMES) and not (str(f[0]) in NOT_NAMES):
 		return {"k": "intro", "name": _cap(_raw_after("x " + seg, ["x"], []))}
 	return {}
 
@@ -3060,12 +3107,37 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			_handle({"k": _recip_kind(last_q)}, st, ctx, r)
 		elif bool(st["told"].get("like", false)):
 			_say(r, "Ja, jag tycker om det också!", "Yes, I like it too!")
-		elif "trivs" in str(st["last_sv"]):
+		elif "trivs" in str(st["last_sv"]).to_lower():
 			_say(r, "Jag trivs bra också!", "I like it here too!")
 		elif "sovit" in str(st["last_sv"]):
 			_say(r, "Ja, jag sov bra, tack!", "Yes, I slept well, thanks!")
 		else:
-			_say(r, "Jag? Jo, jag mår bra, tack!", "Me? I'm fine, thanks!")
+			# "And you?" after a yes-or-no question answers that question about the speaker, not how she feels (0.9.95)
+			var lsv: Array = words(str(st["last_sv"]))
+			if (str(st["last_sv"]) == "Och du?" and bool(st["asked"].get("how", false))) or _any_word(words(str(st.get("turn_raw", ""))), ["bra", "mar"]):
+				# "Bra, tack! Och du?" and "Och du?" after "how are you" are answered as "how are you" (0.9.95)
+				_say(r, "Jag mår bra, tack!", "I'm fine, thanks!")
+			elif "sov bra" in str(st["last_sv"]).to_lower():
+				# "Ja, jag sov bra, tack! … Och du?" asks the same of the learner's own sleep (0.9.95): it is not a "what?"
+				_say(r, "Jag sov bra också, tack!", "I slept well too, thanks!")
+			elif "mår bra" in str(st["last_sv"]).to_lower():
+				_say(r, "Jag mår bra också, tack!", "I'm fine too, thanks!")
+			elif "svenska" in lsv:
+				_say(r, "Ja, jag pratar svenska också!", "Yes, I speak Swedish too!")
+			elif len(lsv) >= 2 and str(lsv[0]) == "ar" and str(lsv[1]) == "du":
+				_say(r, "Ja, det är jag också!", "Yes, I am too!")
+			elif len(lsv) >= 2 and str(lsv[0]) == "har" and str(lsv[1]) == "du":
+				_say(r, "Ja, det har jag också!", "Yes, I do too!")
+			elif _any_word(words(str(st.get("turn_raw", ""))), ["fran", "ifran"]):
+				# "Jag kommer från Tyskland. Och du?" asks where the talk is from (0.9.95)
+				_say(r, "Jag kommer från Solberga.", "I'm from Solberga.")
+			elif _any_word(words(str(st.get("turn_raw", ""))), ["svenska"]):
+				_say(r, "Ja, jag pratar svenska också!", "Yes, I speak Swedish too!")
+			elif str(st["last_sv"]).ends_with("?"):
+				_say(r, "Ja, det gör jag också!", "Yes, I do too!")
+			else:
+				# Nothing was asked before it: the talk asks what the learner wants to know (0.9.95)
+				_say(r, "Jag? Vad vill du veta?", "Me? What do you want to know?")
 	elif k == "q_name":
 		st["named"] = true
 		r["answered"] = true
@@ -3504,7 +3576,7 @@ static func _handle(m: Dictionary, st: Dictionary, ctx: Dictionary, r: Dictionar
 			_say(r, "Ja, det gillar jag!", "Yes, I like that!")
 	elif k == "me_from":
 		st["told"]["from"] = true
-		_say(r, "Jaha, från " + str(m["place"]) + "! Vad spännande.", "Oh, from " + str(m["place"]) + "! How exciting.")
+		_origin_reply(r, str(m["place"]), true)
 	elif k == "me_live":
 		st["told"]["live"] = true
 		if fold(str(m.get("t", "")).to_lower()) == "har":
@@ -4183,6 +4255,9 @@ static func _receipt(id: String, m: Dictionary, st: Dictionary, ctx: Dictionary,
 			# "Jag bor här" answers where you are from with where you live now, so the talk asks again (0.9.69)
 			_say(r, "Jaså, du bor här nu!", "Oh, so you live here now!")
 			_ask(r, 3, "Var kommer du ifrån, från början?", "Where are you from originally?", {"t": "q", "id": "d_from"})
+		elif k == "yes" or k == "no":
+			# "Ja" is not a place: the talk asks which country or town (0.9.95)
+			_say(r, "Från vilket land eller vilken stad?", "From which country or town?")
 		elif k == "unknown" and len(f) <= 4 and _any_word(f, ["later", "bra", "tack", "okej", "den", "det"]):
 			# "Den låter bra. Tack!" is not a place: the talk agrees, and asks again (round 33)
 			_say(r, "Ja, det låter bra!", "Yes, that sounds good!")
@@ -4190,7 +4265,7 @@ static func _receipt(id: String, m: Dictionary, st: Dictionary, ctx: Dictionary,
 		elif len(f) > 0 and len(f) <= 3 and k == "unknown" and not _any_word(f, ["var", "vad", "hur", "vart", "vem", "du", "jag"]):
 			# A short reply that is a question is not a place (0.9.38): "Var jobbar du?" was taken as "från Var jobbar du"
 			var place: String = _cap(_raw_after("x " + str(m.get("t", "")), ["x"], ["fran", "ifran", "jag", "kommer", "ar"]))
-			_say(r, "Jaha, från " + place + "! Vad spännande.", "Oh, from " + place + "! How exciting.")
+			_origin_reply(r, place, true)
 		elif "?" in str(m.get("t", "")):
 			# A question asked while the talk waits for the place: it is answered, and the place is asked again (0.9.92)
 			_answer_aside(r, str(m.get("t", "")), "Var kommer du ifrån?", "Where are you from?", {"t": "q", "id": "d_from"}, 3)
@@ -4208,6 +4283,9 @@ static func _receipt(id: String, m: Dictionary, st: Dictionary, ctx: Dictionary,
 		elif "?" in str(m.get("t", "")):
 			# A question asked while the talk waits for what the learner likes: it is answered, and the question is asked again (0.9.92)
 			_answer_aside(r, str(m.get("t", "")), "Vad tycker du om?", "What do you like?", {"t": "q", "id": "d_like"}, 3)
+		elif k == "me_from" or k == "me_live":
+			# "Från Thailand" or "Jag bor i Solberga" while the talk waits on the town: answered like any other origin or home (0.9.95)
+			_handle(m, st, ctx, r)
 		else:
 			var like_nat: Array = _natural_fallback(str(m.get("t", "")), false, false)
 			if len(like_nat) > 0:
@@ -4314,6 +4392,13 @@ const ECHO_SKIP: Array = ["jag", "du", "det", "den", "detta", "dessa", "och", "a
 
 ## The word of the player's own words that a reply can echo: the last one that carries a topic, as written
 ## (capital letters and å ä ö kept). "" when there is none (0.9.49).
+static func _has_swear(raw: String) -> bool:
+	for w in words(raw):
+		if str(w) in NOT_PLACES:
+			return true
+	return false
+
+
 static func _echo_word(raw: String) -> String:
 	var clean: String = raw
 	for mark in STRIP_MARKS:
@@ -4323,7 +4408,7 @@ static func _echo_word(raw: String) -> String:
 	for t in clean.split(" ", false):
 		var tok: String = str(t)
 		var w: String = fold(tok.to_lower())
-		if len(w) < 4 or w in ECHO_SKIP:
+		if len(w) < 4 or w in ECHO_SKIP or w in NOT_PLACES or w in ENGLISH_WORDS:
 			continue
 		best = tok
 		# "Hur lång tid tar resan?" asks about "lång", not about "resan", which the talk knows (0.9.89)
@@ -4350,9 +4435,27 @@ static func _answer_aside(r: Dictionary, raw: String, again_sv: String, again_en
 		_ask(r, ask_k, again_sv, again_en, pending)
 
 
+## The answer to "Jag kommer från X": a known place is welcomed, a swear word is not a place, and a name the talk does not
+## know is asked about (0.9.95). `again` keeps the place question open when the talk is waiting for it.
+static func _origin_reply(r: Dictionary, place: String, again: bool) -> void:
+	var p: String = fold(place.to_lower()).replace(" ", "_")
+	if p in NOT_PLACES:
+		_say(r, "Ojsan, det ordet säger vi inte här!", "Oops, we don't say that word here!")
+		if again:
+			_ask(r, 3, "Var kommer du ifrån egentligen?", "Where are you really from?", {"t": "q", "id": "d_from"})
+	elif p in KNOWN_PLACES:
+		_say(r, "Jaha, från " + place + "! Vad spännande.", "Oh, from " + place + "! How exciting.")
+	else:
+		_say(r, "Jag känner inte till " + place + ". Var ligger det?", "I don't know " + place + ". Where is it?")
+
+
 static func _echo_say(r: Dictionary, raw: String, sv_tpl: String, en_tpl: String, plain_sv: String, plain_en: String) -> void:
 	var w: String = _echo_word(raw)
-	if w == "":
+	if w == "" and _has_swear(raw):
+		_say(r, "Ojsan, det ordet säger vi inte här!", "Oops, we don't say that word here!")
+	elif w == "" and is_english(raw):
+		_say(r, "Förlåt, jag förstår inte. Kan du säga det på svenska?", "Sorry, I don't understand. Can you say it in Swedish?")
+	elif w == "":
 		_say(r, plain_sv, plain_en)
 	else:
 		_say(r, sv_tpl.replace("{w}", w), en_tpl.replace("{w}", w))
@@ -4418,6 +4521,9 @@ static func _known_form(tw: String) -> bool:
 
 
 static func _heard(raw: String) -> bool:
+	# An English line is not heard as Swedish, even when its words are short or common; "and you?" is still a reply (0.9.95)
+	if is_english(raw) and not ("you" in words(raw)):
+		return false
 	var toks: Array = _unknown_tokens(raw, "")
 	if len(toks) == 0:
 		# Only short words: heard when they make a sentence ("Är du ny?"), not when they are gibberish (0.9.89)
@@ -5098,6 +5204,7 @@ static func _finish(st: Dictionary, ctx: Dictionary, r: Dictionary) -> Dictionar
 	var fresh_en: Array = []
 	# A repeat ("Kan du säga det igen?") says the line again on purpose, so it is not left out (0.9.83)
 	var dedupe_n: int = 0 if (bool(r["repeated"]) or bool(r.get("keep_all", false))) else len(r["parts"])
+	var seen_now: Dictionary = {}
 	for i in range(dedupe_n):
 		var part: String = str(r["parts"][i])
 		var part_en: String = str(r["parts_en"][i])
@@ -5108,12 +5215,24 @@ static func _finish(st: Dictionary, ctx: Dictionary, r: Dictionary) -> Dictionar
 			en_sents = [part_en]
 		var kept_sv: Array = []
 		var kept_en: Array = []
+		var prev_dropped: bool = false
 		for j in range(len(sv_sents)):
 			var key: String = fold(str(sv_sents[j]).strip_edges().to_lower())
 			# The honest "I don't know" is the answer to the question, so it is never dropped as a repeat: without it the reply
 			# is a bare "Och du?" (0.9.89)
 			if len(words(str(sv_sents[j]))) > 3 and bool(said.get(key, false)) and not ("vet jag inte" in key):
+				prev_dropped = true
 				continue
+			# A sentence said earlier in this same reply is not said twice (0.9.95)
+			if bool(seen_now.get(key, false)) and not ("vet jag inte" in key):
+				prev_dropped = true
+				continue
+			seen_now[key] = true
+			# "Fortsätt så." only follows the praise it belongs to: when that praise is left out as a repeat, so is this (0.9.95)
+			if prev_dropped and key in ["fortsatt sa.", "fortsatt sa!"]:
+				prev_dropped = false
+				continue
+			prev_dropped = false
 			said[key] = true
 			kept_sv.append(str(sv_sents[j]))
 			kept_en.append(str(en_sents[j]))

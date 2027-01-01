@@ -114,6 +114,15 @@ const MOUND_R := 3.4            # a park mound: its base radius, its top radius,
 const MOUND_TOP := 1.6
 const MOUND_H := 1.1            # 0.9.30: was 0.55, a real hill to walk up
 const KERB_SPOT_X := 5.55       # the kerb-side strip where a WC stands: its centre, this far from the street's centre (see kerb_spot)
+## Street parking (0.9.95): in the middle of some block sides, the bike lane gives way to a row of parked cars, two bays
+## long. The cars stand at PARK_ROAD from the street's centre, and a cyclist rides at PARK_BIKE, between the moving cars and them.
+const PARK_RUN := 12.0          # a row of parked cars: its length along the street, in the middle of the block side
+const PARK_RAMP := 3.0          # a cyclist moves over this far before and after a row
+const PARK_ROAD := 4.2          # a parked car's centre from the street's centre
+const PARK_BIKE := 2.85         # a cyclist past a row of parked cars rides here
+const PARK_PERCENT := 35        # the share of block sides that have a row
+const PARK_TAKEN := 70          # the share of bays with a car in them
+const GARAGE_BLOCK := Vector2i(2, 1)   # the parking garage (P-hus), on a house block in the city
 const PARK_STYLES := 6          # how many park layouts there are (see _park)
 const PLAY_VARIANTS := 3        # how many playground designs there are (see _playground)
 const STATUE_KINDS := 5         # how many statues there are (see _statue)
@@ -402,7 +411,9 @@ func _start_job(key: Vector2i, job_detail: int) -> void:
 		for j in range(key.y * CHUNK, key.y * CHUNK + CHUNK):
 			blocks.append(Vector2i(i, j))
 	var g: Geo = Geo.new()
-	_roads(g, key)
+	var parked: Geo = Geo.new()      # parked cars and the car park, drawn flat and solid (0.9.95)
+	var plates: Array = []
+	_roads(g, key, parked, plates)
 	var lamps: Array = []
 	for i in 2 * LAMP_CHANNELS:
 		lamps.append(Geo.new())
@@ -410,7 +421,7 @@ func _start_job(key: Vector2i, job_detail: int) -> void:
 	var glass: Geo = Geo.new()
 	var panes: Geo = Geo.new()
 	_job = {"key": key, "blocks": blocks, "geo": g, "glass": glass, "panes": panes, "lamps": lamps, "doors": [], "parks": {"seats": [], "play": []},
-		"canopy": [], "plates": [], "lots": [], "detail": job_detail}
+		"canopy": [], "plates": plates, "lots": [], "detail": job_detail, "parked": parked}
 
 
 func _step_job() -> void:
@@ -449,6 +460,8 @@ func _finish_job() -> void:
 	glass.attach(root, Mat.glass())
 	var panes: Geo = _job["panes"]
 	panes.attach(root, Mat.window_panes())
+	var parked: Geo = _job["parked"]
+	parked.attach(root, Mat.vertex_colored(false))
 	if _lamp_mats.is_empty():
 		_make_lamp_mats()
 	var lamps: Array = _job["lamps"]
@@ -503,7 +516,7 @@ static func cell_of(d: int, pos: float) -> int:
 
 ## Streets of one chunk. Streets that run through the old town are skipped
 ## (the town has its own roads).
-func _roads(g: Geo, key: Vector2i) -> void:
+func _roads(g: Geo, key: Vector2i, parked: Geo, plates: Array) -> void:
 	var x_lo := float(key.x * CHUNK) * PITCH
 	var x_hi := x_lo + CHUNK_SIZE
 	var z_lo := float(key.y * CHUNK) * PITCH
@@ -515,12 +528,12 @@ func _roads(g: Geo, key: Vector2i) -> void:
 	for k in range(key.y * CHUNK, z_end):
 		var z := line_z(k)
 		for seg in _outside_town(x_lo, x_hi, z, true):
-			_street(g, seg.x, seg.y, z, true, k == AVENUE_K, k)
+			_street(g, seg.x, seg.y, z, true, k == AVENUE_K, k, parked, plates)
 	var x_end := key.x * CHUNK + CHUNK + (1 if key.x == CHUNK_MAX else 0)
 	for k in range(key.x * CHUNK, x_end):
 		var x := line_x(k)
 		for seg in _outside_town(z_lo, z_hi, x, false):
-			_street(g, seg.x, seg.y, x, false, false, k)
+			_street(g, seg.x, seg.y, x, false, false, k, parked, plates)
 	# 0.9.38: the bridge stubs' last stretch, from the bridge's north end (z -31) to the E-W road's edge (z -5),
 	# is paved for pedestrians, not asphalt (the stub asphalt stops at z -31, see _outside_town). The E-W road
 	# (z -5 to 5) is the town's own road, so the paving must not run onto it (class 3).
@@ -651,7 +664,7 @@ func _street_lamp(g: Geo, horizontal: bool, fixed: float, at: float, side: float
 	g.box(base + Vector3(0, 4.5, 0) + inward * 0.5, Vector3(0.3, 0.14, 0.3), LAMP_C)
 
 
-func _street(g: Geo, a: float, b: float, fixed: float, horizontal: bool, avenue: bool, index: int) -> void:
+func _street(g: Geo, a: float, b: float, fixed: float, horizontal: bool, avenue: bool, index: int, parked: Geo, plates: Array) -> void:
 	var half := ROAD * 0.5
 	for part in _parts(a, b, not horizontal):
 		var lo: float = part[0]
@@ -685,15 +698,19 @@ func _street(g: Geo, a: float, b: float, fixed: float, horizontal: bool, avenue:
 			# 0.9.60: a street lamp on each pavement, mid-block on the longer pieces, so the lamps line the walk, not the road
 			if not avenue and l >= 14.0:
 				for side in [-1.0, 1.0]:
-					_street_lamp(g, horizontal, fixed, m, side)
+					if not _entrance_in_front(horizontal, index, m, side):
+						_street_lamp(g, horizontal, fixed, m, side)
 			# White edge lines between the car lanes and the bike lanes
 			for side in [-1.0, 1.0]:
 				_paint(g, horizontal, m, fixed + side * 3.5, l * 0.5, 0.1, PAINT)
 			if not avenue:
 				# Red bike lanes on both sides and a dashed centre line
-				# They run from 3.6 m out, where the white edge line ends, so the two never overlap
+				# They run from 3.6 m out, where the white edge line ends, so the two never overlap. 0.9.95: a lane stops
+				# where a row of parked cars is, and the cyclists ride past it in the car lane (parking_weight)
 				for side in [-1.0, 1.0]:
-					_paint(g, horizontal, m, fixed + side * 4.3, l * 0.5, 0.7, BIKE_LANE)
+					for seg in _lane_segments(horizontal, index, p, q, side):
+						_paint(g, horizontal, (seg.x + seg.y) * 0.5, fixed + side * 4.3, (seg.y - seg.x) * 0.5, 0.7, BIKE_LANE)
+					_parked_row(g, parked, plates, horizontal, index, fixed, p, q, side)
 				var d := p + 1.0
 				while d + 4.0 <= q:
 					_paint(g, horizontal, d + 2.0, fixed, 2.0, 0.12, PAINT)
@@ -1118,13 +1135,14 @@ static func station_front(block: Vector2i) -> Vector3:
 
 ## A tunnelbana station's entrance, filling its block: a paved plaza with a glass pavilion on the street side
 ## (its name on a blue fascia, and a door open onto the pavement), and a blue T sign on a pole beside it.
-func _metro_plaza(g: Geo, plates: Array, doors: Array, index: int, x0: float, z0: float, x1: float, z1: float) -> void:
+func _metro_plaza(g: Geo, glass: Geo, plates: Array, doors: Array, index: int, x0: float, z0: float, x1: float, z1: float) -> void:
 	var cx := (x0 + x1) * 0.5
 	var cz := (z0 + z1) * 0.5
 	var blue := Color("#1F4E8C")
 	var white := Color("#F6F3EA")
 	var steel := Color("#5B6572")
-	var glass_col := Color("#9FD3EB")
+	var frame := Color("#3E4650")
+	var glass_col := Color("#DDEFF2")     # the glass geo is translucent, so this reads as clear glass (0.9.95)
 	var name_sv := String(MetroScript.STATIONS[index]["name"])
 	var block: Vector2i = MetroScript.STATIONS[index]["block"]
 	# A paved plaza over the whole block, with three darker bands across it
@@ -1132,17 +1150,28 @@ func _metro_plaza(g: Geo, plates: Array, doors: Array, index: int, x0: float, z0
 	for band in [-9.0, 0.0, 9.0]:
 		g.quad(Vector3(cx, 0.105, cz + band), Vector3((x1 - x0) * 0.5 - 1.0, 0, 0), Vector3(0, 0, 0.25), Vector3.UP,
 			Color("#B8B2A6"))
-	# The pavilion on the street side: a roof on a glass box, its front open for the door
-	var pz := z0 + 4.0
-	var front_z := z0 + 1.0
-	g.box(Vector3(cx, 3.3, pz), Vector3(12.0, 0.25, 6.6), steel)
-	g.box(Vector3(cx - 5.9, 1.6, pz), Vector3(0.2, 3.2, 6.0), glass_col, true)
-	g.box(Vector3(cx + 5.9, 1.6, pz), Vector3(0.2, 3.2, 6.0), glass_col, true)
-	g.box(Vector3(cx, 1.6, z0 + 6.9), Vector3(12.0, 3.2, 0.2), glass_col, true)
-	g.quad(Vector3(cx - 3.4, 1.55, front_z), Vector3(2.2, 0, 0), Vector3(0, 1.55, 0), Vector3(0, 0, -1), glass_col)
-	g.quad(Vector3(cx + 3.4, 1.55, front_z), Vector3(2.2, 0, 0), Vector3(0, 1.55, 0), Vector3(0, 0, -1), glass_col)
-	g.quad(Vector3(cx, 1.3, front_z + 0.01), Vector3(1.0, 0, 0), Vector3(0, 1.3, 0), Vector3(0, 0, -1), DOOR)
-	g.box(Vector3(cx, 3.0, front_z), Vector3(12.0, 0.3, 0.12), blue)
+	# The pavilion (0.9.95: it was a solid cyan box, 12 m wide, with a brown door quad). Now it is 8 m wide: a steel roof
+	# on four posts, clear glass at the sides and back, and an open front with two glass panels and a glass door in a
+	# steel frame, in the middle, where the way in is.
+	var pw := 8.0
+	var pz := z0 + 4.2                    # its middle, from the house line
+	var front_z := z0 + 1.0               # the open front, on the pavement side
+	var back_z := z0 + 6.9
+	g.box(Vector3(cx, 3.2, pz), Vector3(pw + 0.6, 0.18, 6.0), steel, true)
+	for sx in [-1.0, 1.0]:
+		for sz in [front_z + 0.2, back_z - 0.1]:
+			g.box(Vector3(cx + sx * pw * 0.5, 1.6, sz), Vector3(0.12, 3.2, 0.12), frame, true)
+		glass.box(Vector3(cx + sx * pw * 0.5, 1.6, pz), Vector3(0.05, 3.1, 5.8), glass_col, true)
+	glass.box(Vector3(cx, 1.6, back_z), Vector3(pw, 3.1, 0.05), glass_col, true)
+	for sx in [-1.0, 1.0]:
+		glass.quad(Vector3(cx + sx * 2.6, 1.55, front_z), Vector3(1.4, 0, 0), Vector3(0, 1.55, 0), Vector3(0, 0, -1), glass_col)
+	glass.quad(Vector3(cx, 1.3, front_z), Vector3(1.1, 0, 0), Vector3(0, 1.3, 0), Vector3(0, 0, -1), glass_col)
+	for sx in [-1.0, 1.0]:
+		g.box(Vector3(cx + sx * 1.2, 1.3, front_z - 0.02), Vector3(0.12, 2.6, 0.08), frame)
+	g.box(Vector3(cx, 2.65, front_z - 0.02), Vector3(2.5, 0.12, 0.08), frame)
+	g.box(Vector3(cx + 0.75, 1.2, front_z - 0.08), Vector3(0.05, 0.9, 0.05), steel)
+	# The fascia over the front, in blue, with the station's name on a white plate (as before)
+	g.box(Vector3(cx, 3.0, front_z), Vector3(pw + 0.6, 0.3, 0.12), blue)
 	plates.append([name_sv, Transform3D(Basis(Vector3.UP, PI), Vector3(cx, 3.0, front_z - 0.08)), white, 30])
 	# A blue T on a pole, beside the pavilion
 	g.box(Vector3(cx + 7.6, 1.7, z0 + 1.6), Vector3(0.14, 3.4, 0.14), steel)
@@ -1152,6 +1181,24 @@ func _metro_plaza(g: Geo, plates: Array, doors: Array, index: int, x0: float, z0
 	doors.append({"front": station_front(block), "kind": "metro", "name": "Tunnelbana · %s" % name_sv,
 		"name_en": "Underground · %s" % String(MetroScript.STATIONS[index]["en"]), "seed": 100 + index,
 		"npc": "", "service": "none", "owner": false, "street": 0, "index": index})
+
+
+## True when a street lamp would stand on the walkway in front of a station's entrance or the hospital's door. Those doors
+## are in the middle of their block's street side, so a lamp at the middle of the block blocks them (0.9.95: the Parkvägen
+## lamp stood in front of its entrance). `line` is the street's index; only the south side of a horizontal street
+## (side +1) has a block whose door faces it.
+func _entrance_in_front(horizontal: bool, line: int, at: float, side: float) -> bool:
+	if not horizontal or side < 0.0:
+		return false
+	for i in range(-LIMIT - 1, LIMIT + 2):
+		var r := block_rect(i, line)
+		if at < r.position.x or at > r.end.x:
+			continue
+		var b := Vector2i(i, line)
+		if MetroScript.station_at(b) < 0 and b != HOSPITAL_BLOCK:
+			return false
+		return absf(at - r.get_center().x) < 9.0
+	return false
 
 
 ## The hospital (Sjukhuset): a white block set back from the street, three floors of windows, a
@@ -1250,7 +1297,7 @@ func _build_block(g: Geo, glass: Geo, parks: Dictionary, doors: Array, canopy: A
 	rng.seed = hash(Vector2i(i, j))
 	var metro := MetroScript.station_at(Vector2i(i, j))
 	if metro >= 0:
-		_metro_plaza(g, plates, doors, metro, x0, z0, x1, z1)
+		_metro_plaza(g, glass, plates, doors, metro, x0, z0, x1, z1)
 		return
 	var station := _station_kind(i, j)
 	if station == "hospital":
@@ -1262,6 +1309,11 @@ func _build_block(g: Geo, glass: Geo, parks: Dictionary, doors: Array, canopy: A
 	var kind_name := String(SPECIAL_BLOCKS.get(Vector2i(i, j), ""))
 	if kind_name != "":
 		_special_block(g, parks, canopy, plates, kind_name, rng, x0, z0, x1, z1)
+		return
+	# 0.9.95: the multi-storey car park (P-hus) stands on its own house block. It is not in SPECIAL_BLOCKS, so the
+	# street offsets (street_layout.py) stay as they are.
+	if Vector2i(i, j) == GARAGE_BLOCK:
+		_parking_garage(g, plates, _job["parked"], canopy, rng, (x0 + x1) * 0.5, (z0 + z1) * 0.5)
 		return
 	# The starter home and the bike shop are always built, never parks
 	var special := j == 0 and (i == 2 or i == 3 or i == 4)
@@ -2312,6 +2364,8 @@ static func block_kind(i: int, j: int) -> String:
 		return "charge"
 	if b == HOSPITAL_BLOCK:
 		return "hospital"
+	if b == GARAGE_BLOCK:
+		return "parkhus"
 	if SPECIAL_BLOCKS.has(b):
 		return String(SPECIAL_BLOCKS[b])
 	var starter := j == 0 and (i == 2 or i == 3 or i == 4)
@@ -2388,6 +2442,168 @@ func _special_block(g: Geo, parks: Dictionary, canopy: Array, plates: Array, kin
 		_mini_centrum(g, parks, canopy, rng, cx, cz)
 	elif kind_name == "skyscraper":
 		_skyscraper(g, cx, cz)
+
+
+const NO_BLOCK := Vector2i(999, 999)
+
+
+## How much a cyclist at `at` along a street is still in a row of parked cars, from 0 (not at all) to 1 (in the row).
+## `side` is the side of the street in the world: +1 for +z on a street along x, and +x on a street along z. The traffic
+## (traffic.gd) moves a cyclist over with this (0.9.95).
+static func parking_weight(axis: int, line: int, at: float, side: float) -> float:
+	var b := _row_block(axis, line, at, side)
+	if b == NO_BLOCK or not _has_row(b, axis, side):
+		return 0.0
+	var r := block_rect(b.x, b.y)
+	var c: float = r.get_center().x if axis == 0 else r.get_center().y
+	return clampf((PARK_RUN * 0.5 + PARK_RAMP - absf(at - c)) / PARK_RAMP, 0.0, 1.0)
+
+
+## The block whose side faces the street at this position, on this side of it (or NO_BLOCK).
+static func _row_block(axis: int, line: int, at: float, side: float) -> Vector2i:
+	if side == 0.0:
+		return NO_BLOCK
+	if axis == 0:
+		var j := line if side > 0.0 else line - 1
+		for i in range(-LIMIT - 1, LIMIT + 2):
+			var r := block_rect(i, j)
+			if at >= r.position.x and at <= r.end.x:
+				return Vector2i(i, j)
+	else:
+		var i2 := line if side > 0.0 else line - 1
+		for j2 in range(-LIMIT - 1, LIMIT + 2):
+			var r2 := block_rect(i2, j2)
+			if at >= r2.position.y and at <= r2.end.y:
+				return Vector2i(i2, j2)
+	return NO_BLOCK
+
+
+## Whether a block side has a row of parked cars. Chosen by a fixed hash, so it is the same every time. The car park, the
+## station, the hospital, the fuel and charging stations and the town have none.
+static func _has_row(b: Vector2i, axis: int, side: float) -> bool:
+	var kind := block_kind(b.x, b.y)
+	if kind in ["none", "metro", "hospital", "fuel", "charge", "parkhus", "skyscraper"]:
+		return false
+	var face := 1 if side > 0.0 else 0
+	return absi(hash(Vector3i(b.x, b.y, axis * 2 + face))) % 100 < PARK_PERCENT
+
+
+## The row of parked cars on this side of a street piece from p to q along it, as [start, end, middle, block]; empty when
+## there is none in this piece.
+static func _row_in(horizontal: bool, line: int, p: float, q: float, side: float) -> Array:
+	var axis := 0 if horizontal else 1
+	var b := _row_block(axis, line, (p + q) * 0.5, side)
+	if b == NO_BLOCK or not _has_row(b, axis, side):
+		return []
+	var r := block_rect(b.x, b.y)
+	var c: float = r.get_center().x if axis == 0 else r.get_center().y
+	var rs := c - PARK_RUN * 0.5
+	var re := c + PARK_RUN * 0.5
+	if re <= p or rs >= q:
+		return []
+	return [rs, re, c, b]
+
+
+## The parts of a street piece's bike lane that are not taken by a row of parked cars.
+func _lane_segments(horizontal: bool, line: int, p: float, q: float, side: float) -> Array:
+	var row := _row_in(horizontal, line, p, q, side)
+	# A row that is not wholly inside this piece is not drawn (see _parked_row), so the lane stays whole here too
+	if row.is_empty() or float(row[0]) < p or float(row[1]) > q:
+		return [Vector2(p, q)]
+	var out: Array = []
+	var rs: float = row[0]
+	var re: float = row[1]
+	if rs > p:
+		out.append(Vector2(p, minf(rs, q)))
+	if re < q:
+		out.append(Vector2(maxf(re, p), q))
+	return out
+
+
+## Whether a bay of a row has a car in it (most do, as in a town).
+static func _bay_taken(b: Vector2i, axis: int, side: float, bay: float) -> bool:
+	var face := 1 if side > 0.0 else 0
+	return absi(hash(Vector4i(b.x, b.y, axis * 2 + face, int(round(bay * 10.0))))) % 100 < PARK_TAKEN
+
+
+## A row of parked cars on one side of a street (0.9.95): two bays of white lines across the lane, a car in most of
+## them, and a blue P sign at the start of the row on the kerb. The cars are solid, so nobody walks into them.
+func _parked_row(g: Geo, parked: Geo, plates: Array, horizontal: bool, line: int, fixed: float, p: float, q: float, side: float) -> void:
+	var row := _row_in(horizontal, line, p, q, side)
+	if row.is_empty():
+		return
+	var rs: float = row[0]
+	var re: float = row[1]
+	var c: float = row[2]
+	var b: Vector2i = row[3]
+	if rs < p or re > q:
+		return
+	var axis := 0 if horizontal else 1
+	# the white lines across the lane: at the two ends and between the two bays
+	for k in [rs, c, re]:
+		_paint(g, horizontal, k, fixed + side * 4.25, 0.06, 0.75, PAINT)
+	# the cars, nose to the kerb-side of the street (their length along the street)
+	for bay in [c - PARK_RUN * 0.25, c + PARK_RUN * 0.25]:
+		if not _bay_taken(b, axis, side, bay):
+			continue
+		var col := Color(String(SB_CAR[absi(hash(Vector4i(b.x, b.y, int(round(bay * 10.0)), axis))) % SB_CAR.size()]))
+		if horizontal:
+			_car(parked, Vector3(bay, 0.06, fixed + side * PARK_ROAD), col, true)
+		else:
+			_car(parked, Vector3(fixed + side * PARK_ROAD, 0.06, bay), col, false)
+	# the P sign: on a pole on the kerb, at the start of the row, with its face to the road
+	var kx := fixed + side * 5.35
+	if horizontal:
+		g.box(Vector3(rs, 1.2, kx), Vector3(0.08, 2.4, 0.08), POLE, true)
+		g.box(Vector3(rs, 2.5, kx), Vector3(0.6, 0.6, 0.05), PLATE_BLUE)
+		plates.append(["P", Transform3D(Basis(Vector3.UP, PI if side > 0.0 else 0.0), Vector3(rs, 2.5, kx - side * 0.03)),
+			Color("#FFFFFF"), 60])
+	else:
+		g.box(Vector3(kx, 1.2, rs), Vector3(0.08, 2.4, 0.08), POLE, true)
+		g.box(Vector3(kx, 2.5, rs), Vector3(0.05, 0.6, 0.6), PLATE_BLUE)
+		plates.append(["P", Transform3D(Basis(Vector3.UP, -PI * 0.5 if side > 0.0 else PI * 0.5), Vector3(kx - side * 0.03, 2.5, rs)),
+			Color("#FFFFFF"), 60])
+
+
+## A multi-storey car park, the P-hus (0.9.95): a concrete frame of four floors, open in dark bays on the front, with
+## slab edges, a roof edge, a stair ramp up the side, a blue sign for the P-hus on the roof, and two cars on the forecourt.
+func _parking_garage(g: Geo, plates: Array, parked: Geo, canopy: Array, rng: RandomNumberGenerator, cx: float, cz: float) -> void:
+	_paved(g, cx, cz)
+	var r := block_rect(cell_of(0, cx), cell_of(1, cz))
+	var w := minf(28.0, r.size.x - 10.0)
+	var d := minf(16.0, r.size.y - 14.0)
+	var floors := 4
+	var fh := 3.3
+	var top := float(floors) * fh
+	var front := cz + d * 0.5
+	var concrete := Color("#B7BEC7")
+	var slab := Color("#DCE1E7")
+	var dark := Color("#3A424C")
+	var white := Color("#F6F3EA")
+	g.box(Vector3(cx, top * 0.5, cz), Vector3(w, top, d), concrete, true)
+	for f in range(1, floors + 1):
+		g.box(Vector3(cx, float(f) * fh, front + 0.2), Vector3(w + 0.4, 0.3, 0.4), slab)
+	g.box(Vector3(cx, top + 0.3, cz), Vector3(w + 0.4, 0.6, d + 0.4), slab, true)
+	# the open bays on the front: a row of dark openings for each floor, with the way in on the ground floor
+	var bays := 8
+	for f in floors:
+		for k in bays:
+			var x := cx - w * 0.5 + w * (float(k) + 0.5) / float(bays)
+			g.box(Vector3(x, float(f) * fh + 1.5, front + 0.04), Vector3(w / float(bays) * 0.7, 1.9, 0.12), dark)
+	g.box(Vector3(cx - w * 0.25, 1.2, front + 0.05), Vector3(5.0, 2.4, 0.14), dark)
+	# the ramp up to the first floor, on the side, in steps
+	var rz := front - 2.5
+	for s in 10:
+		var step_h := float(s + 1) * fh / 10.0
+		g.box(Vector3(cx + w * 0.5 + 4.0 - 0.5 * float(s), step_h * 0.5, rz), Vector3(0.5, step_h, 3.2), concrete, true)
+	# the P-hus sign on the roof edge, facing the street
+	g.box(Vector3(cx, top + 1.6, front + 0.2), Vector3(7.0, 1.6, 0.25), PLATE_BLUE)
+	plates.append(["P-HUS", Transform3D(Basis.IDENTITY, Vector3(cx, top + 1.6, front + 0.36)), white, 110])
+	# two cars waiting on the forecourt, and a couple of trees by the corners
+	_car(parked, Vector3(cx + w * 0.2, 0.06, front + 2.8), Color("#E8E8E8"), true)
+	_car(parked, Vector3(cx + w * 0.2 + 4.6, 0.06, front + 2.8), Color("#3A6EA5"), true)
+	_tree_or_birch(g, canopy, rng, Vector3(cx - w * 0.5 - 2.0, 0.0, front + 2.0), 1.0)
+	_tree_or_birch(g, canopy, rng, Vector3(cx + w * 0.5 + 1.5, 0.0, front + 2.0), 1.0)
 
 
 ## A skyscraper (0.9.39): a grey stone podium, then a glass tower 80 m high with a floor band every 3.2 m,

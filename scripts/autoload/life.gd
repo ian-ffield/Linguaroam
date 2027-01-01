@@ -441,9 +441,11 @@ func eat_from_stock(id: String) -> String:
 		return "You have none of that left."
 	var item := find_food(id)
 	var care: bool = not _find(catalog("pharmacy"), id).is_empty()
-	stock[id] = int(stock[id]) - 1
-	if int(stock[id]) <= 0:
-		stock.erase(id)
+	# A toothbrush is used again and again: it stays in the cupboard (data/sv/life.json "reusable")
+	if not bool(item.get("reusable", false)):
+		stock[id] = int(stock[id]) - 1
+		if int(stock[id]) <= 0:
+			stock.erase(id)
 	_apply(item, 1.0)
 	_changed()
 	# Medicine and washing things are not a meal, so they do not complete "eat something" (0.9.53)

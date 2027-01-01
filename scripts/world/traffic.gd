@@ -29,7 +29,7 @@ const TURN_CHANCE := 0.3
 const PERSON_TURN_CHANCE := 0.5
 const SEE_DISTANCE := 230.0     # vehicles and people beyond this are hidden
 const FAR_DISTANCE := 520.0     # beyond this they are moved to a new street near you
-const CAR_COUNT := 18
+const CAR_COUNT := 28          # 0.9.95: was 18, so the streets have more cars (and more of them pass the parked rows)
 const BIKE_COUNT := 10
 const PERSON_COUNT := 320       # city people on Medium and up: each one can be talked to (city_person.gd)
 const PERSON_COUNT_LOW := 150   # on Low (the software renderer): fewer, so the frame rate holds
@@ -376,6 +376,17 @@ func _respawn_anywhere(v: Dictionary) -> void:
 		return
 
 
+## A cyclist's lateral offset (0.9.95): in the bike lane, and moved into the space by a row of parked cars, past it, and
+## back. Other road users keep their offset. `axis` 1 streets run the other way across, so their side is reversed.
+func _lane_off(v: Dictionary) -> float:
+	var off := float(v["off"])
+	if String(v["kind"]) != "bike":
+		return off
+	var side := signf(off) * (1.0 if int(v["axis"]) == 0 else -1.0)
+	var w := City.parking_weight(int(v["axis"]), int(v["line"]), float(v["pos"]), side)
+	return lerpf(off, signf(off) * City.PARK_BIKE, w)
+
+
 ## Everyone keeps to the right: a vehicle's lane is fixed by its direction, and people
 ## walk on the right-hand pavement, as they do in Sweden.
 func _set_lane(v: Dictionary) -> void:
@@ -489,7 +500,7 @@ func _flat(p: Vector3) -> Vector2:
 func _world_xz(v: Dictionary) -> Vector2:
 	var fixed := City.line_of(1 - int(v["axis"]), int(v["line"]))
 	var along := float(v["pos"])
-	var off := float(v["off"])
+	var off := _lane_off(v)
 	if int(v["axis"]) == 0:
 		return Vector2(along, fixed + off)
 	return Vector2(fixed - off, along)

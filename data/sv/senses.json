@@ -1,0 +1,492 @@
+{
+ "note": "Every meaning a learner may need for a Swedish word, folded (no å ä ö), with a short Swedish example and its English. A hover tip lists these; a word not here lists the meanings in its lexicon or gloss entry, split at ';'. Written for the word hints (0.9.95).",
+ "words": {
+  "vad": [
+   "what (Vad heter du? = What is your name?)",
+   "how, with an adjective (Vad spännande! = How exciting!)",
+   "what a (Vad fin dag! = What a lovely day!)",
+   "what do you think (Vad säger du? = What do you say?)"
+  ],
+  "var": [
+   "where (Var bor du? = Where do you live?)",
+   "was, were (written past of vara: Han var här = He was here)"
+  ],
+  "hur": [
+   "how (Hur mår du? = How are you?)",
+   "how much, how many (Hur mycket kostar det? = How much does it cost?)",
+   "how old, how long (Hur gammal är du? = How old are you?)"
+  ],
+  "när": [
+   "when (När öppnar affären? = When does the shop open?)",
+   "as, when (När jag kom hem = When I came home)"
+  ],
+  "vilken": [
+   "which (Vilken buss? = Which bus?)",
+   "what a (Vilken fin dag! = What a lovely day!)"
+  ],
+  "vilket": [
+   "which (Vilket bröd? = Which bread?)",
+   "what a (Vilket väder! = What weather!)"
+  ],
+  "vilka": [
+   "which (Vilka är här? = Which ones are here?)",
+   "what (Vilka fina skor! = What lovely shoes!)"
+  ],
+  "och": [
+   "and (kaffe och bulle = coffee and a bun)",
+   "and then, so (Och sen? = And then?)",
+   "and ... (Och du? = And you?)"
+  ],
+  "att": [
+   "to (att prata = to talk)",
+   "that (Jag tror att det regnar = I think that it's raining)"
+  ],
+  "det": [
+   "it (Det regnar = It's raining)",
+   "that (Vad är det? = What is that?)",
+   "there (Det finns en bank = There is a bank)"
+  ],
+  "som": [
+   "who, which, that (en man som bor här = a man who lives here)",
+   "as, like (som en kopp = like a cup)",
+   "as (Som du vet = As you know)"
+  ],
+  "en": [
+   "a, an (en kopp = a cup)",
+   "one (en till = one more)",
+   "someone, you (En kan inte veta = One can't know)"
+  ],
+  "ett": [
+   "a, an (ett bröd = a loaf)",
+   "one (ett, två, tre = one, two, three)"
+  ],
+  "den": [
+   "it (Den är fin = It's nice)",
+   "that one (Den där = That one)"
+  ],
+  "på": [
+   "on (på bordet = on the table)",
+   "at (på jobbet = at work)",
+   "in (på svenska = in Swedish)"
+  ],
+  "av": [
+   "of (en kopp av te = a cup of tea)",
+   "by (av mig = by me)"
+  ],
+  "för": [
+   "for (för dig = for you)",
+   "too (för dyr = too expensive)"
+  ],
+  "med": [
+   "with (med mjölk = with milk)",
+   "by (med tåg = by train)"
+  ],
+  "till": [
+   "to (till stan = to town)",
+   "for (till dig = for you)",
+   "more (tio till = ten more)"
+  ],
+  "ar": [
+   "is, am, are (Jag är trött = I am tired)",
+   "is it so (Är det så? = Is that so?)"
+  ],
+  "har": [
+   "have, has (Har du tid? = Do you have time?)"
+  ],
+  "hade": [
+   "had (Jag hade tid = I had time)"
+  ],
+  "de": [
+   "they (De är här = They are here)",
+   "those (de där = those)"
+  ],
+  "inte": [
+   "not (Jag är inte trött = I'm not tired)"
+  ],
+  "om": [
+   "about (Vad tycker du om det? = What do you think about it?)",
+   "if (Om du vill = If you want)",
+   "in (om en timme = in an hour)"
+  ],
+  "men": [
+   "but (Jag vill men kan inte = I want to but can't)",
+   "well, oh (Men! = Well!)"
+  ],
+  "kan": [
+   "can (Jag kan simma = I can swim)",
+   "know (Jag kan svenska = I know Swedish)"
+  ],
+  "kunna": [
+   "can, be able to (Jag kan simma = I can swim)",
+   "to know a language or skill (Jag kan lite svenska = I know a little Swedish)"
+  ],
+  "ska": [
+   "will, going to (Jag ska gå = I'm going to go)",
+   "shall (Ska vi fika? = Shall we have coffee?)",
+   "is supposed to (Vad ska jag göra? = What am I supposed to do?)"
+  ],
+  "skola": [
+   "will, going to (Jag ska gå = I'm going to go)",
+   "shall (Ska vi gå? = Shall we go?)"
+  ],
+  "vill": [
+   "want (Jag vill ha kaffe = I want coffee)",
+   "would like (Vill du ha bulle? = Would you like a bun?)"
+  ],
+  "vilja": [
+   "to want (Jag vill ha kaffe = I want coffee)",
+   "would like (Jag skulle vilja = I would like)"
+  ],
+  "får": [
+   "may, am allowed (Får jag gå? = May I go?)",
+   "get (Jag får ett brev = I get a letter)"
+  ],
+  "få": [
+   "may, to be allowed (Får jag gå? = May I go?)",
+   "to get (Jag får ett brev = I get a letter)"
+  ],
+  "blir": [
+   "becomes, gets (Jag blir trött = I get tired)",
+   "will be, comes to (Det blir 40 kronor = That'll be 40 kronor)"
+  ],
+  "bli": [
+   "to become (Jag blir trött = I get tired)",
+   "to be, come to (Det blir 40 kronor = That'll be 40 kronor)"
+  ],
+  "gå": [
+   "to go, to walk (Jag går hem = I'm going home)",
+   "to leave (Tåget går nu = The train leaves now)"
+  ],
+  "går": [
+   "goes, walks (Jag går hem = I'm going home)",
+   "is open, runs (Affären går nu = The shop is open now)"
+  ],
+  "ja": [
+   "yes (Ja tack = Yes, please)",
+   "oh, well (Ja, ja = Oh well)"
+  ],
+  "nej": [
+   "no (Nej tack = No, thanks)",
+   "oh (Nej, nej = No, no!)"
+  ],
+  "tack": [
+   "thanks (Tack så mycket = Thanks a lot)",
+   "yes please (Tack, gärna = Yes, please)"
+  ],
+  "mycket": [
+   "much, a lot (Mycket folk = many people)",
+   "very (Mycket bra = very good)"
+  ],
+  "bra": [
+   "good (Bra! = Good!)",
+   "well, fine (Det går bra = It's going well)"
+  ],
+  "nu": [
+   "now (Nu går vi = Now we go)",
+   "so, well (Nu då! = Well then!)"
+  ],
+  "också": [
+   "also, too (Jag också = Me too)"
+  ],
+  "då": [
+   "then (Vad gör du då? = What do you do then?)",
+   "so (Jaså då = Oh, so)",
+   "bye (Hej då = Bye)"
+  ],
+  "god": [
+   "good (God morgon = Good morning)"
+  ],
+  "något": [
+   "something (Något annat? = Anything else?)",
+   "anything (Något mer? = Anything else?)",
+   "some (Något bröd = some bread)"
+  ],
+  "lite": [
+   "a little (Lite kaffe = a little coffee)",
+   "a bit (Lite bättre = a bit better)"
+  ],
+  "ingen": [
+   "no one, none (Ingen är här = No one is here)",
+   "no (Ingen fara = No worries)"
+  ],
+  "ta": [
+   "to take (Ta en bulle = Take a bun)",
+   "to take, to need (Det tar tid = It takes time)"
+  ],
+  "stå": [
+   "to stand (Jag står här = I stand here)",
+   "it says (Det står på skylten = It says on the sign)"
+  ],
+  "står": [
+   "stands (Han står här = He stands here)",
+   "it says (Det står på skylten = It says on the sign)"
+  ],
+  "vart": [
+   "where to (Vart ska du? = Where are you going?)"
+  ],
+  "efter": [
+   "after (efter lunch = after lunch)",
+   "for (leta efter = look for)"
+  ],
+  "leta": [
+   "to look (Jag letar = I'm looking)",
+   "to look for (leta efter = look for)"
+  ],
+  "höger": [
+   "right (till höger = to the right)"
+  ],
+  "vänster": [
+   "left (till vänster = to the left)"
+  ],
+  "ligga": [
+   "to lie (Boken ligger här = The book is lying here)",
+   "to be located (Biblioteket ligger vid torget = The library is by the square)"
+  ],
+  "se": [
+   "to see (Jag ser dig = I see you)",
+   "look (Se här! = Look here!)"
+  ],
+  "tycka": [
+   "to think (Jag tycker det är fint = I think it's nice)",
+   "to like, tycka om (Jag tycker om kaffe = I like coffee)"
+  ],
+  "tycker": [
+   "think (Jag tycker det är fint = I think it's nice)",
+   "like, tycker om (Jag tycker om kaffe = I like coffee)"
+  ],
+  "veta": [
+   "to know (Jag vet = I know)"
+  ],
+  "vet": [
+   "know (Jag vet = I know)"
+  ],
+  "säger": [
+   "says (Vad säger du? = What do you say?)"
+  ],
+  "sa": [
+   "said (Jag sa det = I said it)",
+   "so (Så sa jag = So I said)"
+  ],
+  "gör": [
+   "do, make (Vad gör du? = What are you doing?)",
+   "make (Gör en kopp te = make a cup of tea)"
+  ],
+  "kommer": [
+   "come (Jag kommer snart = I'm coming soon)",
+   "will come, am coming (Tåget kommer = The train is coming)"
+  ],
+  "komma": [
+   "to come (Kom hit! = Come here!)",
+   "to get (komma hem = to get home)",
+   "to be from (Jag kommer från Spanien = I'm from Spain)"
+  ],
+  "mår": [
+   "feels (Hur mår du? = How are you?)"
+  ],
+  "må": [
+   "to feel (Jag mår bra = I'm fine)",
+   "to be (Må gott! = Take care!)"
+  ],
+  "heta": [
+   "to be called (Jag heter Anna = My name is Anna)"
+  ],
+  "ringa": [
+   "to call (Jag ringer dig = I'll call you)",
+   "to ring (Klockan ringer = The bell rings)"
+  ],
+  "hör": [
+   "to hear (Jag hör dig = I hear you)",
+   "listen (Hör på! = Listen!)"
+  ],
+  "klocka": [
+   "clock (Klockan är åtta = It's eight o'clock)",
+   "watch (Min klocka = my watch)"
+  ],
+  "klockan": [
+   "the time (Klockan är åtta = It's eight o'clock)",
+   "o'clock (klockan åtta = at eight o'clock)"
+  ],
+  "kort": [
+   "card (Betala med kort = Pay by card)",
+   "short (en kort väg = a short way)"
+  ],
+  "tur": [
+   "luck (Ha tur = Be lucky)",
+   "turn (Din tur = Your turn)"
+  ],
+  "låna": [
+   "to borrow (Kan jag låna din penna? = Can I borrow your pen?)",
+   "to lend (Jag lånar ut = I'll lend)"
+  ],
+  "nära": [
+   "near (nära stationen = near the station)",
+   "close (en nära vän = a close friend)"
+  ],
+  "kul": [
+   "fun (Det var kul = That was fun)",
+   "cool (Kul! = Cool!)"
+  ],
+  "klart": [
+   "of course (Klart! = Of course!)",
+   "ready (Är du klar? = Are you ready?)",
+   "clear (Det är klart = It's clear)"
+  ],
+  "jaha": [
+   "oh, I see (Jaha! = Oh, I see!)",
+   "so (Jaha, vad gör du? = So, what do you do?)"
+  ],
+  "jaså": [
+   "oh really? (Jaså? = Oh really?)",
+   "oh, so (Jaså, du bor här = Oh, so you live here)"
+  ],
+  "synd": [
+   "a pity (Det är synd = That's a pity)",
+   "sorry for (Synd om honom = Sorry for him)"
+  ],
+  "just": [
+   "just, exactly (Just det! = Exactly!)",
+   "just now (Jag kommer just nu = I'm coming right now)"
+  ],
+  "riktigt": [
+   "really (riktigt bra = really good)",
+   "right, correct (Det stämmer inte riktigt = That's not quite right)"
+  ],
+  "vid": [
+   "at, by (vid torget = by the square)",
+   "when (vid sju = at seven)"
+  ],
+  "passar": [
+   "suits, fits (Det passar mig = That suits me)",
+   "is convenient (Passar det? = Does that suit you?)"
+  ],
+  "bara": [
+   "only (bara en = only one)",
+   "just (Det är bara bra = It's just fine)"
+  ],
+  "visst": [
+   "sure (Visst! = Sure!)",
+   "isn't it (Det är fint, visst? = It's nice, isn't it?)"
+  ],
+  "gärna": [
+   "gladly (Ja, gärna = Yes, I'd love to)",
+   "please (Gärna! = Please!)"
+  ],
+  "annat": [
+   "other (något annat = something else)",
+   "else (Något annat? = Anything else?)"
+  ],
+  "läge": [
+   "situation (Hur är läget? = How's it going?)",
+   "position (ett bra läge = a good spot)"
+  ],
+  "läget": [
+   "the situation (Hur är läget? = How's it going?)",
+   "the spot (Läget är bra = The spot is good)"
+  ],
+  "sen": [
+   "late (Jag är sen = I'm late)",
+   "then (Sen då? = And then?)"
+  ],
+  "fin": [
+   "nice, lovely (Vilken fin dag = What a nice day)",
+   "fine (Det är fint = That's fine)"
+  ],
+  "fint": [
+   "nicely (Det gick fint = It went nicely)",
+   "fine (Det är fint = That's fine)"
+  ],
+  "tyvärr": [
+   "unfortunately (Tyvärr inte = Unfortunately not)",
+   "sorry (Tyvärr! = Sorry!)"
+  ],
+  "samma": [
+   "same (Samma här = The same here)"
+  ],
+  "nog": [
+   "probably (Nog det = Probably)",
+   "enough (Nog! = Enough!)"
+  ],
+  "hej": [
+   "hi (Hej! = Hi!)",
+   "bye (Hej då = Bye)"
+  ],
+  "ursäkta": [
+   "excuse me (Ursäkta! = Excuse me!)",
+   "sorry (Ursäkta, jag är sen = Sorry I'm late)"
+  ],
+  "förlåt": [
+   "sorry (Förlåt! = Sorry!)",
+   "pardon (Förlåt? = Pardon?)"
+  ],
+  "varsågod": [
+   "here you are (Varsågod! = Here you go!)",
+   "you're welcome (Varsågod! = You're welcome)"
+  ],
+  "tjena": [
+   "hi (Tjena! = Hi!)",
+   "hey (Tjena! = Hey!)"
+  ],
+  "man": [
+   "one, you, people (Man får inte = You're not allowed)",
+   "man (En man = a man)"
+  ],
+  "sol": [
+   "sun (Solen skiner = The sun is shining)"
+  ],
+  "ute": [
+   "outside (Jag är ute = I'm outside)",
+   "out (Han är ute nu = He's out now)"
+  ],
+  "ny": [
+   "new (En ny bil = A new car)",
+   "newly (Jag är ny här = I'm new here)"
+  ],
+  "alla": [
+   "everyone (Alla är här = Everyone is here)",
+   "all (alla dagar = every day)"
+  ],
+  "aldrig": [
+   "never (Jag äter aldrig kött = I never eat meat)"
+  ],
+  "här": [
+   "here (Jag bor här = I live here)",
+   "this, now (här och nu = here and now)"
+  ],
+  "där": [
+   "there (Det är där = It's there)",
+   "that (där borta = over there)"
+  ],
+  "borta": [
+   "away, gone (Han är borta = He's gone)",
+   "over there (där borta = over there)"
+  ],
+  "tillsammans": [
+   "together (Vi går tillsammans = We go together)"
+  ],
+  "tråkig": [
+   "boring (en tråkig film = a boring film)",
+   "sad, unfortunate (Det är tråkigt = That's sad)"
+  ],
+  "kall": [
+   "cold (kall soppa = cold soup)",
+   "cold (Det är kallt = It's cold)"
+  ],
+  "varm": [
+   "warm (en varm kopp = a warm cup)",
+   "hot (Det är varmt = It's hot)"
+  ],
+  "hungrig": [
+   "hungry (Jag är hungrig = I'm hungry)"
+  ],
+  "gammal": [
+   "old (en gammal bok = an old book)",
+   "old, aged (Hur gammal är du? = How old are you?)"
+  ],
+  "fågel": [
+   "bird (en fågel = a bird)"
+  ],
+  "träd": [
+   "tree (ett stort träd = a big tree)"
+  ]
+ }
+}
