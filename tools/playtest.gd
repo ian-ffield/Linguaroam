@@ -415,6 +415,32 @@ func _do(s: Dictionary) -> void:
 				var n3 := c as Node3D
 				_note("prop | sign | %s | %.3f | %.3f | %.2f" % [String(c.name).trim_prefix("StreetSign "), n3.global_position.x, n3.global_position.z, n3.rotation_degrees.y])
 		_note("props written: %d solid boxes and cylinders" % nsolid)
+	elif s.has("signs"):
+		# {"signs": 1}: every world sign (a Label3D with text, not UI) and how many solid things lie within 0.35 m of its
+		# box, for tools/check_props.py. The margin is a board's depth and its bracket: a sign on a wall, a post or an arm
+		# counts as held. A sign with nothing solid in reach, above the ground, floats. Characters and cars are not solid
+		# here: only StaticBody3D colliders count (walls, posts, plates, the ground).
+		var space := get_viewport().world_3d.direct_space_state
+		var nsign := 0
+		for c in _all(get_tree().root):
+			if c is Label3D and (c as Label3D).text.strip_edges() != "" and (c as Label3D).is_visible_in_tree():
+				var lb := c as Label3D
+				var g: Transform3D = lb.global_transform
+				var aabb: AABB = lb.get_aabb()
+				var ctr: Vector3 = g * (aabb.position + aabb.size * 0.5)
+				var box := BoxShape3D.new()
+				box.size = aabb.size.abs() + Vector3(0.7, 0.7, 0.7)
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = box
+				q.transform = Transform3D(g.basis.orthonormalized(), ctr)
+				var solid := 0
+				for h in space.intersect_shape(q, 16):
+					if h.collider is StaticBody3D:
+						solid += 1
+				var bottom: float = ctr.y - aabb.size.y * 0.5
+				_note("prop | label | %s | %.3f | %.3f | %.3f | %d | %.3f" % [lb.text.replace("|", "/").replace("\n", " "), ctr.x, ctr.y, ctr.z, solid, bottom])
+				nsign += 1
+		_note("signs written: %d" % nsign)
 	elif s.has("overview"):
 		# {"overview": [x, y, z, tx, tz, fov]}: a test-only camera at (x, y, z) looking at (tx, 0, tz), for a plan view
 		# of the town (spotting props that stand in a walkway). The player's camera is set back by overview_off.
