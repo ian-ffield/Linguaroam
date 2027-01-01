@@ -1676,7 +1676,8 @@ func _build_station_area() -> void:
 	dep.position = Vector3(-27.0, 2.4, 38.2)
 	dep.rotation_degrees.y = 180.0
 	add_child(dep)
-	_box_in(dep, Vector3(0, 0, 0), Vector3(5.2, 2.4, 0.1), Color("#111111"))
+	_box_in(dep, Vector3(0, 0, 0), Vector3(5.2, 2.4, 0.1), Color("#111111"), true)
+	_box_in(dep, Vector3(0, -1.8, 0), Vector3(0.12, 1.2, 0.12), Color("#3A424C"), true)    # a post from the platform up to the board
 	MeshBaker.bake_static(dep)
 	_label(dep, "AVGÅNG · DEPARTURES", Vector3(0, 0.78, 0.07), 40, Color("#FFD200"), false,
 		"Departures: the trains that leave from this platform")
@@ -1838,6 +1839,8 @@ func _build_train() -> void:
 	# Bogies (the wheel frames) under the body, sitting on the rails
 	for bx in [-11.0, -5.0, 5.0, 11.0]:
 		g.box(Vector3(bx, 0.42, 0), Vector3(1.9, 0.3, 2.3), Color("#2B2F36"))
+	# The body is solid, as the buses and trams are (it moves with the train), so the boards on its side stand on it
+	g.solids.append([Vector3(0, 1.9, 0), Vector3(29.4, 2.7, 2.9)])
 	g.attach(_train, Mat.vertex_colored(false))
 	# Destination boards above the doors on the platform side, set just off the curved side
 	for cx in [-9.5, 0.0, 9.5]:

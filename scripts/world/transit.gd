@@ -368,14 +368,15 @@ func _build_stand(L: Dictionary, st: Dictionary) -> void:
 			_box2(g, L, d, along, across, 0.0, 0.07, 0.07, 2.45, FRAME_C)
 	_box2(g, L, d, 0.0, side * STAND_MID, 0.42, 2.2, 0.5, 0.08, WOOD_C)
 	# The stop's name, on a plate at the road side of the shelter, facing the road
-	_box2(g, L, d, 0.0, side * STAND_FRONT, 0.0, 0.08, 0.08, 1.9, FRAME_C)
-	_box2(g, L, d, 0.0, side * STAND_FRONT, 1.9, 1.3, 0.05, 0.45, PLATE_C)
+	_box2(g, L, d, 0.0, side * STAND_FRONT, 0.0, 0.08, 0.08, 1.9, FRAME_C, true)
+	_box2(g, L, d, 0.0, side * STAND_FRONT, 1.9, 1.3, 0.05, 0.45, PLATE_C, true)
 	var to_road := -side * _right(L)
 	var p := _pt(L, d, 0.0, side * (STAND_FRONT - 0.05))
 	_label_in(self, Vector3(p.x, 2.125, p.y), _yaw(to_road), String(L.stops[int(st.stop)][0]), 24, WHITE, 0.0075)
 	# The timetable: a board at each end of the shelter, facing outwards along the pavement
 	for s in [-1.0, 1.0]:
-		_box2(g, L, d, s * 2.95, side * STAND_MID, 0.9, 0.05, 1.0, 1.3, WHITE)
+		_box2(g, L, d, s * 2.95, side * STAND_MID, 0.9, 0.05, 1.0, 1.3, WHITE, true)
+		_box2(g, L, d, s * 2.95, side * STAND_MID, 0.0, 0.07, 0.07, 0.9, FRAME_C, true)    # its post, from the pavement up to the board
 		var fwd: Vector2 = L.dir * s
 		var q := _pt(L, d, s * 3.03, side * STAND_MID)     # 0.03 outside the board's face (its half-thickness is 0.025)
 		var lab := _label_in(self, Vector3(q.x, 1.55, q.y), _yaw(fwd), "", 20, INK, 0.0062)
@@ -388,7 +389,7 @@ func _build_hubs() -> void:
 		var p: Vector2 = HUB_SIGN[kind]
 		var towards := 1.0 if kind == "bus" else -1.0
 		_sg.box(Vector3(p.x, 1.25, p.y), Vector3(0.1, 2.5, 0.1), FRAME_C, true)
-		_sg.box(Vector3(p.x, 2.95, p.y), Vector3(2.6, 0.95, 0.06), PLATE_C)
+		_sg.box(Vector3(p.x, 2.95, p.y), Vector3(2.6, 0.95, 0.06), PLATE_C, true)
 		var text := "CENTRUM\nBuss 1 · 2 · 3" if kind == "bus" else "CENTRUM\nSpårvagn 1 · 2"
 		_label_in(self, Vector3(p.x, 2.95, p.y + towards * 0.07), 0.0 if kind == "bus" else 180.0, text, 26, WHITE, 0.0085)
 
@@ -568,13 +569,13 @@ func _right(L: Dictionary) -> Vector2:
 ## A box on a stand: `along` and `across` are measured from the stop's point on the road.
 ## `bottom` is its lowest height; the box is `len_a` long along the line and `len_c` across it.
 func _box2(g: Geo, L: Dictionary, d: float, along: float, across: float, bottom: float,
-		len_a: float, len_c: float, height: float, col: Color) -> void:
+		len_a: float, len_c: float, height: float, col: Color, solid: bool = false) -> void:
 	var c := _pt(L, d, along, across)
 	var dir: Vector2 = L.dir
 	var right := _right(L)
 	var sx := absf(dir.x) * len_a + absf(right.x) * len_c
 	var sz := absf(dir.y) * len_a + absf(right.y) * len_c
-	g.box(Vector3(c.x, bottom + height * 0.5, c.y), Vector3(sx, height, sz), col)
+	g.box(Vector3(c.x, bottom + height * 0.5, c.y), Vector3(sx, height, sz), col, solid)
 
 
 ## Turns a direction on the ground (x, z) into degrees for a Label3D, which faces +z.
