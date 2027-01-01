@@ -261,7 +261,7 @@ static func opening(st: Dictionary, ctx: Dictionary) -> Dictionary:
 ## A line about how the person is ("Hur mår du?", "Hur är läget?", "Allt bra") answers "how are you"; any other question does not (0.9.89)
 static func _is_how_text(text: String) -> bool:
 	var f: String = fold(text.to_lower())
-	for k in ["hur mar", "mar du", "laget", "hur gar det", "hur ar det", "allt bra", "hur gar"]:
+	for k in ["hur mar", "mar du", "laget", "hur gar det", "hur ar det", "allt bra", "hur gar", "vad hander"]:
 		if str(k) in f:
 			return true
 	return false
@@ -309,7 +309,12 @@ static func turn(text_in: String, st: Dictionary, ctx: Dictionary) -> Dictionary
 	var r: Dictionary = respond(moves, st, ctx)
 	# A fact the talk does not know (where something is, how far, the NPC's own pets or family): the NPC says so, and does
 	# not make it up or ask the learner to repeat a repair (0.9.87). The local model is not asked these (is_fact_question).
-	if is_fact_question(text) and (not bool(r["understood"]) or _repair_text(str(r["sv"]))):
+	# Solberga has no bank (no bank in its data): that is the answer, not "ask someone in the square"
+	if is_fact_question(text) and _any(words(text), ["banken", "bank"]):
+		r["sv"] = "Det finns ingen bank i Solberga, tyvärr."
+		r["en"] = "There is no bank in Solberga, sorry."
+		r["understood"] = true
+	elif is_fact_question(text) and (not bool(r["understood"]) or _repair_text(str(r["sv"]))):
 		r["sv"] = "Det vet jag inte säkert, tyvärr. Fråga någon på torget!"
 		r["en"] = "I'm not sure, sorry. Ask someone in the square!"
 		r["understood"] = true
@@ -471,12 +476,15 @@ static func respond(moves: Array, st: Dictionary, ctx: Dictionary, reaction: Dic
 		_handle(mv, st, ctx, r)
 	if len(r["parts"]) > 0 or len(r["effects"]) > 0 or bool(r["close"]):
 		known += 1
-	if heard and unknown == 0 and known == 0 and len(r["parts"]) == 0 and len(r["effects"]) == 0 and not bool(r["close"]):
+	# A greeting and a question the talk does not follow: the greeting is said, and the question still gets its answer (0.9.92)
+	var only_greet: bool = true
+	for m in left:
+		if str(m["k"]) != "greet" and str(m["k"]) != "unknown":
+			only_greet = false
+	if heard and unknown == 0 and (known == 0 or only_greet) and (len(r["parts"]) == 0 or only_greet) and len(r["effects"]) == 0 and not bool(r["close"]):
 		# A question the talk does not know is answered as a person would: not knowing, and turning it back (0.9.85)
-		if heard_q:
-			_say(r, "Hmm, det vet jag inte säkert. Och du?", "Hmm, I'm not sure about that. And you?")
-		else:
-			_say(r, "Jaså? Berätta mer!", "Oh? Tell me more!")
+		var nat: Array = _natural_fallback(raw_said, heard_q)
+		_say(r, str(nat[0]), str(nat[1]))
 		st["miss"] = 0
 	if unknown > 0 and known == 0:
 		if len(_reaction_in(unknown_raw)) > 0:
@@ -636,6 +644,176 @@ static func _repair_text(sv: String) -> bool:
 ## A question the local model is never asked, and the talk never answers with a made-up fact (0.9.87): where something is,
 ## how far, how old, opening hours, a price, the NPC's own pets, relatives or car. The trial showed the model invents these
 ## (an age, a pharmacy "in the centre", shop hours, a dog called Luna).
+## The raw words of a line, lower case, marks taken out (not folded, so the words can be said back as written).
+static func _raw_words(said: String) -> Array:
+	var clean: String = said.to_lower()
+	for mark in STRIP_MARKS:
+		clean = clean.replace(str(mark), " ")
+	return clean.split(" ", false)
+
+
+## One of several answers, picked by the words of the line, so the same line always gets the same answer (0.9.92).
+static func _pick_pair(said: String, options: Array) -> Array:
+	var n: int = 0
+	for w in words(said):
+		n += len(str(w))
+	var pair: Array = options[n % len(options)]
+	return [str(pair[0]), str(pair[1])]
+
+
+## What a person says back to a line that no other rule answers (0.9.92). It used to be "Jaså? Berätta mer!" and
+## "Hmm, det vet jag inte säkert. Och du?" for almost everything: now the answer fits what was said. Returns [sv, en].
+static func _natural_fallback(said: String, is_q: bool, generic: bool = true) -> Array:
+	var f: Array = words(said)
+	var raw: Array = _raw_words(said)
+	# A greeting or a filler in front ("Hej! Kan du simma?") is not part of the question: the words after it are read
+	var off: int = 0
+	while off < len(f) - 2 and str(f[off]) in ["hej", "hejsan", "tja", "hallo", "god", "ursakta", "ja", "nej", "okej", "men", "och", "ah", "ah", "aa", "oj", "aha", "jaha"]:
+		off += 1
+	if off > 0:
+		var f2: Array = []
+		var raw2: Array = []
+		for i in range(off, len(f)):
+			f2.append(f[i])
+		for i in range(off, len(raw)):
+			raw2.append(raw[i])
+		f = f2
+		raw = raw2
+	var w0: String = str(f[0]) if len(f) > 0 else ""
+	var w1: String = str(f[1]) if len(f) > 1 else ""
+	var w2: String = str(raw[2]) if len(raw) > 2 else ""
+	# The returning remarks come before the question or statement split: "Jag kommer tillbaka, okej?" is both (0.9.92)
+	if w0 == "jag" and w1 == "var" and "har" in f:
+		return ["Jaha, då har vi setts förut! Kul att du är tillbaka.", "Oh, so we've met before! Nice that you're back."]
+	if "tillbaka" in f and ("okej" in f or "stund" in f or "komma" in f or "kommer" in f):
+		return ["Okej, ta din tid! Jag finns här.", "Okay, take your time! I'm here."]
+	if w0 == "jag" and "igen" in f:
+		return ["Vad kul att du är tillbaka!", "How nice that you're back!"]
+	if is_q:
+		if w0 == "ar" and w1 == "du":
+			if "robot" in f:
+				return ["Nej, jag är ingen robot. Jag är en vanlig människa.", "No, I'm not a robot. I'm an ordinary person."]
+			for praise in ["vacker", "snygg", "söt", "trevlig", "rolig", "snäll", "duktig", "fin", "vänlig"]:
+				if praise in f:
+					return _pick_pair(said, [["Tack, vad snällt att du säger det!", "Thank you, that's kind of you to say!"],
+						["Åh, tack! Och du?", "Oh, thanks! And you?"]])
+			return _pick_pair(said, [["Ja, lite grann. Och du?", "Yes, a little. And you?"],
+				["Nej, inte riktigt. Hur är det med dig?", "Not really. How about you?"],
+				["Hmm, det kan man nog säga. Och du?", "Hmm, you could say that. And you?"]])
+		if w0 == "kan" and w1 == "du":
+			return _pick_pair(said, [["Ja, det kan jag. Och du?", "Yes, I can. And you?"],
+				["Nej, inte så bra. Men jag försöker!", "Not very well. But I try!"],
+				["Ja, lite grann. Varför frågar du?", "Yes, a little. Why do you ask?"]])
+		if w0 in ["kan", "far", "ska", "vill"] and w1 == "jag":
+			return _pick_pair(said, [["Ja, visst! Vad gäller det?", "Yes, sure! What is it about?"],
+				["Ja, gärna!", "Yes, gladly!"],
+				["Säg gärna vad du behöver!", "Just tell me what you need!"]])
+		if w0 == "har" and w1 == "du":
+			return _pick_pair(said, [["Ja, ibland. Och du?", "Yes, sometimes. And you?"],
+				["Nej, inte än. Har du?", "Not yet. Have you?"],
+				["Hmm, det har jag nog. Och du?", "Hmm, I probably have. And you?"]])
+		# A question about the world while the talk waits for the name: it says it does not know (the name branch's own line)
+		if not generic and w0 in ["varfor", "vad", "hur", "var", "nar", "vilken", "vilka", "vem"]:
+			return []
+		if w0 == "varfor":
+			return _pick_pair(said, [["Hmm, jag har inte tänkt på det. Varför undrar du?", "Hmm, I haven't thought about it. Why do you ask?"],
+				["Jag vet inte riktigt varför. Vad tror du?", "I don't really know why. What do you think?"]])
+		if w0 == "vad" and (w1 == "tycker" or w1 == "tror"):
+			return _pick_pair(said, [["Jag tycker att det är ganska bra. Och du?", "I think it's quite good. And you?"],
+				["Hmm, jag har inte riktigt bestämt mig. Vad tycker du?", "Hmm, I haven't quite made up my mind. What do you think?"]])
+		if w0 == "hur" and w1 == "mycket":
+			return ["Hmm, det vet jag inte riktigt. Fråga i kassan, där vet de.", "Hmm, I don't really know. Ask at the till, they'll know."]
+		if w0 == "vad":
+			return _pick_pair(said, [["Hmm, jag är inte säker. Vad tycker du?", "Hmm, I'm not sure. What do you think?"],
+				["Jag förstår inte riktigt. Vad menar du?", "I don't quite follow. What do you mean?"]])
+		if w0 == "var" or w0 == "nar" or w0 == "vilken" or w0 == "vilka" or w0 == "vem":
+			return ["Hmm, det vet jag inte säkert. Fråga någon på torget!", "Hmm, I'm not sure. Ask someone in the square!"]
+		if not generic:
+			return []
+		return _pick_pair(said, [["Hmm, jag har inte tänkt på det. Och du?", "Hmm, I haven't thought about that. And you?"],
+			["Hmm, jag vet inte riktigt. Vad tycker du?", "Hmm, I don't really know. What do you think?"]])
+	# statements
+	if w0 == "jag" and w1 == "ar":
+		var adj: String = str(f[2]) if len(f) > 2 else ""
+		if "inte" in f or adj in ["har", "her", "ha", "hemma", "ute", "inne", "idag", "nu", "just"]:
+			adj = ""
+		if adj in ["glad", "jatteglad", "lycklig", "nojd", "gladare"]:
+			return _pick_pair(said, [["Vad roligt! Varför är du så glad?", "How nice! Why are you so happy?"],
+				["Vad kul att höra!", "Great to hear!"]])
+		if adj in ["full", "berusad"]:
+			return ["Oj, då ska du nog dricka lite vatten och ta det lugnt.", "Oh, then you should drink some water and take it easy."]
+		if adj in ["trott", "sliten", "utmattad"]:
+			return ["Ja, det är lätt att bli trött. Ta det lugnt idag.", "Yes, it's easy to get tired. Take it easy today."]
+		if adj in ["sjuk", "forkyld", "dalig"]:
+			return ["Åh, vad tråkigt. Hoppas att du blir bättre snart!", "Oh, that's too bad. I hope you feel better soon!"]
+		if adj in ["nervos", "orolig", "radd"]:
+			return ["Oroa dig inte, det går nog bra!", "Don't worry, it will probably be fine!"]
+		if adj in ["ledsen", "besviken", "ensam"]:
+			return ["Åh nej, vad tråkigt. Vill du berätta?", "Oh no, how sad. Do you want to tell me?"]
+		if adj in ["hungrig"]:
+			return ["Då kan du ta en fika här!", "Then you can have a fika here!"]
+		if adj in ["torstig"]:
+			return ["Vill du ha något att dricka?", "Would you like something to drink?"]
+		if adj in ["ny", "nykomling"] or "forsta" in f:
+			return ["Välkommen till Solberga!", "Welcome to Solberga!"]
+		if adj in ["frisk", "pigg"]:
+			return ["Vad bra att du är frisk!", "Good that you're healthy!"]
+		if adj in ["kall"]:
+			return ["Brr, ja, det är kallt. Ta på dig något varmt!", "Brr, yes, it's cold. Put on something warm!"]
+		if adj in ["tung", "stressad"]:
+			return ["Oj, det låter tungt. Ta det lugnt.", "Oh, that sounds heavy. Take it easy."]
+		if adj in ["tidig", "tidigt"]:
+			return ["Ja, det är tidigt! Har du sovit bra?", "Yes, it's early! Did you sleep well?"]
+		if adj in ["fattig", "skyldig"]:
+			return ["Det är lugnt, det går bra.", "It's all right, it will be fine."]
+		if adj in ["saker", "redo", "klar"]:
+			return ["Bra, då kör vi!", "Good, then let's go!"]
+		if adj in ["liten", "stor", "lång", "kort"]:
+			return ["Jaså, du är " + adj + ". Hur gammal är du?", "Oh, you're " + adj + ". How old are you?"]
+		if adj != "":
+			return _pick_pair(said, [["Jaså, du är " + adj + ". Hur mår du annars?", "Oh, you're " + adj + ". How are you otherwise?"],
+				["Jaså, så är det. Och du?", "Oh, is that so. And you?"]])
+		return _pick_pair(said, [["Jaså, det var trevligt att höra. Och du?", "Oh, good to hear. And you?"],
+			["Jaså, så är det. Hur mår du annars?", "Oh, is that so. How are you otherwise?"]])
+	if w0 == "jag" and w1 == "kan" and w2 != "":
+		return _pick_pair(said, [["Jaså, du kan " + w2 + "! Vad bra.", "Oh, you can " + w2 + "! Nice."],
+			["Vad bra att du kan " + w2 + "!", "How good that you can " + w2 + "!"]])
+	if w0 == "jag" and w1 == "har":
+		if "inte" in f or "ingen" in f or "inget" in f:
+			return ["Åh, det var tråkigt. Men det ordnar sig nog!", "Oh, that's a shame. But it will probably work out!"]
+		return ["Jaså, du har det! Det låter trevligt.", "Oh, you have that! That sounds nice."]
+	if w0 == "jag" and w1 == "tanker":
+		return ["Jaså, det låter spännande! Berätta mer.", "Oh, that sounds exciting! Tell me more."]
+	if w0 == "jag" and (w1 == "ska" or w1 == "kommer"):
+		return _pick_pair(said, [["Jaså! När ska du det?", "Oh! When are you going to?"],
+			["Okej, då ses vi då!", "Okay, then see you!"]])
+	if w0 == "jag" and (w1 == "tycker" or w1 == "gillar" or w1 == "alskar"):
+		return _pick_pair(said, [["Jaså, tycker du det? Varför då?", "Oh, you think so? Why?"],
+			["Jaså, det var intressant. Varför tycker du så?", "Oh, that's interesting. Why do you think so?"]])
+	if w0 == "du" and w1 == "ar":
+		for bad in ["dum", "tradig", "konstig", "larvig", "fel", "elak", "dalig", "taskig"]:
+			if bad in f:
+				return _pick_pair(said, [["Oj, det var inte snällt.", "Oh, that wasn't nice."],
+					["Åh, säg inte så.", "Oh, don't say that."]])
+		for good in ["snäll", "trevlig", "duktig", "bra", "fin", "söt", "vacker", "snygg", "rolig"]:
+			if good in f:
+				return ["Tack så mycket, vad snällt!", "Thank you, how kind!"]
+	if w0 == "du" and w1 == "pratar":
+		return ["Jaha, pratar jag konstigt? Säg till om jag pratar för fort.", "Oh, do I talk strangely? Tell me if I talk too fast."]
+	if "forlat" in f or "ursakta" in f or "sorry" in f:
+		return ["Det är lugnt, ingen fara!", "No problem, no worries!"]
+	if "tack" in f:
+		return _pick_pair(said, [["Ingen orsak!", "You're welcome!"], ["Det var så lite!", "It was nothing!"]])
+	if "haha" in f or "hehe" in f or "ha" in f:
+		return ["Haha, roligt!", "Haha, fun!"]
+	if not generic:
+		return []
+	return _pick_pair(said, [["Jaså, så var det. Och du?", "Oh, is that so. And you?"],
+		["Jaså! Berätta mer.", "Oh! Tell me more."],
+		["Oj, det var något nytt. Hur då?", "Oh, that was something new. How so?"],
+		["Vad spännande! Hur gick det?", "How exciting! How did it go?"]])
+
+
 static func is_fact_question(text: String) -> bool:
 	var f: Array = words(text)
 	var place: bool = _ph(f, "var ligger") or _ph(f, "var finns") or _ph(f, "var hittar") \
@@ -1540,14 +1718,23 @@ static func _detect(seg: String, f: Array, st: Dictionary, ctx: Dictionary) -> A
 		var part: String = ""
 		if first == "god" and str(f[1]) in ["morgon", "kvall"]:
 			part = str(f[1])
-		out.append({"k": "greet", "part": part})
+		# "Hej, är det mycket folk här?" is a greeting and a question: the question is not taken into the greeting (0.9.92)
+		var greet_only: bool = "?" not in seg or n <= 2
+		if greet_only:
+			out.append({"k": "greet", "part": part})
+		else:
+			out.append({"k": "greet", "part": part, "t": "Hej"})
+			for c in clauses(seg):
+				if str(c) != "" and "?" in str(c):
+					out.append({"k": "unknown", "t": str(c)})
 	var nm: String = intro_name(seg)
 	if nm != "":
 		out.append({"k": "intro", "name": nm})
 
 	# --- how are you, and "and you?"
 	if _ph(f, "hur mar du") or _ph(f, "hur ar det") or _ph(f, "hur ar laget") or _ph(f, "hur har du det") or _ph(f, "hur star det till") \
-			or (_ph(f, "allt bra") and (is_q or pend_t != "how")) or _ph(f, "hur gar det") or (("laget" in f) and n <= 2) or _ph(f, "mar du bra"):
+			or (_ph(f, "allt bra") and (is_q or pend_t != "how")) or _ph(f, "hur gar det") or (("laget" in f) and n <= 2) or _ph(f, "mar du bra") \
+			or (_ph(f, "vad hander") and n <= 3):       # "Vad händer?" is how things are, asked in passing
 		out.append({"k": "how_q"})
 	elif ((_ph(f, "och du") or _ph(f, "du da") or _ph(f, "och sjalv") or _ph(f, "du sjalv")) and n <= 3) or (n == 1 and first == "sjalv") \
 			or (n >= 2 and str(f[n - 2]) == "och" and str(f[n - 1]) == "du"):
@@ -3576,7 +3763,11 @@ static func _where(items: Array, k: String, st: Dictionary, ctx: Dictionary, r: 
 			_say(r, "Nej, tyvärr. Det har jag inte.", "No, sorry. I don't have that.")
 		elif int(st.get("listed", 0)) == 0:
 			st["listed"] = 1
-			_ask(r, 4, "Nej, tyvärr, det har vi inte. Vi har " + _name_list(all) + ". Vad vill du ha?", "No, sorry, we don't have that. We have " + _name_list_en(all) + ". What would you like?", {"t": "what"})
+			# Three things, not the whole shelf: a shopkeeper names a few items, not the list of everything (0.9.93)
+			var some: Array = []
+			for i in range(min(3, len(all))):
+				some.append(all[i])
+			_ask(r, 4, "Nej, tyvärr, det har vi inte. Vi har " + _name_list(some) + ". Vad vill du ha?", "No, sorry, we don't have that. We have " + _name_list_en(some) + ". What would you like?", {"t": "what"})
 		else:
 			_ask(r, 6, "Nej, tyvärr, det har vi inte. Vad vill du ha?", "No, sorry, we don't have that. What would you like?", {"t": "what"})
 		return
@@ -3956,10 +4147,32 @@ static func _receipt(id: String, m: Dictionary, st: Dictionary, ctx: Dictionary,
 				var said_sv: String = "Förlåt, vad heter du?"
 				var said_en: String = "Sorry, what's your name?"
 				if k == "unknown" and "?" in str(m.get("t", "")):
-					# A question that is not a name is not a failed name: the talk says it does not know, then asks again (0.9.89)
+					# A question that is not a name is not a failed name: it is answered, then the name is asked (0.9.89, 0.9.92).
+					# A question about the world says it does not know, then asks the name (0.9.89)
 					said_sv = "Hmm, det vet jag inte säkert. Vad heter du?"
 					said_en = "Hmm, I'm not sure about that. What's your name?"
-				_ask(r, 4, said_sv, said_en, {"t": "q", "id": "r_name"})
+					var qa: Array = _natural_fallback(str(m.get("t", "")), true, false)
+					if len(qa) > 0 and "?" in str(qa[0]):
+						_say(r, str(qa[0]), str(qa[1]))
+						said_sv = ""
+					elif len(qa) > 0:
+						said_sv = str(qa[0]) + " Vad heter du?"
+						said_en = str(qa[1]) + " What's your name?"
+				elif k == "unknown":
+					# A statement with its own reaction (0.9.92): the reaction, then the name if the reaction asks nothing
+					var sa: Array = _natural_fallback(str(m.get("t", "")), false, false)
+					if len(sa) == 0:
+						sa = ["Förlåt, vad heter du?", "Sorry, what's your name?"]
+						said_sv = str(sa[0])
+						said_en = str(sa[1])
+					elif "?" in str(sa[0]):
+						_say(r, str(sa[0]), str(sa[1]))
+						said_sv = ""
+					elif len(sa) > 0:
+						said_sv = str(sa[0]) + " Vad heter du förresten?"
+						said_en = str(sa[1]) + " What's your name, by the way?"
+				if said_sv != "":
+					_ask(r, 4, said_sv, said_en, {"t": "q", "id": "r_name"})
 		else:
 			# Something else was said (a topic, a like, a trip): it gets its own answer, and the name is left (0.9.67)
 			_handle(m, st, ctx, r)
@@ -3978,15 +4191,29 @@ static func _receipt(id: String, m: Dictionary, st: Dictionary, ctx: Dictionary,
 			# A short reply that is a question is not a place (0.9.38): "Var jobbar du?" was taken as "från Var jobbar du"
 			var place: String = _cap(_raw_after("x " + str(m.get("t", "")), ["x"], ["fran", "ifran", "jag", "kommer", "ar"]))
 			_say(r, "Jaha, från " + place + "! Vad spännande.", "Oh, from " + place + "! How exciting.")
+		elif "?" in str(m.get("t", "")):
+			# A question asked while the talk waits for the place: it is answered, and the place is asked again (0.9.92)
+			_answer_aside(r, str(m.get("t", "")), "Var kommer du ifrån?", "Where are you from?", {"t": "q", "id": "d_from"}, 3)
 		else:
-			_echo_say(r, str(m.get("t", "")), "Jaså, {w}? Berätta mer!", "Oh, {w}? Tell me more!", "Hur då? Berätta mer!", "How so? Tell me more!")
+			var from_nat: Array = _natural_fallback(str(m.get("t", "")), false, false)
+			if len(from_nat) > 0:
+				_say(r, str(from_nat[0]), str(from_nat[1]))
+			else:
+				_echo_say(r, str(m.get("t", "")), "Jaså, {w}? Berätta mer!", "Oh, {w}? Tell me more!", "Hur då? Berätta mer!", "How so? Tell me more!")
 	elif id == "d_like":
 		if k == "no" or (k == "state" and str(m.get("v", "")) == "neg"):
 			_say(r, "Åh. Det blir bättre, ska du se!", "Oh. It gets better, you'll see!")
 		elif k == "yes" or k == "ack" or k == "state":
 			_say(r, "Vad roligt! Jag trivs också här.", "How nice! I like it here too.")
+		elif "?" in str(m.get("t", "")):
+			# A question asked while the talk waits for what the learner likes: it is answered, and the question is asked again (0.9.92)
+			_answer_aside(r, str(m.get("t", "")), "Vad tycker du om?", "What do you like?", {"t": "q", "id": "d_like"}, 3)
 		else:
-			_echo_say(r, str(m.get("t", "")), "Jaså, {w}? Berätta mer!", "Oh, {w}? Tell me more!", "Jaha. Hur då?", "I see. How so?")
+			var like_nat: Array = _natural_fallback(str(m.get("t", "")), false, false)
+			if len(like_nat) > 0:
+				_say(r, str(like_nat[0]), str(like_nat[1]))
+			else:
+				_echo_say(r, str(m.get("t", "")), "Jaså, {w}? Berätta mer!", "Oh, {w}? Tell me more!", "Jaha. Hur då?", "I see. How so?")
 	elif id == "d_free" or id == "r_like":
 		var t: Dictionary = m.get("topic", _topic(f))
 		if len(t) > 0:
@@ -4110,6 +4337,19 @@ static func _echo_word(raw: String) -> String:
 ## Says a line that uses the player's own word, when there is one, and a plain line when there is none.
 ## `{w}` in the templates is replaced by the word (0.9.49). Stock lines like "Jaha, okej." are not used for
 ## things the person actually said.
+## A question that came while the talk was waiting for something else: the answer that fits it (_natural_fallback), then the
+## waiting question again, unless the answer already asks one (0.9.92).
+static func _answer_aside(r: Dictionary, raw: String, again_sv: String, again_en: String, pending: Dictionary, ask_k: int) -> void:
+	var nat: Array = _natural_fallback(raw, true)
+	if len(nat) == 0:
+		nat = ["Hmm, det vet jag inte säkert.", "Hmm, I'm not sure about that."]
+	if "?" in str(nat[0]):
+		_say(r, str(nat[0]), str(nat[1]))
+	else:
+		_say(r, str(nat[0]), str(nat[1]))
+		_ask(r, ask_k, again_sv, again_en, pending)
+
+
 static func _echo_say(r: Dictionary, raw: String, sv_tpl: String, en_tpl: String, plain_sv: String, plain_en: String) -> void:
 	var w: String = _echo_word(raw)
 	if w == "":

@@ -34,8 +34,8 @@
 == astrid
    NPC: Hej! Vad får det lov att vara?
    You: Hej! Har ni glutenfri mat?
-   NPC: Nej, tyvärr, det har vi inte. Vi har kaffe, te, kanelbulle och fika. Vad vill du ha?
-        (No, sorry, we don't have that. We have coffee, tea, cinnamon bun and fika: coffee and a bun. What would you like?)
+   NPC: Nej, tyvärr, det har vi inte. Vi har kaffe, te och kanelbulle. Vad vill du ha?
+        (No, sorry, we don't have that. We have coffee, tea and cinnamon bun. What would you like?)
 == astrid
    NPC: Hej! Vad får det lov att vara?
    You: Hej! Vad säger du om vädret?

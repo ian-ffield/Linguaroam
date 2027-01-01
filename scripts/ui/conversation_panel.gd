@@ -585,6 +585,9 @@ func _lesson_candidates() -> Array:
 			continue
 		if knows_name and String(e.get("id", "")) == "greet_name":
 			continue
+		# "God morgon!" is the morning greeting: it is not offered after ten, and not at night (0.9.94: the talk said it at 13:20)
+		if String(e.get("id", "")) == "greet_morning" and (_hour < 5.0 or _hour >= 10.0):
+			continue
 		if _visit_used.has(String(e.get("id", ""))):
 			continue
 		# A question is not asked twice in one talk: "Läget?" is left out once "Tjena! Läget?" was said (QA cycle 4).
@@ -830,6 +833,7 @@ func _submit(text: String, spoken: bool) -> void:
 	if text.strip_edges() == "":
 		_say_feedback("[color=%s]I didn't catch anything. Try again, or type what you want to say.[/color]" % WARN_FG, "warn")
 		return
+	_typed.text = ""       # sent: the field is empty for the next answer (a lesson turn used to leave the text in it)
 	Progress.note_text(text)
 	var open_question: Dictionary = _st.get("pending", {})
 	if _in_chat or ex.is_empty() or solved or not open_question.is_empty():

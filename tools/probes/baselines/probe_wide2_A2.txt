@@ -83,8 +83,8 @@
 == astrid
    NPC: Hej! Vad får det lov att vara?
    You: Hej, har du wifi?
-   NPC: Nej, tyvärr, det har vi inte. Vi har kaffe, te, kanelbulle och fika. Vad vill du ha?
-        (No, sorry, we don't have that. We have coffee, tea, cinnamon bun and fika: coffee and a bun. What would you like?)
+   NPC: Nej, tyvärr, det har vi inte. Vi har kaffe, te och kanelbulle. Vad vill du ha?
+        (No, sorry, we don't have that. We have coffee, tea and cinnamon bun. What would you like?)
 == astrid
    NPC: Hej! Vad får det lov att vara?
    You: Förlåt, jag är sen.
@@ -197,8 +197,8 @@
    NPC: «läsa» betyder «to read» på engelska.
         (“läsa” means “to read” in English.)
    You: Tack, Eva!
-   NPC: Förlåt, vad heter du?
-        (Sorry, what's your name?)
+   NPC: Det var så lite! Vad heter du förresten?
+        (It was nothing! What's your name, by the way?)
 == nurse
    NPC: Hej! Jag heter Nurse. Vad heter du?
    You: Hej! Jag har ont i magen.

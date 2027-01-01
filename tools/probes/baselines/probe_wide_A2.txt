@@ -167,13 +167,13 @@
 == maja
    NPC: Hej! Kan jag hjälpa dig med något?
    You: Finns det glutenfri mat?
-   NPC: Nej, tyvärr, det har vi inte. Vi har mjölk, yoghurt, ost, ägg, pastasallad, bröd och mycket mer. Vad vill du ha?
-        (No, sorry, we don't have that. We have milk, yoghurt, cheese, eggs, pasta salad, loaf of bread and much more. What would you like?)
+   NPC: Nej, tyvärr, det har vi inte. Vi har mjölk, yoghurt och ost. Vad vill du ha?
+        (No, sorry, we don't have that. We have milk, yoghurt and cheese. What would you like?)
 == maja
    NPC: Hej! Kan jag hjälpa dig med något?
    You: Jag har inga pengar.
-   NPC: Jaså? Berätta mer!
-        (Oh? Tell me more!)
+   NPC: Jaså, du har det! Det låter trevligt.
+        (Oh, you have that! That sounds nice.)
    You: Okej, hej då.
    NPC: Hej då! Vi ses!
         (Bye! See you!)
