@@ -377,7 +377,7 @@ func _build_stand(L: Dictionary, st: Dictionary) -> void:
 	for s in [-1.0, 1.0]:
 		_box2(g, L, d, s * 2.95, side * STAND_MID, 0.9, 0.05, 1.0, 1.3, WHITE)
 		var fwd: Vector2 = L.dir * s
-		var q := _pt(L, d, s * 3.0, side * STAND_MID)
+		var q := _pt(L, d, s * 3.03, side * STAND_MID)     # 0.03 outside the board's face (its half-thickness is 0.025)
 		var lab := _label_in(self, Vector3(q.x, 1.55, q.y), _yaw(fwd), "", 20, INK, 0.0062)
 		_boards.append({"label": lab, "st": st, "L": L, "shown": ""})
 
@@ -390,7 +390,7 @@ func _build_hubs() -> void:
 		_sg.box(Vector3(p.x, 1.25, p.y), Vector3(0.1, 2.5, 0.1), FRAME_C, true)
 		_sg.box(Vector3(p.x, 2.95, p.y), Vector3(2.6, 0.95, 0.06), PLATE_C)
 		var text := "CENTRUM\nBuss 1 · 2 · 3" if kind == "bus" else "CENTRUM\nSpårvagn 1 · 2"
-		_label_in(self, Vector3(p.x, 2.95, p.y + towards * 0.05), 0.0 if kind == "bus" else 180.0, text, 26, WHITE, 0.0085)
+		_label_in(self, Vector3(p.x, 2.95, p.y + towards * 0.07), 0.0 if kind == "bus" else 180.0, text, 26, WHITE, 0.0085)
 
 
 ## Fills in the timetable boards for the time `t`: the next six departures from each stand.

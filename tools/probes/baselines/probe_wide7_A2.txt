@@ -96,8 +96,8 @@
    NPC: Jaså, du har en katt! Vad roligt. Hur gammal är den?
         (Oh, you have a cat! How nice. How old is it?)
    You: Hur gammal är den?
-   NPC: Hmm, det vet jag inte säkert. Och du?
-        (Hmm, I'm not sure about that. And you?)
+   NPC: Hmm, jag har inte tänkt på det. Och du?
+        (Hmm, I haven't thought about that. And you?)
 == sven
    NPC: Hej! Jag heter Sven. Vad heter du?
    You: Hej! Vad gör du på fritiden?

@@ -64,7 +64,7 @@ const ROUTINE_STOPS := {
 	"door_shop": [Vector3(14.8, 0, -13.0), "b"], "door_testcenter": [Vector3(8.5, 0, -18.8), "b"],
 	"door_library": [Vector3(15.0, 0, 9.8), "c"], "door_sfi": [Vector3(-7.8, 0, 21.0), "l"],
 	"door_salon": [Vector3(-23.5, 0, 10.3), "g"],
-	"bench_north": [Vector3(0, 0, 7.5), "i"], "bench_west": [Vector3(-3.0, 0, 10.0), "f"], "bench_east": [Vector3(2.0, 0, -9.0), "j"],
+	"bench_north": [Vector3(-10.5, 0, -11.0), "a"], "bench_west": [Vector3(-10.5, 0, -2.0), "g"], "bench_east": [Vector3(10.5, 0, -2.0), "c"],
 }
 const TOWNSFOLK_COLORS := ["#5DADE2", "#E58FA0", "#8FC28A", "#F0A04B", "#E8C66A", "#C77DDB", "#D9534F", "#3D5A80"]
 
@@ -218,7 +218,7 @@ func build(world: Dictionary) -> void:
 		else:
 			_build_house(b)
 	for s in world.get("street_signs", []):
-		_street_sign(s.text, Vector3(s.pos[0], 0, s.pos[1]), float(s.rot), s.get("text_en", ""))
+		_street_sign(s.text, Vector3(s.pos[0], 0, s.pos[1]), float(s.rot), s.get("text_en", ""))  # grounded inside _street_sign
 	_build_square()
 	_build_station_area()
 	_build_gardens(world.get("garden_plots", []))
@@ -492,14 +492,15 @@ func apply_quality(q: int) -> void:
 	# road, pavements and grass sparkle while the player walks or pans (QA round 6). At 4 the shadows hold still.
 	sun.shadow_normal_bias = 4.0
 	sun.set("directional_shadow_blend_splits", q >= 2)
-	sun.set("light_angular_distance", 0.4 if q >= 3 else 0.0)
+	sun.set("light_angular_distance", 0.4 if q >= 2 else 0.0)
 	_rs("directional_soft_shadow_filter_set_quality", [[0, 2, 4, 5][q]])
 	_rs("positional_soft_shadow_filter_set_quality", [[0, 2, 3, 4][q]])
 
 	# Ambient occlusion (soft darkening in corners, under eaves and along kerbs) from Medium up
 	env.ssao_enabled = q >= 1
-	env.set("ssao_radius", 1.0 if q < 2 else 1.4)
-	env.set("ssao_intensity", 2.0 if q < 2 else 2.4)
+	# Contact shading in the corners and along the kerbs: a small radius, and a gentle strength so it reads as shade, not as dirt (0.9.94)
+	env.set("ssao_radius", 0.8 if q < 2 else 1.2)
+	env.set("ssao_intensity", 1.5 if q < 2 else 1.8)
 	_rs("environment_set_ssao_quality", [[0, 1, 3, 4][q], q < 2, 0.5, 2, 50.0, 300.0])
 	# Light bouncing off nearby surfaces, and reflections in water, windows and wet streets, from High
 	env.ssil_enabled = q >= 2
@@ -1118,18 +1119,20 @@ static func routine_graph() -> Dictionary:
 func _town_bench(at: Vector3, toward: Vector3) -> void:
 	var d := toward - at
 	var col := Color("#7A5A3A")
+	# The legs stand on the ground here, not at y 0: on the cobbles (0.06 m up) the legs had sunk into the paving (0.9.94)
+	var y0 := ground_height(Vector2(at.x, at.z))
 	if absf(d.z) >= absf(d.x):
 		var sz: float = signf(d.z)
-		_bench_box(Vector3(at.x, 0.42, at.z), Vector3(1.6, 0.1, 0.5), col)
-		_bench_box(Vector3(at.x, 0.72, at.z - sz * 0.26), Vector3(1.6, 0.5, 0.08), col)
+		_bench_box(Vector3(at.x, y0 + 0.42, at.z), Vector3(1.6, 0.1, 0.5), col)
+		_bench_box(Vector3(at.x, y0 + 0.72, at.z - sz * 0.26), Vector3(1.6, 0.5, 0.08), col)
 		for x in [-0.7, 0.7]:
-			_bench_box(Vector3(at.x + float(x), 0.21, at.z), Vector3(0.08, 0.42, 0.5), col)
+			_bench_box(Vector3(at.x + float(x), y0 + 0.21, at.z), Vector3(0.08, 0.42, 0.5), col)
 	else:
 		var sx: float = signf(d.x)
-		_bench_box(Vector3(at.x, 0.42, at.z), Vector3(0.5, 0.1, 1.6), col)
-		_bench_box(Vector3(at.x - sx * 0.26, 0.72, at.z), Vector3(0.08, 0.5, 1.6), col)
+		_bench_box(Vector3(at.x, y0 + 0.42, at.z), Vector3(0.5, 0.1, 1.6), col)
+		_bench_box(Vector3(at.x - sx * 0.26, y0 + 0.72, at.z), Vector3(0.08, 0.5, 1.6), col)
 		for z in [-0.7, 0.7]:
-			_bench_box(Vector3(at.x, 0.21, at.z + float(z)), Vector3(0.5, 0.42, 0.08), col)
+			_bench_box(Vector3(at.x, y0 + 0.21, at.z + float(z)), Vector3(0.5, 0.42, 0.08), col)
 
 
 func _bench_box(centre: Vector3, size: Vector3, col: Color) -> void:
@@ -1139,6 +1142,8 @@ func _bench_box(centre: Vector3, size: Vector3, col: Color) -> void:
 	mi.mesh = bm
 	mi.material_override = Mat.flat(col)
 	mi.position = centre
+	mi.name = "TownBench"     # found by the placement audit (tools/playtest.gd props)
+	mi.set_meta("town_bench", true)
 	add_child(mi)
 
 
@@ -1238,13 +1243,14 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.95
+	env.ambient_light_energy = 0.55   # the sky fill; the sun carries the modelling of each wall (0.9.94: was 0.95)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.adjustment_enabled = true
 	# 0.9.63: brighter, more saturated colours, as in a life sim, with a little less contrast so the
 	# painted surfaces read clean rather than dark
-	env.adjustment_saturation = 1.15
-	env.adjustment_contrast = 1.02
+	# Saturated but not neon, with a little more value contrast so the walls, roofs and lawns separate (0.9.94)
+	env.adjustment_saturation = 1.06
+	env.adjustment_contrast = 1.06
 	env.adjustment_brightness = 1.05
 	env.glow_intensity = 0.2
 	env.fog_light_color = Color("#E6EEF0")
@@ -1254,11 +1260,12 @@ func _build_environment() -> void:
 
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -35, 0)
-	sun.light_energy = 1.25
+	sun.light_energy = 1.1
 	sun.light_color = Color("#FFF2D8")
 	sun.directional_shadow_max_distance = 45
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_blur = 3.0
+	# A broad, soft sun: the shadow edges are wide and gentle rather than hard (0.9.94)
+	sun.shadow_blur = 4.0
 	add_child(sun)
 
 
@@ -1372,10 +1379,10 @@ func _build_hedges() -> void:
 	# Gaps for the three roads that cross it: the central road (x -4..4) and the two bridge roads at
 	# x ±50 (0.9.38: they ran through the hedge's bushes). Each bridge road is 10 m wide, so its gap
 	# runs from 44 to 56 (and -56 to -44), leaving the bushes 1 m clear of the kerb.
-	_wall(Vector3(-68, 0, -25), Vector3(-56, 0, -25), h)
-	_wall(Vector3(-44, 0, -25), Vector3(-4, 0, -25), h)
-	_wall(Vector3(4, 0, -25), Vector3(44, 0, -25), h)
-	_wall(Vector3(56, 0, -25), Vector3(68, 0, -25), h)
+	_wall(Vector3(-68, 0, -27.5), Vector3(-56, 0, -27.5), h)
+	_wall(Vector3(-44, 0, -27.5), Vector3(-4, 0, -27.5), h)
+	_wall(Vector3(4, 0, -27.5), Vector3(44, 0, -27.5), h)
+	_wall(Vector3(56, 0, -27.5), Vector3(68, 0, -27.5), h)
 	# No outer hedge any more: the city continues beyond the town (see city.gd)
 
 
@@ -1570,11 +1577,11 @@ func _build_square() -> void:
 	# cobble, the road or the kerb (class 6). The four town lamps at x ±30 and ±50 stood at z 3.6, in the E-W
 	# road's white line and bike lane (class 11); they now stand on the south pavement, at z 7.5, like the lamps
 	# of the streets (city.gd _street_lamp). The station-road lamp at (-4, 17) stood on the red bike lane; it is at -7.
-	for p0 in [Vector3(-6, 0, 3), Vector3(6, 0, 3), Vector3(-6, 0, -11), Vector3(6, 0, -11)]:
-		var p := _on_ground(p0)
-		_box(p + Vector3(0, 0.45, 0), Vector3(2.2, 0.12, 0.6), Color("#8B5A3C"), true)
-		_box(p + Vector3(0, 0.22, 0), Vector3(2.0, 0.44, 0.1), Color("#4A4A4A"), true)
-	for p0 in [Vector3(-11, 0, -16), Vector3(11, 0, -16), Vector3(-11, 0, 13), Vector3(11, 0, 13), Vector3(4, 0, 22),
+	# Three benches on the square's outer band, facing the fountain. They stood on the walking ring before (round 43:
+	# at (±6, 3) and (±6, -11), and the routine benches in the middle of the cobbles), so people walked into them.
+	for p0 in [Vector3(10.5, 0, 5.0), Vector3(-10.5, 0, 5.0), Vector3(10.5, 0, -11.0)]:
+		_town_bench(p0, Vector3(0, 0, -4))
+	for p0 in [Vector3(-11, 0, -16), Vector3(11, 0, -16), Vector3(-11, 0, 13), Vector3(11, 0, 8.2), Vector3(4, 0, 22),
 			Vector3(-7, 0, 17), Vector3(-30, 0, 7.5), Vector3(-50, 0, 7.5), Vector3(30, 0, 7.5), Vector3(50, 0, 7.5),
 			Vector3(3.6, 0, -32), Vector3(3.6, 0, -46)]:
 		var p := _on_ground(p0)
@@ -2026,7 +2033,7 @@ func _update_sky(delta: float) -> void:
 	Sfx.set_rain_level(_rain_level)
 	Sfx.set_indoors(is_inside())
 	var cloudiness := _cloud_level
-	sun.light_energy = lerpf(0.12, 1.25, daylight) * (1.0 - 0.6 * cloudiness)
+	sun.light_energy = lerpf(0.12, 1.1, daylight) * (1.0 - 0.6 * cloudiness)
 	sun.light_color = Color("#FFF2D8").lerp(Color("#FFB070"), golden).lerp(Color("#9DB4FF"), 1.0 - daylight)
 	sun.shadow_enabled = daylight > 0.2 and int(Settings.get_value("graphics_quality")) >= 1 and cloudiness < 0.9
 	var day_top := Color("#5DB0EC").lerp(Color("#7F8C99"), cloudiness)
@@ -2036,7 +2043,8 @@ func _update_sky(delta: float) -> void:
 	_sky_mat.sky_top_color = top
 	_sky_mat.sky_horizon_color = hor
 	_sky_mat.ground_horizon_color = hor
-	env.ambient_light_energy = lerpf(0.35, 0.95, daylight) * (1.0 - 0.25 * cloudiness)
+	# The sky fill is gentler in the day, so the sun carries the modelling of the walls (0.9.94: was 0.35 to 0.95)
+	env.ambient_light_energy = lerpf(0.3, 0.55, daylight) * (1.0 - 0.25 * cloudiness)
 	# Fog: a light haze in the rain (kept thin, so you can still see far), thicker only on Ultra
 	var haze: Array = [0.0, 0.0, 0.001, 0.0016]
 	var base_fog: float = float(haze[clampi(int(Settings.get_value("graphics_quality")), 0, 3)])
@@ -2896,7 +2904,8 @@ func _label(parent: Node3D, text: String, pos: Vector3, font_size: int, color: C
 func _street_sign(text: String, pos: Vector3, rot: float, hint: String = "") -> void:
 	var root := Node3D.new()
 	root.name = "StreetSign " + text      # named so the audit tools can say which sign a blocked cell is
-	root.position = pos
+	# The post stands on the ground here, not at y 0: on a raised walkway or ramp a sign at y 0 sank into the paving (0.9.93)
+	root.position = _on_ground(pos)
 	root.rotation_degrees.y = rot
 	add_child(root)
 	# The post ends under the board. A post through the middle of the board hid the middle letters of the name
@@ -2905,11 +2914,18 @@ func _street_sign(text: String, pos: Vector3, rot: float, hint: String = "") -> 
 	# The blue board is as wide as the measured text, not a guess per letter (0.9.52)
 	var size: int = _fit_label(text, 40, 5.0)
 	var w: float = _text_width_m(text, size) + 0.6
-	_box_in(root, Vector3(0, 2.5, 0), Vector3(w, 0.55, 0.06), Color("#1F4E9C"))
+	# Two boards cross over the top of the post, so the name reads from all four directions, not only from the front (0.9.93).
+	# Each board carries the lettering on both faces. The lettering stands 0.06 off the board's centre: 0.03 clear of each face,
+	# so it does not flicker at a distance.
+	for turn in [0.0, 90.0]:
+		var arm := Node3D.new()
+		arm.rotation_degrees.y = turn
+		root.add_child(arm)
+		_box_in(arm, Vector3(0, 2.5, 0), Vector3(w, 0.55, 0.06), Color("#1F4E9C"))
+		_label(arm, text, Vector3(0, 2.5, 0.06), size, Color("#FFFFFF"), false, hint)
+		var back := _label(arm, text, Vector3(0, 2.5, -0.06), size, Color("#FFFFFF"), false, hint)
+		back.rotation_degrees.y = 180
 	MeshBaker.bake_static(root)
-	_label(root, text, Vector3(0, 2.5, 0.04), size, Color("#FFFFFF"), false, hint)
-	var back := _label(root, text, Vector3(0, 2.5, -0.04), size, Color("#FFFFFF"), false, hint)
-	back.rotation_degrees.y = 180
 
 
 ## The point the talk camera looks at, so the face of the person you talk to sits in the free part of the window:
@@ -2974,6 +2990,9 @@ func _layout_name_tags() -> void:
 			continue
 		var dist := camera.global_position.distance_to(at)
 		if dist > NAME_TAG_RANGE:
+			continue
+		# Someone right beside you: the name would fill the screen and cover the game's text, so it is not drawn (0.9.94)
+		if dist < 2.6:
 			continue
 		var size := _tag_size_px(tag, dist, focal)
 		var p := camera.unproject_position(at)

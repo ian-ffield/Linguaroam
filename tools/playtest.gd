@@ -36,6 +36,7 @@ var _out := "user://playtest"
 var _steps: Array = []
 var _report: FileAccess
 var _person_shape: CylinderShape3D = null
+var _overview: Camera3D = null
 
 
 func _ready() -> void:
@@ -316,6 +317,54 @@ func _do(s: Dictionary) -> void:
 		DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
 		await get_tree().create_timer(1.5).timeout
 		_note("window is now %s (asked %s)" % [str(DisplayServer.window_get_size()), str(wh)])
+	elif s.has("props"):
+		# {"props": 1}: write every solid thing for tools/check_props.py: box and cylinder colliders (trunks, poles,
+		# walls, benches, signs), every street sign, every bench piece, and every bush and tree crown (multimesh
+		# instances), each with its place in the world.
+		var nsolid := 0
+		for c in _all(get_tree().root):
+			if c is CollisionShape3D and c.get_parent() is StaticBody3D:
+				var cs := c as CollisionShape3D
+				var gt := cs.global_transform
+				var owner_name := String(cs.get_parent().get_parent().name) if cs.get_parent().get_parent() != null else "?"
+				if cs.shape is BoxShape3D:
+					var sz: Vector3 = (cs.shape as BoxShape3D).size
+					_note("prop | box | %.3f | %.3f | %.3f | %.3f | %.3f | %.3f | %.4f | %.4f | %s" % [gt.origin.x, gt.origin.z, sz.x, sz.z, gt.origin.y - sz.y * 0.5, gt.origin.y + sz.y * 0.5, gt.basis.x.x, gt.basis.x.z, owner_name])
+					nsolid += 1
+				elif cs.shape is CylinderShape3D:
+					var cy := cs.shape as CylinderShape3D
+					_note("prop | cyl | %.3f | %.3f | %.3f | %.3f | %.3f | %s" % [gt.origin.x, gt.origin.z, cy.radius, gt.origin.y - cy.height * 0.5, gt.origin.y + cy.height * 0.5, owner_name])
+					nsolid += 1
+			elif c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh != null:
+				var mm := (c as MultiMeshInstance3D).multimesh
+				var base := (c as Node3D).global_transform
+				for k in mm.instance_count:
+					var gm := base * mm.get_instance_transform(k)
+					_note("prop | inst | %s | %.3f | %.3f | %.3f | %.3f | %s" % [String(c.name), gm.origin.x, gm.origin.z, gm.origin.y, gm.basis.x.length(), _mesh_kind(mm.mesh)])
+			elif c is MeshInstance3D and c.has_meta("town_bench"):
+				var mi := c as MeshInstance3D
+				var bsz: Vector3 = (mi.mesh as BoxMesh).size if mi.mesh is BoxMesh else Vector3.ZERO
+				if bsz.y < 0.15 and bsz.x > 1.0:       # the seat only: one line per bench
+					_note("prop | bench | %.3f | %.3f | %.3f | %.3f | %.4f | %.4f" % [mi.global_position.x, mi.global_position.z, bsz.x, bsz.z, mi.global_basis.x.x, mi.global_basis.x.z])
+			elif c is Node3D and String(c.name).begins_with("StreetSign "):
+				var n3 := c as Node3D
+				_note("prop | sign | %s | %.3f | %.3f | %.2f" % [String(c.name).trim_prefix("StreetSign "), n3.global_position.x, n3.global_position.z, n3.rotation_degrees.y])
+		_note("props written: %d solid boxes and cylinders" % nsolid)
+	elif s.has("overview"):
+		# {"overview": [x, y, z, tx, tz, fov]}: a test-only camera at (x, y, z) looking at (tx, 0, tz), for a plan view
+		# of the town (spotting props that stand in a walkway). The player's camera is set back by overview_off.
+		var ov: Array = s["overview"]
+		if _overview == null:
+			_overview = Camera3D.new()
+			get_tree().root.add_child(_overview)
+		_overview.global_position = Vector3(float(ov[0]), float(ov[1]), float(ov[2]))
+		_overview.look_at(Vector3(float(ov[3]), 0.0, float(ov[4])), Vector3(0, 0, -1))
+		_overview.fov = float(ov[5]) if ov.size() > 5 else 50.0
+		_overview.current = true
+		await get_tree().create_timer(0.4).timeout
+	elif s.has("overview_off"):
+		if _overview != null:
+			_overview.current = false
 	elif s.has("note"):
 		_note(String(s["note"]))
 	await get_tree().process_frame
@@ -538,3 +587,10 @@ func _note(text: String) -> void:
 	if _report != null:
 		_report.store_line(text)
 		_report.flush()
+
+
+## What a multimesh draws, for the placement audit: a sphere's radius, or the class of the mesh.
+func _mesh_kind(m: Mesh) -> String:
+	if m is SphereMesh:
+		return "sphere r%.2f" % (m as SphereMesh).radius
+	return m.get_class() if m != null else "none"

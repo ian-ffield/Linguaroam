@@ -1274,7 +1274,7 @@ func _build_block(g: Geo, glass: Geo, parks: Dictionary, doors: Array, canopy: A
 	# the same plane and flicker. So one pair of opposite sides owns the corners and runs
 	# the full length, and the other pair stops where the owning houses begin. Each side
 	# has one house depth, so the corner houses meet exactly.
-	var zones := _bridge_corner_zones(i, j, x0, z0, x1)
+	var zones := _bridge_corner_zones(i, j, x0, z0, x1, z1)
 	var north_south := special or rng.randf() < 0.5
 	var depth: Array = []
 	for side in 4:
@@ -1317,7 +1317,7 @@ func _build_block(g: Geo, glass: Geo, parks: Dictionary, doors: Array, canopy: A
 	if j == -1:
 		# The markets move south, towards the houses on this block's south side. The far edge of each market (v 12 before
 		# the move) ends at least 2 m in front of those houses, whose front lies at most 13 m in from z1 (the deepest house).
-		var market_dv := maxf(0.0, (z1 - z0) - MARKET_HOUSE_DEPTH_MAX - 2.0 - 12.0)
+		var market_dv := _market_dv(z0, z1)
 		if _corner_listed(i, 1.0):
 			_bridge_market(g, Vector2i(i, j), x0, z0, 1.0, market_dv)
 		if _corner_listed(i + 1, -1.0):
@@ -1338,15 +1338,23 @@ func _build_block(g: Geo, glass: Geo, parks: Dictionary, doors: Array, canopy: A
 
 ## The zones kept clear of houses beside a bridge (see BRIDGE_CORNER_SIDES): only on the block row beside the river.
 ## This block's west corner is next to the east side of street i; its east corner is next to the west side of street i + 1.
-func _bridge_corner_zones(i: int, j: int, x0: float, z0: float, x1: float) -> Array:
+func _bridge_corner_zones(i: int, j: int, x0: float, z0: float, x1: float, z1: float) -> Array:
 	var zones: Array = []
 	if j != -1:
 		return zones
+	# The market moves south by _market_dv: the zone reaches as far, or a house could stand on the market's far stall (0.9.93)
+	var depth: float = BRIDGE_CORNER_D + _market_dv(z0, z1)
 	if _corner_listed(i, 1.0):
-		zones.append(Rect2(x0, z0, BRIDGE_CORNER_W, BRIDGE_CORNER_D))
+		zones.append(Rect2(x0, z0, BRIDGE_CORNER_W, depth))
 	if _corner_listed(i + 1, -1.0):
-		zones.append(Rect2(x1 - BRIDGE_CORNER_W, z0, BRIDGE_CORNER_W, BRIDGE_CORNER_D))
+		zones.append(Rect2(x1 - BRIDGE_CORNER_W, z0, BRIDGE_CORNER_W, depth))
 	return zones
+
+
+## How far south the bridge-corner markets move on a block (see _build_block): the far edge of each market ends 2 m in front of the
+## deepest house (0.9.93: one formula, used by the markets and by the zones kept clear for them).
+static func _market_dv(z0: float, z1: float) -> float:
+	return maxf(0.0, (z1 - z0) - MARKET_HOUSE_DEPTH_MAX - 2.0 - 12.0)
 
 
 static func _corner_listed(street: int, side: float) -> bool:
@@ -1738,6 +1746,8 @@ func _flower_bed(g: Geo, rng: RandomNumberGenerator, cx: float, cz: float) -> vo
 
 ## A birch: a white trunk with dark bands, and a slim, pale crown.
 func _birch(g: Geo, canopy: Array, p: Vector3, s: float) -> void:
+	if _on_street_band(p):
+		return      # never on a road or a pavement (see _on_street_band)
 	g.box(Vector3(p.x, 1.4 * s, p.z), Vector3(0.24, 2.8 * s, 0.24), BIRCH_BARK, true)
 	for k in 3:
 		g.box(Vector3(p.x, (0.7 + 0.8 * float(k)) * s, p.z), Vector3(0.26, 0.06 * s, 0.26), BIRCH_MARK)
@@ -1746,10 +1756,27 @@ func _birch(g: Geo, canopy: Array, p: Vector3, s: float) -> void:
 
 ## A birch or a tree, at random (about two in five are birches).
 func _tree_or_birch(g: Geo, canopy: Array, rng: RandomNumberGenerator, p: Vector3, s: float) -> void:
+	if _on_street_band(p):
+		return      # a tree is never on a road or a pavement: the special blocks place them at fixed offsets
 	if rng.randf() < 0.4:
 		_birch(g, canopy, p, s)
 	else:
 		_tree(g, canopy, p, s)
+
+
+## True when a point is on a city street's road or its pavement, out to the building line: ROAD / 2 + WALK from the
+## street's centre, on the street lines as line_of gives them (the grid moved by X_SHIFT and Z_SHIFT). The old town
+## is built by hand (world.gd), and the river's bridges are not on this grid, so both are left alone.
+static func _on_street_band(p: Vector3) -> bool:
+	if TOWN.has_point(Vector2(p.x, p.z)):
+		return false
+	if p.z > RIVER_Z0 - 2.0 and p.z < RIVER_Z1 + 2.0:
+		return false
+	var reach := ROAD * 0.5 + WALK + 0.2
+	for k in range(-LIMIT, LIMIT + 1):
+		if absf(p.x - line_of(0, k)) < reach or absf(p.z - line_of(1, k)) < reach:
+			return true
+	return false
 
 
 ## A Swedish flag on a pole: a blue field with a yellow Nordic cross, flying from the top of the pole.
@@ -2112,9 +2139,9 @@ func _shop_sign(g: Geo, plates: Array, rng: RandomNumberGenerator, edge: Vector3
 	# The stripe below stands just proud of the board and is a little narrower,
 	# so none of its faces lies in the same plane as a face of the board
 	g.box(p, _wall_size(t, n, width, 0.12, 0.72), board)
-	g.box(p + n * 0.11 + Vector3.DOWN * 0.31, _wall_size(t, n, width - 0.04, 0.06, 0.08), stripe)
+	g.box(p + n * 0.15 + Vector3.DOWN * 0.31, _wall_size(t, n, width - 0.04, 0.06, 0.08), stripe)
 	var size := _fit_plate(text, font, 40, width - 0.3)
-	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), p + n * 0.12), ink, size, font])
+	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), p + n * 0.2), ink, size, font])
 
 
 ## The way a sign that hangs along the street faces: its text runs out from the wall.
@@ -2131,7 +2158,7 @@ func _hanging_sign(g: Geo, plates: Array, rng: RandomNumberGenerator, edge: Vect
 	var hang := edge + n * 0.7 + Vector3.UP * 2.9
 	g.box(hang, _wall_size(t, n, 0.08, 1.3, 0.6), board)
 	var size := _fit_plate(text, font, 36, 1.1)
-	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)), hang + face * 0.06), ink, size, font])
+	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)), hang + face * 0.08), ink, size, font])
 
 
 ## Gold lettering on a dark fascia above the door, the way old shops are lettered.
@@ -2150,11 +2177,13 @@ func _valance_sign(g: Geo, plates: Array, rng: RandomNumberGenerator, edge: Vect
 	var valance := edge + n * 1.27 + Vector3.UP * 2.55
 	g.box(valance, _wall_size(t, n, 2.6, 0.05, 0.36), board)
 	var size := _fit_plate(text, font, 30, 2.4)
-	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), valance + n * 0.035), ink, size, font])
+	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), valance + n * 0.05), ink, size, font])
 
 
 ## A small tree: a trunk in the mesh, the leaves as one shared MultiMesh.
 func _tree(g: Geo, canopy: Array, p: Vector3, s: float) -> void:
+	if _on_street_band(p):
+		return      # never on a road or a pavement (see _on_street_band)
 	g.box2(Vector3(p.x, 1.3 * s, p.z), Vector3(0.28, 2.6 * s, 0.28), Color("#4E3828"), Color("#6B4F3A"), true)
 	canopy.append(Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(p.x, 3.6 * s, p.z)))
 	if _job.is_empty() or int(_job["detail"]) < 1:
@@ -2403,7 +2432,10 @@ func _mini_centrum(g: Geo, parks: Dictionary, canopy: Array, rng: RandomNumberGe
 
 ## The ground of a block, paved.
 func _paved(g: Geo, cx: float, cz: float) -> void:
-	g.quad(Vector3(cx, 0.04, cz), Vector3(BLOCK * 0.5, 0.0, 0.0), Vector3(0.0, 0.0, BLOCK * 0.5), Vector3.UP, SB_PAVING)
+	# The paving fills the block it is in, exactly (block_rect), so it stops at the pavements. It was a fixed 34 m
+	# square, which ran over the pavements and onto the grass of the blocks the street offsets make narrower or wider.
+	var r := block_rect(cell_of(0, cx), cell_of(1, cz))
+	g.quad(Vector3(cx, 0.04, cz), Vector3(r.size.x * 0.5, 0.0, 0.0), Vector3(0.0, 0.0, r.size.y * 0.5), Vector3.UP, SB_PAVING)
 
 
 ## A lawn rectangle (half-sizes hx and hz) at the centre (cx, cz).

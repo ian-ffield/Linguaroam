@@ -55,3 +55,4 @@ timers/tooltip_delay_sec=0.4
 
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
+textures/default_filters/anisotropic_filtering_level=3

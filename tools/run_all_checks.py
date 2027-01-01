@@ -22,7 +22,7 @@ import difflib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMEOUT = 900
-NEEDS_GODOT_OR_DISPLAY = {"test_scene_audit.py", "test_window_title.py"}
+NEEDS_GODOT_OR_DISPLAY = {"test_scene_audit.py", "test_window_title.py", "check_props.py"}   # check_props reads a play-test report
 EXTRA_ARGS = {"validate_data.py": ["sv"]}
 KEYWORDS = ("FAIL", "MISS", "NO MEANING", "Error", "Traceback", "failed")
 

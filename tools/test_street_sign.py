@@ -24,7 +24,7 @@ TOL = 0.01
 def box_calls(func_body: str):
     # _box_in(root, Vector3(x, y, z), Vector3(w, h, d), ...)
     pat = re.compile(
-        r"_box_in\(root,\s*Vector3\(([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\),\s*Vector3\(([\w.]+),\s*([-\d.]+),\s*([-\d.]+)\)"
+        r"_box_in\((?:root|arm),\s*Vector3\(([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\),\s*Vector3\(([\w.]+),\s*([-\d.]+),\s*([-\d.]+)\)"
     )
     return pat.findall(func_body)
 
@@ -40,8 +40,10 @@ def main() -> int:
     calls = box_calls(m.group(0))
     post = [c for c in calls if c[3] == "0.08" and c[5] == "0.08"]
     board = [c for c in calls if c[5] == "0.06"]
-    if len(post) != 1 or len(board) != 1:
-        print("FAIL: expected one post and one board box in _street_sign(), found %d and %d" % (len(post), len(board)))
+    # Two boards cross over the post, one per arm, so the name reads from four directions (0.9.93)
+    crossed = "[0.0, 90.0]" in m.group(0)
+    if len(post) != 1 or len(board) != 1 or not crossed:
+        print("FAIL: expected one post and one board box, built twice at 0 and 90 degrees (a cross), in _street_sign(); found %d and %d" % (len(post), len(board)))
         return 1
     px, py, pz, pw, ph, pd = post[0]
     bx, by, bz, bw, bh, bd = board[0]

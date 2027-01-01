@@ -29,8 +29,8 @@
 == maja
    NPC: Hej! Kan jag hjälpa dig med något?
    You: Hej! Har ni färsk fisk?
-   NPC: Nej, tyvärr, det har vi inte. Vi har mjölk, yoghurt, ost, ägg, pastasallad, bröd och mycket mer. Vad vill du ha?
-        (No, sorry, we don't have that. We have milk, yoghurt, cheese, eggs, pasta salad, loaf of bread and much more. What would you like?)
+   NPC: Nej, tyvärr, det har vi inte. Vi har mjölk, yoghurt och ost. Vad vill du ha?
+        (No, sorry, we don't have that. We have milk, yoghurt and cheese. What would you like?)
 == maja
    NPC: Hej! Kan jag hjälpa dig med något?
    You: Hej! Vad kostar äpplen?
@@ -42,8 +42,8 @@
 == maja
    NPC: Hej! Kan jag hjälpa dig med något?
    You: Hej! Har ni öl?
-   NPC: Nej, tyvärr, det har vi inte. Vi har mjölk, yoghurt, ost, ägg, pastasallad, bröd och mycket mer. Vad vill du ha?
-        (No, sorry, we don't have that. We have milk, yoghurt, cheese, eggs, pasta salad, loaf of bread and much more. What would you like?)
+   NPC: Nej, tyvärr, det har vi inte. Vi har mjölk, yoghurt och ost. Vad vill du ha?
+        (No, sorry, we don't have that. We have milk, yoghurt and cheese. What would you like?)
 == maja
    NPC: Hej! Kan jag hjälpa dig med något?
    You: Hej! Var finns mjölken?

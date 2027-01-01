@@ -52,12 +52,29 @@ func _init() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#CFE7F7")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.85, 0.85, 0.9)
+	env.ambient_light_color = Color(0.86, 0.86, 0.9)
+	env.ambient_light_energy = 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.06
+	env.adjustment_contrast = 1.04
 	we.environment = env
 	sv.add_child(we)
+	# The portrait has its own light, apart from the town's: a broad warm key from the front-left and above, a soft
+	# shadow under the chin, a cool rim from behind, and the sky fill (0.9.94)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35, 160, 0)
+	sun.rotation_degrees = Vector3(-32, 150, 0)
+	sun.light_energy = 1.15
+	sun.light_color = Color("#FFF1DC")
+	sun.shadow_enabled = true
+	sun.shadow_blur = 4.0
+	sun.directional_shadow_max_distance = 6.0
 	sv.add_child(sun)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-20, -150, 0)
+	rim.light_energy = 0.35
+	rim.light_color = Color("#CFE3FF")
+	sv.add_child(rim)
 	var cam := Camera3D.new()
 	cam.position = Vector3(0, 1.15, -3.0)
 	cam.fov = 40
