@@ -14,6 +14,10 @@ Rules (a prop is a problem when its place falls in one of these):
     station and harbour pier), or, outside the old town, inside a city street's road or pavement band;
   * a walking lane: a bush or tree on the lane people walk on (5.6 to 7.4 m from a city street's centre). Lamp
     posts and signs may stand off the road, on the pavement.
+  * sign candidates for review (not counted as problems): a text sign (a Label3D, written by the {"signs": 1} step)
+    that touches no solid collider within 0.35 m and stands above the ground (its lowest point above FLOAT_LOW). The test
+    sees colliders only, so a sign held by a visual arm, canopy or fascia with no collider is listed too: a person checks
+    the list, and the list is written next to the report.
 The city's street lines come from scripts/world/city.gd (PITCH, ROAD, X_SHIFT, Z_SHIFT), read here so they stay
 in step with the game. Exit code 0 = no problem, 1 = problems (listed, and marked red on the plan image).
 """
@@ -35,6 +39,7 @@ LANE = (5.6, 7.4)            # the lane the city's passers walk on (traffic.gd P
 KERB = (5.9, 7.1)            # where a lamp post stands, on the kerb
 BLOCK_LIMIT = 400.0          # the city's grid runs to about 400 m
 RIVER = (-80.0, -56.0)       # the river and its bridge approaches, where the grid has no town street
+FLOAT_LOW = 0.25             # a sign whose lowest point is this low or lower stands on the ground, not in the air
 
 
 def _const_table(text, name):
@@ -107,6 +112,10 @@ def read_props(path):
             props.append(dict(kind="sign", x=float(f[3]), z=float(f[4]), rot=float(f[5]), owner=f[2], prop="sign"))
         elif kind == "bench":
             props.append(dict(kind="bench", x=float(f[2]), z=float(f[3]), owner="bench", prop="bench"))
+        elif kind == "label":
+            # a text sign (playtest {"signs": 1}): its centre, how many solid things touch its box, and its lowest point
+            props.append(dict(kind="label", x=float(f[3]), y=float(f[4]), z=float(f[5]), supports=int(f[6]),
+                              bottom=float(f[7]), owner=f[2], prop="label"))
     return props, solids
 
 
@@ -177,6 +186,8 @@ def check(props, solids, pitch, x_shift, z_shift):
     problems = []
     for p in props:
         x, z, kind = p["x"], p["z"], p["prop"]
+        if kind == "label":
+            continue                          # text signs are reviewed as candidates (sign_candidates), not here
         if kind in ("crown", "vehicle"):
             continue                          # a crown may overhang a road (its trunk must stand clear); a vehicle is a road user
         if _in_building(x, z, solids) is not None and not (kind in ("trunk", "furniture") and station and _in_rect(x, z, station)):
@@ -211,6 +222,12 @@ def check(props, solids, pitch, x_shift, z_shift):
         elif dist <= LANE[1]:
             problems.append((p, "on the walking lane, " + street))
     return problems
+
+
+def sign_candidates(props):
+    """Text signs that touch no solid collider within 0.35 m (the playtest's margin) and stand above the ground. A sign
+    held by a visual arm, canopy or fascia that has no collider is listed here as well, so these are for review."""
+    return [p for p in props if p["prop"] == "label" and p["supports"] == 0 and p["bottom"] > FLOAT_LOW]
 
 
 def plan(path, props, solids, problems, pitch, x_shift, z_shift, bounds=None):
@@ -248,6 +265,8 @@ def plan(path, props, solids, problems, pitch, x_shift, z_shift, bounds=None):
     colour = {"trunk": (70, 45, 25), "pole": (50, 50, 50), "lamp": (250, 220, 60), "cyl": (90, 90, 90),
               "bush": (40, 140, 50), "crown": (20, 90, 30), "sign": (30, 80, 200)}
     for p in props:
+        if p["prop"] == "label":
+            continue                          # the text signs are listed, not drawn: they would hide the props
         cx, cy = px(p["x"], p["z"])
         rad = 2 if p["prop"] in ("trunk", "pole", "lamp", "sign") else 3
         d.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=colour.get(p["prop"], (0, 0, 0)))
@@ -271,6 +290,14 @@ def main():
     print("problems: %d %s" % (len(problems), dict(reasons)))
     for p, why in sorted(problems, key=lambda t: (t[1], t[0]["x"], t[0]["z"])):
         print("  %-7s x=%8.2f z=%8.2f  %s" % (p["prop"], p["x"], p["z"], why))
+    cands = sign_candidates(props)
+    if cands:
+        out = os.path.splitext(sys.argv[1])[0] + "_signs.txt"
+        with open(out, "w", encoding="utf-8") as f:
+            f.write("text signs with no solid collider within 0.35 m, above the ground: %d (for review)\n" % len(cands))
+            for p in sorted(cands, key=lambda p: (p["x"], p["z"])):
+                f.write("  x=%8.2f y=%6.2f z=%8.2f bottom=%5.2f  %s\n" % (p["x"], p["y"], p["z"], p["bottom"], p["owner"]))
+        print("sign candidates for review (not counted as problems): %d, listed in %s" % (len(cands), out))
     if len(sys.argv) > 2:
         bounds = tuple(float(v) for v in sys.argv[3:7]) if len(sys.argv) >= 7 else None
         w, h = plan(sys.argv[2], props, solids, problems, pitch, x_shift, z_shift, bounds)
