@@ -2206,7 +2206,6 @@ func _notification(what: int) -> void:
 		Learner.save()
 		Progress.save()
 		Life.save()
-		preload("res://scripts/core/local_model.gd").stop()   # the bundled model server ends with the game (0.9.87)
 
 
 func _setup_input() -> void:

@@ -38,7 +38,6 @@ const DRILL_GOALS := {
 }
 const Dialogue := preload("res://scripts/core/dialogue.gd")
 const Cal := preload("res://scripts/core/calendar.gd")
-const LocalModel := preload("res://scripts/core/local_model.gd")
 const Tutor := preload("res://scripts/core/tutor.gd")
 const ContextReply := preload("res://scripts/core/context_reply.gd")
 const Cefr := preload("res://scripts/core/cefr.gd")
@@ -123,12 +122,6 @@ var _line_en: String = ""
 var _tip_en: Array = []            # the English of each sentence a word tip may show, by the tip's id (0.9.95)
 var _en_sv: Dictionary = {}        # English word -> Swedish
 var _work_after_close: bool = false   # a shift was agreed on: it starts when the talk closes
-var _history: Array = []           # the talk so far, for the optional local model
-var _llm: HTTPRequest = null       # the optional local language model (off unless Settings.llm_url is set)
-var _llm_pending: Dictionary = {}
-var _health: HTTPRequest = null   # asks the bundled server whether it is ready (0.9.87)
-var _model_ready := false
-var _health_tries := 0
 
 
 func _ready() -> void:
@@ -146,15 +139,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
 	Voice.transcription_ready.connect(_on_transcription)
-	_llm = HTTPRequest.new()
-	_llm.timeout = 30.0
-	add_child(_llm)
-	_llm.request_completed.connect(_on_model_reply)
-	_health = HTTPRequest.new()
-	_health.timeout = 5.0
-	add_child(_health)
-	_health.request_completed.connect(_on_health)
-	_begin_model()
 
 
 func _build() -> void:
@@ -401,7 +385,6 @@ func open(npc_data: Dictionary, node: Node3D, where: Dictionary = {}) -> void:
 	_exhausted = false
 	_goodbye_said = false
 	_in_chat = false
-	_history = []
 	_work_after_close = false
 	_service = String(where.get("service", ""))
 	_at_work = bool(where.get("at_work", false))
@@ -1130,10 +1113,6 @@ func _free_turn(text: String, spoken: bool) -> void:
 		Clock.add_spoken_reply()
 		Progress.add_xp("spoken_bonus")
 		Progress.note("spoken")
-	_history.append({"role": "user", "content": text})
-	if not bool(r.get("understood", true)) and _model_url() != "" and _model_ready and not (_at_work and not _products.is_empty()):
-		_ask_model(text, r)
-		return
 	_finish_turn(text, r)
 
 
@@ -1141,9 +1120,6 @@ func _free_turn(text: String, spoken: bool) -> void:
 func _finish_turn(text: String, r: Dictionary) -> void:
 	var sv: String = String(r.get("sv", ""))
 	_log_chat(text, sv, String(r.get("en", "")))
-	_history.append({"role": "assistant", "content": sv})
-	while _history.size() > 12:
-		_history.pop_front()
 	var note: String = _apply(r)
 	if bool(r.get("understood", true)):
 		Learner.add_friendship(npc.id, 1)
@@ -1370,83 +1346,6 @@ func _refresh_suggestions() -> void:
 		block.add_child(en)
 		_chat_box.add_child(block)
 	_chat_box.visible = _ideas_on
-
-
-## The local language model's address, from Settings (llm_url). Empty = off.
-func _model_url() -> String:
-	return String(Settings.values.get("llm_url", "")).strip_edges()
-
-
-## Starts the bundled model server (if the game has its files) and waits until it answers its health check (0.9.87).
-## Until then, and whenever it is not there, the talk uses its rules alone.
-func _begin_model() -> void:
-	if _model_url() == "" or _model_ready or not LocalModel.start():
-		return
-	_health_tries = 0
-	_poll_health()
-
-
-func _poll_health() -> void:
-	if _model_ready or _health == null or _health_tries >= 60:
-		return
-	_health_tries += 1
-	_health.request(_model_url() + "/health")
-
-
-func _on_health(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
-	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
-		_model_ready = true
-		return
-	get_tree().create_timer(2.0).timeout.connect(_poll_health)
-
-
-## The words the learner knows, folded, for checking the model's reply (0.9.86): every form of a lexicon word the
-## learner has learned (Learner.knowledge), as Dialogue.words folds them.
-func _llm_allowed() -> Dictionary:
-	var known: Dictionary = Learner.knowledge()
-	var allowed: Dictionary = {}
-	for form in Content.form_index:
-		for id in Content.form_index[form]:
-			if known.has(id):
-				for w in str(form).split(" ", false):
-					allowed[Dialogue.fold(str(w))] = true
-				break
-	return allowed
-
-
-## Sends the talk to an Ollama-style local server (POST /api/chat). If the server
-## is missing or slow, the offline answer is used instead.
-func _ask_model(you: String, rule: Dictionary) -> void:
-	while _history.size() > 12:
-		_history.pop_front()
-	var body := Dialogue.model_body(String(npc.get("name", "")), _history, String(Settings.values.get("llm_model", "")), _talk_ctx())
-	var err := _llm.request(_model_url() + "/v1/chat/completions", ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(body))
-	if err != OK:
-		_finish_turn(you, rule)
-		return
-	_llm_pending = {"you": you, "rule": rule}
-
-
-func _on_model_reply(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	var pending := _llm_pending
-	_llm_pending = {}
-	if pending.is_empty():
-		return
-	var content := ""
-	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
-		content = LocalModel.reply_text(body)
-	# The model's reply is shown only if it passes the checks; otherwise the rules' reply stays (0.9.86)
-	if content != "" and not Dialogue.llm_reply_ok(content, _llm_allowed()):
-		content = ""
-	var rule: Dictionary = pending.get("rule", {})
-	if content != "":
-		rule = rule.duplicate()
-		rule["sv"] = content
-		rule["en"] = "(from the local language model, not translated)"
-		rule["understood"] = true
-		_st["last_sv"] = content
-		_st["last_en"] = String(rule["en"])
-	_finish_turn(String(pending.get("you", "")), rule)
 
 
 func _log_chat(you: String, sv: String, en: String) -> void:

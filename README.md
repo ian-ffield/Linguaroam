@@ -755,12 +755,7 @@ Known limits in this version:
 - **Traffic:** trams, cars, buses, cyclists and pedestrians move on the streets and the
   pavements, near you.
 - **Weather:** rain builds up gradually. Fog thins while it rains, so you can see further.
-- **Open-ended talk (optional):** the talk engine is rule-based and works offline, so a
-  sentence it has no pattern for still gets "I didn't quite catch that" and an example. To
-  let a local language model answer those, run an Ollama-style server (for example
-  `ollama serve` with a model such as `llama3.2`) and set `llm_url` (for example
-  `http://localhost:11434`) and `llm_model` in the settings file, `user://settings.cfg`,
-  under `[settings]`. The model's answers are not checked and are not translated in the log.
+- **Talk:** the talk engine is rule-based and works offline. A sentence it has no pattern for still gets "I didn't quite catch that" and an example.
 - **Prompts:** a box in the middle of the bottom edge shows what you can do: "Press F to enter"
   at doors, "Press E" at things and people, and the job you are on during a shift.
 - **Data:** prices, food, clothes, gym equipment, tickets and jobs are in `data/sv/life.json`;

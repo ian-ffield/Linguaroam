@@ -232,8 +232,6 @@ const QUESTIONS: Array = [
 ## Towns that are not Uppsala C: the ticket counter sells no tickets to them (keys folded, 0.9.68).
 const TOWN_NAMES: Dictionary = {"stockholm": "Stockholm", "goteborg": "Göteborg", "malmo": "Malmö", "umea": "Umeå", "vasteras": "Västerås", "orebro": "Örebro", "linkoping": "Linköping", "norrkoping": "Norrköping", "jonkoping": "Jönköping", "helsingborg": "Helsingborg", "gavle": "Gävle", "sundsvall": "Sundsvall", "karlstad": "Karlstad", "lulea": "Luleå", "vaxjo": "Växjö", "kalmar": "Kalmar", "lund": "Lund", "falun": "Falun"}
 
-const SYSTEM_PROMPT: String = "You are a friendly Swedish townsperson in the town of Solberga. The learner is practising Swedish at a beginner level. Reply in simple Swedish, in one or two short sentences. Answer what they said first; you may then ask one short question back. Use only simple words. Never use English."
-
 
 # ---------------------------------------------------------------- the talk
 
@@ -350,7 +348,7 @@ static func turn(text_in: String, st: Dictionary, ctx: Dictionary) -> Dictionary
 		moves = _without_kind(moves, "understood")
 	var r: Dictionary = respond(moves, st, ctx)
 	# A fact the talk does not know (where something is, how far, the NPC's own pets or family): the NPC says so, and does
-	# not make it up or ask the learner to repeat a repair (0.9.87). The local model is not asked these (is_fact_question).
+	# not make it up or ask the learner to repeat a repair (0.9.87).
 	# Solberga has no bank (no bank in its data): that is the answer, not "ask someone in the square"
 	if is_fact_question(text) and _any(words(text), ["banken", "bank"]):
 		r["sv"] = "Det finns ingen bank i Solberga, tyvärr."
@@ -621,73 +619,13 @@ static func suggestions(st: Dictionary, ctx: Dictionary) -> Array:
 	return out
 
 
-## The messages for an optional local language model (Ollama-style /api/chat), 0.9.86 prototype.
-## `history` is the chat so far, ending with the learner's latest line. `ctx` is the talk's context: the NPC's profile
-## lines are the only facts the model is given about the NPC, so it does not make them up.
-static func model_body(npc_name: String, history: Array, model_name: String, ctx: Dictionary) -> Dictionary:
-	var prof: Dictionary = ctx.get("profile", {})
-	var facts: String = ""
-	for key in ["live", "work", "like", "from", "pet", "family"]:
-		var line: Array = prof.get(key, [])
-		if len(line) >= 1:
-			facts += " " + str(line[0])
-	var system: String = SYSTEM_PROMPT + " Your name is " + npc_name + "."
-	if facts == "":
-		system += " You have no facts about yourself to share here."
-	else:
-		system += " These are the only facts about you:" + facts
-	system += " If you are asked about anything else, say that you do not know, in one short sentence. Do not invent places, prices or people."
-	var messages: Array = [{"role": "system", "content": system}]
-	for m in history:
-		messages.append(m)
-	# llama.cpp's server (POST /v1/chat/completions, the one the game bundles, 0.9.87) takes these top-level fields
-	return {"model": model_name, "stream": false, "messages": messages, "temperature": 0.3, "max_tokens": 60}
-
-
-## Limits for a reply from the local model (0.9.86 prototype): short, in Swedish, and only words the learner knows.
-const LLM_MAX_SENTENCES: int = 2
-const LLM_MAX_WORDS: int = 28
-const LLM_MAX_UNKNOWN: int = 1
-const LLM_ENGLISH: Array = ["the", "and", "you", "are", "what", "that", "with", "have", "this", "your", "dont", "yes", "thanks", "how", "why", "they", "there", "im", "from"]
-
-
-## Whether a reply from the local model may be shown (0.9.86 prototype). `allowed` holds the learner's known words, folded.
-## The reply must be one or two sentences, at most LLM_MAX_WORDS words, have no English word, and have at most
-## LLM_MAX_UNKNOWN words that are neither the learner's nor small words of the language. Otherwise the rules' reply is used.
-static func llm_reply_ok(text: String, allowed: Dictionary) -> bool:
-	var s: String = text.strip_edges()
-	if s == "":
-		return false
-	# A sentence ends in a word that ends in . ! or ? (the count is per word, so it does not depend on how split() treats dots)
-	var ends: int = 0
-	for tok in s.split(" ", false):
-		var tk: String = str(tok)
-		if tk.ends_with(".") or tk.ends_with("!") or tk.ends_with("?"):
-			ends += 1
-	if ends > LLM_MAX_SENTENCES:
-		return false
-	var ws: Array = words(s)
-	if len(ws) == 0 or len(ws) > LLM_MAX_WORDS:
-		return false
-	var unknown: int = 0
-	for w in ws:
-		var lw: String = str(w)
-		if lw in LLM_ENGLISH:
-			return false
-		# Only the learner's own words and the small words of the language count as known; TOLERATED does not
-		if not (lw in FUNCTION_WORDS or lw in allowed):
-			unknown += 1
-	return unknown <= LLM_MAX_UNKNOWN
-
-
 ## A reply that is a repair, not an answer (it asks what the learner meant, or says it did not understand) (0.9.87)
 static func _repair_text(sv: String) -> bool:
 	return "förstår inte" in sv or "Vad menar du med" in sv or "Kan du säga det igen" in sv or "Vad sa du" in sv
 
 
-## A question the local model is never asked, and the talk never answers with a made-up fact (0.9.87): where something is,
-## how far, how old, opening hours, a price, the NPC's own pets, relatives or car. The trial showed the model invents these
-## (an age, a pharmacy "in the centre", shop hours, a dog called Luna).
+## A question the talk never answers with a made-up fact (0.9.87): where something is,
+## how far, how old, opening hours, a price, the NPC's own pets, relatives or car.
 ## The raw words of a line, lower case, marks taken out (not folded, so the words can be said back as written).
 static func _raw_words(said: String) -> Array:
 	var clean: String = said.to_lower()
