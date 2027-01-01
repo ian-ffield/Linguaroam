@@ -12,6 +12,7 @@ const Mat := preload("res://scripts/world/materials.gd")
 const Geo := preload("res://scripts/world/geo.gd")
 const CarModel := preload("res://scripts/world/car_model.gd")
 const NpcScript := preload("res://scripts/world/npc.gd")
+const Obstacles := preload("res://scripts/world/obstacles.gd")
 const FindsData := preload("res://scripts/core/finds.gd")
 const PlayerScript := preload("res://scripts/world/player.gd")
 const PedestrianScript := preload("res://scripts/world/pedestrian.gd")
@@ -55,6 +56,15 @@ const WALK_LINKS := {
 	"a": ["b", "g", "h"], "b": ["a", "c", "j"], "c": ["b", "d", "j"], "d": ["c", "e"],
 	"e": ["d", "f", "k", "l"], "f": ["e", "g"], "g": ["f", "a", "h"], "h": ["a", "g", "i"],
 	"i": ["h", "j"], "j": ["i", "b", "c"], "k": ["e"], "l": ["e"],
+}
+## The places the townspeople go on an errand (0.9.85): the front of each door they visit, and the benches in the square.
+## Each hangs off the nearest square point (the last value). The stops are dead ends: only errands go to them.
+const ROUTINE_STOPS := {
+	"door_station": [Vector3(0, 0, 25.3), "k"], "door_cafe": [Vector3(-5.3, 0, -21.5), "a"],
+	"door_shop": [Vector3(14.8, 0, -13.0), "b"], "door_testcenter": [Vector3(8.5, 0, -18.8), "b"],
+	"door_library": [Vector3(15.0, 0, 9.8), "c"], "door_sfi": [Vector3(-7.8, 0, 21.0), "l"],
+	"door_salon": [Vector3(-23.5, 0, 10.3), "g"],
+	"bench_north": [Vector3(0, 0, 7.5), "i"], "bench_west": [Vector3(-3.0, 0, 10.0), "f"], "bench_east": [Vector3(2.0, 0, -9.0), "j"],
 }
 const TOWNSFOLK_COLORS := ["#5DADE2", "#E58FA0", "#8FC28A", "#F0A04B", "#E8C66A", "#C77DDB", "#D9534F", "#3D5A80"]
 
@@ -975,12 +985,173 @@ func _spawn_students() -> void:
 
 
 ## Townspeople walking around and birds (sparrows on the square, gulls at sea).
+## Takes out of the routines' walking graph every link whose straight line runs into solid scenery (the fountain, planters,
+## a forecourt): nobody's route is then sent into it, and an errand does not stall against it (0.9.85). The test is the
+## same capsule the walkers use (obstacles.gd), sampled along each link at walking height. Walkers' own bodies are ignored.
+func _prune_walk_graph(routine: Dictionary, people_now: Array) -> void:
+	var space := get_world_3d().direct_space_state
+	var skip: Array[RID] = []
+	for p in people_now:
+		if is_instance_valid(p):
+			for co in (p as Node).find_children("*", "CollisionObject3D", true, false):
+				skip.append((co as CollisionObject3D).get_rid())
+	var pts: Dictionary = routine["points"]
+	var links: Dictionary = routine["links"]
+	# A walkway point that stands inside scenery is moved to the nearest clear spot (within 3 m), so its links can be tested
+	var moved: Array = []
+	for q in pts.keys():
+		if String(q).begins_with("door_") or String(q).begins_with("bench_"):
+			continue
+		if Obstacles.clear(space, pts[q], skip):
+			continue
+		var found := false
+		for r in [1.0, 1.5, 2.0, 2.5, 3.0]:
+			for k in 12:
+				var ang := TAU * float(k) / 12.0
+				var cand: Vector3 = (pts[q] as Vector3) + Vector3(cos(ang), 0, sin(ang)) * float(r)
+				if Obstacles.clear(space, cand, skip):
+					pts[q] = cand
+					moved.append(String(q))
+					found = true
+					break
+			if found:
+				break
+	# Each link that runs into scenery is replaced by a detour through a clear point beside it, if there is one
+	var cut: Array = []
+	for a in links.keys():
+		var kept: Array = []
+		for b in links[a]:
+			if _walk_clear(space, pts[a], pts[b], skip):
+				kept.append(b)
+			elif String(a) < String(b):
+				cut.append([String(a), String(b)])
+		links[a] = kept
+	var detours := 0
+	var lost: Array = []
+	for pair in cut:
+		var a: String = pair[0]
+		var b: String = pair[1]
+		var pa: Vector3 = pts[a]
+		var pb: Vector3 = pts[b]
+		var along := pb - pa
+		along.y = 0
+		var side := Vector3(-along.z, 0, along.x).normalized()
+		var placed := false
+		for t in [0.5, 0.35, 0.65, 0.2, 0.8]:
+			if placed:
+				break
+			for off in [1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0, 5.0, -5.0, 6.0, -6.0]:
+				var m: Vector3 = pa.lerp(pb, float(t)) + side * float(off)
+				if _walk_clear(space, pa, m, skip) and _walk_clear(space, m, pb, skip):
+					var nm := "%s~%s" % [a, b]
+					pts[nm] = m
+					links[nm] = [a, b]
+					(links[a] as Array).append(nm)
+					(links[b] as Array).append(nm)
+					detours += 1
+					placed = true
+					break
+		if not placed:
+			lost.append("%s-%s" % [a, b])
+	# A stop whose way in was lost joins the nearest walkway point it can see (within 25 m)
+	for k in ROUTINE_STOPS:
+		if (links.get(k, []) as Array).is_empty():
+			var best := ""
+			var best_d := 25.0
+			for q in pts.keys():
+				if String(q).begins_with("door_") or String(q).begins_with("bench_") or String(q) == k:
+					continue
+				var dq: float = pts[q].distance_to(pts[k])
+				if dq < best_d and _walk_clear(space, pts[k], pts[q], skip):
+					best_d = dq
+					best = String(q)
+			if best != "":
+				links[k] = [best]
+				(links[best] as Array).append(k)
+				detours += 1
+	# Which stops can still be reached from the square's centre point (a, the first of the square's points)
+	var seen := {"a": true}
+	var queue: Array = ["a"]
+	while not queue.is_empty():
+		var n: String = queue.pop_front()
+		for m in links.get(n, []):
+			if not seen.has(m):
+				seen[m] = true
+				queue.append(m)
+	var unreached: Array = []
+	for k in ROUTINE_STOPS:
+		if not seen.has(k):
+			unreached.append(k)
+	var blocked_points: Array = []
+	for q in pts.keys():
+		if not Obstacles.clear(space, pts[q], skip):
+			blocked_points.append(String(q))
+	Log.info("Routines: %d walkway links ran into scenery; %d went round it, %d were dropped %s; stops not reachable: %s; points moved out of scenery: %s, still inside: %s" % [cut.size(), detours, lost.size(), str(lost), str(unreached), str(moved), str(blocked_points)])
+
+
+static func _walk_clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, skip: Array[RID]) -> bool:
+	var length := from.distance_to(to)
+	var steps := maxi(1, int(ceil(length / 0.4)))
+	for i in range(steps + 1):
+		var at := from.lerp(to, float(i) / float(steps))
+		if not Obstacles.clear(space, at, skip):
+			return false
+	return true
+
+
+## The walking graph for the townspeople's routines: the square's points, and the stops joined to them.
+static func routine_graph() -> Dictionary:
+	var pts: Dictionary = WALK_POINTS.duplicate()
+	var links: Dictionary = {}
+	for k in WALK_LINKS:
+		links[k] = (WALK_LINKS[k] as Array).duplicate()
+	for k in ROUTINE_STOPS:
+		var stop: Array = ROUTINE_STOPS[k]
+		pts[k] = stop[0]
+		links[k] = [stop[1]]
+		(links[stop[1]] as Array).append(k)
+	return {"points": pts, "links": links}
+
+
+## A plain wooden bench (0.9.85) at `at`, facing the point `toward`: a seat at the height a sitter's hips meet, a back
+## behind it, and four legs. Nothing solid, so people can cross it; the sitter is placed on it (pedestrian.gd _sit).
+func _town_bench(at: Vector3, toward: Vector3) -> void:
+	var d := toward - at
+	var col := Color("#7A5A3A")
+	if absf(d.z) >= absf(d.x):
+		var sz: float = signf(d.z)
+		_bench_box(Vector3(at.x, 0.42, at.z), Vector3(1.6, 0.1, 0.5), col)
+		_bench_box(Vector3(at.x, 0.72, at.z - sz * 0.26), Vector3(1.6, 0.5, 0.08), col)
+		for x in [-0.7, 0.7]:
+			_bench_box(Vector3(at.x + float(x), 0.21, at.z), Vector3(0.08, 0.42, 0.5), col)
+	else:
+		var sx: float = signf(d.x)
+		_bench_box(Vector3(at.x, 0.42, at.z), Vector3(0.5, 0.1, 1.6), col)
+		_bench_box(Vector3(at.x - sx * 0.26, 0.72, at.z), Vector3(0.08, 0.5, 1.6), col)
+		for z in [-0.7, 0.7]:
+			_bench_box(Vector3(at.x, 0.21, at.z + float(z)), Vector3(0.5, 0.42, 0.08), col)
+
+
+func _bench_box(centre: Vector3, size: Vector3, col: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = Mat.flat(col)
+	mi.position = centre
+	add_child(mi)
+
+
 func _spawn_life() -> void:
 	var skins := ["#FBE0CF", "#F3CDB0", "#E3AE88", "#C68B59", "#A0663D", "#6B4128"]
 	var hairs := ["#1F1A17", "#5B3A29", "#8B5A2B", "#D9A441", "#F2D98B", "#B5562B", "#C8C8C8"]
 	var starts := WALK_POINTS.keys()
 	var people: Array = []
 	var idx := 0
+	var routine := routine_graph()
+	for k in ROUTINE_STOPS:
+		if String(k).begins_with("bench_"):
+			_town_bench(ROUTINE_STOPS[k][0], WALK_POINTS[ROUTINE_STOPS[k][1]])
 	for person in Content.world.get("townsfolk", []):
 		var p := PedestrianScript.new()
 		add_child(p)
@@ -988,8 +1159,8 @@ func _spawn_life() -> void:
 		var look := {"skin": skins.pick_random(), "hair": hairs.pick_random(), "shirt": TOWNSFOLK_COLORS.pick_random(),
 			"hair_style": person.get("hair_style", "short"), "outfit": person.get("outfit", "shirt"), "lashes": female,
 			"build": person.get("build", "average"), "height": float(person.get("height", 1.0)), "mood": person.get("mood", "kind")}
-		var pts: Dictionary = WALK_POINTS
-		var links: Dictionary = WALK_LINKS
+		var pts: Dictionary = routine["points"]
+		var links: Dictionary = routine["links"]
 		var start_key: String = starts[idx % starts.size()]
 		if person.get("area", "") == "forest":
 			pts = {}
@@ -1010,6 +1181,8 @@ func _spawn_life() -> void:
 	for p in people:
 		if p.get_script() == PedestrianScript:
 			p.others = people
+	# A moment later, once the scenery is in the physics world, the walkways that run through solid things are cut
+	get_tree().create_timer(0.3).timeout.connect(_prune_walk_graph.bind(routine, people))
 	_spawn_students()
 	var spots: Array = []
 	for i in 14:
