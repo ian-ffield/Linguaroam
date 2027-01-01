@@ -88,7 +88,7 @@ func _do(s: Dictionary) -> void:
 			_note("NOT FOUND (no visible button contains): " + String(s["click_text"]))
 		else:
 			_note("click button: %s rect %s viewport %s" % [b.text, str(b.get_global_rect()), str(get_viewport().get_visible_rect().size)])
-			await _click(b.get_global_rect().get_center())
+			await _click(_viewport_centre(b))
 	elif s.has("wait_for"):
 		# wait until a visible text contains this (NPCs walk, so a prompt can only be waited for, not timed)
 		var needle := String(s["wait_for"])
@@ -226,6 +226,71 @@ func _do(s: Dictionary) -> void:
 					else:
 						row += "#"
 				_note("map | " + row)
+	elif s.has("probe"):
+		# {"probe": [x, y]}: test-only, writes every visible control under this viewport point, top first, with its
+		# window and mouse filter, to see what would receive a click there
+		var pp: Array = s["probe"]
+		var at := Vector2(float(pp[0]), float(pp[1]))
+		_note("probe at %s" % str(at))
+		for c in _all(get_tree().root):
+			if c is Control and c.is_visible_in_tree() and Rect2(_viewport_rect(c)).has_point(at):
+				var win: Window = c.get_window()
+				_note("  %s name=%s text=%s filter=%d disabled=%s window=%s rect=%s" % [c.get_class(), c.name,
+					String(c.get("text")) if c.get("text") != null else "", c.mouse_filter,
+					str(c.get("disabled")), win.title if win else "?", str(c.get_global_rect())])
+	elif s.has("give"):
+		# {"give": "apple:3,tandborste:1"}: test-only, puts food or care things in the cupboard at home (Life.add_stock)
+		for part in String(s["give"]).split(","):
+			var kv := part.split(":")
+			if kv.size() == 2 and String(kv[0]).strip_edges() == "cloth":
+				if not Life.owned_clothes.has(String(kv[1]).strip_edges()):
+					Life.owned_clothes.append(String(kv[1]).strip_edges())
+			elif kv.size() == 2:
+				Life.add_stock(String(kv[0]).strip_edges(), int(kv[1]))
+		_note("given: " + String(s["give"]))
+	elif s.has("rows"):
+		# {"rows": 1}: test-only, writes where the rows of parked cars are on the street lines near the middle of the town
+		# (their centre, in the world), so a run can aim a camera at one
+		var cs = load("res://scripts/world/city.gd")
+		var found := 0
+		for k in range(-4, 5):
+			var line_z: float = float(cs.call("line_of", 1, k))
+			for i in range(-4, 5):
+				var r: Rect2 = cs.call("block_rect", i, k)
+				for side in [-1.0, 1.0]:
+					var row: Array = cs.call("_row_in", true, k, r.position.x - 5.0, r.end.x + 5.0, side)
+					if row.size() == 4 and found < 30:
+						found += 1
+						_note("row street z=%.1f side %+.0f along x %.1f..%.1f centre %.1f block %s" % [line_z, side,
+							float(row[0]), float(row[1]), float(row[2]), str(row[3])])
+		_note("rows listed: %d" % found)
+	elif s.has("tip_word"):
+		# {"tip_word": "vad"}: test-only, shows the hint a learner gets when the pointer rests on this word in the open talk
+		# (the conversation panel's own hover handler, with the newest sentence's English), then the screen is shot by a later step
+		var found := false
+		for c in _all(get_tree().root):
+			if c.has_method("_on_word_hover") and c.has_method("_word_tip"):
+				var tip_id := int(c.get("_tip_en").size()) - 1
+				c.call("_on_word_hover", "g:%s:%d" % [String(s["tip_word"]), tip_id])
+				var tip_node: Variant = c.get("_tip")
+				if tip_node is Control:
+					# the pointer is not on the game window in a run, so the tip is put where the word is (the talk's text)
+					(tip_node as Control).global_position = Vector2(660, 150)
+					(tip_node as Control).visible = true
+					_note("tip shown at %s, panel has %d sentence(s) for tips" % [str((tip_node as Control).global_position), int(c.get("_tip_en").size())])
+				_note("tip for %s (id %d): %s" % [String(s["tip_word"]), tip_id, String(c.call("_word_tip", String(s["tip_word"]), tip_id)).replace("\n", " | ")])
+				found = true
+				break
+		if not found:
+			_note("NOT FOUND (no conversation panel)")
+	elif s.has("turn_preview"):
+		# {"turn_preview": 1.2}: test-only, turns the inventory's figure by this many radians (as a drag does) and
+		# writes the figure's angle, so a run shows whether the turn is kept (0 only reads the angle)
+		for c in _all(get_tree().root):
+			var pv: Variant = c.get("_preview")
+			if pv is Node3D and (pv as Node).has_method("turn_by"):
+				(pv as Node).call("turn_by", float(s["turn_preview"]))
+				_note("figure turned by %.2f, now at %.2f rad" % [float(s["turn_preview"]), (pv as Node3D).rotation.y])
 	elif s.has("hour"):
 		# {"hour": 19.5}: set the time of day, to see the townspeople's evening and night routines (the clock keeps running)
 		var hw := _world_node()
@@ -360,6 +425,11 @@ func _do(s: Dictionary) -> void:
 		_overview.global_position = Vector3(float(ov[0]), float(ov[1]), float(ov[2]))
 		_overview.look_at(Vector3(float(ov[3]), 0.0, float(ov[4])), Vector3(0, 0, -1))
 		_overview.fov = float(ov[5]) if ov.size() > 5 else 50.0
+		# the plan camera uses the player camera's environment, so an indoor view is as the player sees it (0.9.95)
+		var hw := _world_node()
+		var pcam: Variant = hw.get("camera") if hw != null else null
+		if pcam is Camera3D:
+			_overview.environment = (pcam as Camera3D).environment
 		_overview.current = true
 		await get_tree().create_timer(0.4).timeout
 	elif s.has("overview_off"):
@@ -387,6 +457,20 @@ func _click(pos: Vector2) -> void:
 		ev.global_position = pos
 		Input.parse_input_event(ev)
 		await get_tree().process_frame
+
+
+## A control's rectangle in the game viewport's coordinates. A control in a sub-window (the inventory, the placement
+## test) has its rectangle in its own window, so the window's position is added (test-only; see click_text).
+func _viewport_rect(c: Control) -> Rect2:
+	var r: Rect2 = c.get_global_rect()
+	var w: Window = c.get_window()
+	if w != null and w != get_tree().root:
+		r.position += Vector2(w.position)
+	return r
+
+
+func _viewport_centre(c: Control) -> Vector2:
+	return _viewport_rect(c).get_center()
 
 
 func _find_button(text: String) -> Button:

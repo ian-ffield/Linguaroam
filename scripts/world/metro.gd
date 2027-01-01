@@ -22,11 +22,16 @@ const EDGE_Z := -12.0           # the platform's edge, beside the track
 const TRAIN_Z := -16.0          # the middle of the train in the track
 const TRAIN_HALF := 2.8         # half the train's depth
 const GAP := 4.0                # the way through the barrier, from x = -GAP to GAP
-const TILE := Color("#D9D4C7")
+const TILE := Color("#BFBBB2")
 const PLATFORM := Color("#9AA0A8")
 const TRACK := Color("#2B2F36")
 const TACTILE := Color("#F4C430")   # yellow tactile paving: a guide for people who cannot see well
 const WHITE := Color("#F3F1EC")
+const WALL := Color("#D6CFC0")       # the walls: warm off-white tiles, not the bright white of a shop (0.9.95)
+const CEILING := Color("#7D8087")    # the ceiling: a darker grey, with the lights set in it (0.9.95)
+## The render layer (bit) the station room is drawn on. The sun does not light this layer (world.gd _sun_underground), so
+## a station is lit by its own lamps, as a real one is (0.9.95: it was bright white, lit by the sun from outside).
+const UNDERGROUND_LAYER := 19
 const GLASS_WALL := Color("#B9DDEA")
 const BLUE_SIGN := Color("#1F4E8C")
 const SILVER := Color("#C9CED6")
@@ -112,14 +117,14 @@ static func build(root: Node3D, index: int) -> Dictionary:
 
 	# The shell: floor, ceiling and walls. The front wall has the way in; the back wall is the tunnel's end.
 	g.box(Vector3(0, -0.05, 0), Vector3(W, 0.1, D), TILE, true)
-	g.box(Vector3(0, H + 0.05, 0), Vector3(W, 0.1, D), Color("#EDEBE6"), true)
-	g.box(Vector3(0, H * 0.5, -D * 0.5), Vector3(W, H, 0.2), WHITE, true)
+	g.box(Vector3(0, H + 0.05, 0), Vector3(W, 0.1, D), CEILING, true)
+	g.box(Vector3(0, H * 0.5, -D * 0.5), Vector3(W, H, 0.2), WALL, true)
 	for s in [-1.0, 1.0]:
-		g.box(Vector3(s * W * 0.5, H * 0.5, 0), Vector3(0.2, H, D), WHITE, true)
+		g.box(Vector3(s * W * 0.5, H * 0.5, 0), Vector3(0.2, H, D), WALL, true)
 	var side_w := (W - InteriorScript.DOOR_W) * 0.5
 	for s in [-1.0, 1.0]:
-		g.box(Vector3(s * (InteriorScript.DOOR_W * 0.5 + side_w * 0.5), H * 0.5, D * 0.5), Vector3(side_w, H, 0.2), WHITE, true)
-	g.box(Vector3(0, (InteriorScript.DOOR_H + H) * 0.5, D * 0.5), Vector3(InteriorScript.DOOR_W, H - InteriorScript.DOOR_H, 0.2), WHITE, true)
+		g.box(Vector3(s * (InteriorScript.DOOR_W * 0.5 + side_w * 0.5), H * 0.5, D * 0.5), Vector3(side_w, H, 0.2), WALL, true)
+	g.box(Vector3(0, (InteriorScript.DOOR_H + H) * 0.5, D * 0.5), Vector3(InteriorScript.DOOR_W, H - InteriorScript.DOOR_H, 0.2), WALL, true)
 
 	# The platform (between the barrier and the edge) and the track behind it, drawn just above the floor
 	g.quad(Vector3(0, 0.005, (BARRIER_Z + EDGE_Z) * 0.5), Vector3(W * 0.5 - 0.2, 0, 0),
@@ -143,14 +148,14 @@ static func build(root: Node3D, index: int) -> Dictionary:
 	for s in [-1.0, 1.0]:
 		var bx: float = s * (GAP + side * 0.5)
 		g.box(Vector3(bx, 1.2, BARRIER_Z), Vector3(side, 2.4, 0.15), GLASS_WALL, true)
-	g.box(Vector3(0, 2.9, BARRIER_Z), Vector3(W, 1.0, 0.15), WHITE, true)
+	g.box(Vector3(0, 2.9, BARRIER_Z), Vector3(W, 1.0, 0.15), WALL, true)
 
 	# The platform screen at the edge: a glass wall with a rail on top, so nobody walks onto the track
 	g.box(Vector3(0, 0.6, EDGE_Z - 0.1), Vector3(W - 0.4, 1.2, 0.12), GLASS_WALL, true)
 	g.box(Vector3(0, 1.22, EDGE_Z - 0.1), Vector3(W - 0.4, 0.06, 0.2), SILVER)
 
 	# The train in the track: a long body in the line's colour, with windows that face the platform
-	g.box(Vector3(0, 1.5, TRAIN_Z), Vector3(W - 0.6, 2.9, TRAIN_HALF * 2.0), WHITE, true)
+	g.box(Vector3(0, 1.5, TRAIN_Z), Vector3(W - 0.6, 2.9, TRAIN_HALF * 2.0), WALL, true)
 	g.box(Vector3(0, 0.55, TRAIN_Z), Vector3(W - 0.6, 0.5, TRAIN_HALF * 2.0), line_col, true)
 	g.box(Vector3(0, 2.25, TRAIN_Z), Vector3(W - 0.6, 0.35, TRAIN_HALF * 2.0), line_col, true)
 	for k in 6:
@@ -200,19 +205,25 @@ static func build(root: Node3D, index: int) -> Dictionary:
 	InteriorScript._thing(things, "tag", "train", Vector3(0, 0, EDGE_Z + 0.6), Vector3(0, 0, EDGE_Z + 2.4),
 		"Tåget · åk till en annan station", "The train: ride to another station", 2.2, 1.6)
 
-	# Lights: a row in the ceiling and a lamp in each part
+	# Lights: a row of lamps in the ceiling, each with its own light (the station has no sun, so they light it)
 	for lx in [-W * 0.25, W * 0.25]:
 		for lz in [10.0, 0.0, -7.0]:
 			g.box(Vector3(float(lx), H - 0.1, lz), Vector3(0.9, 0.2, 0.9), Color("#FFF2B3"))
+			var lamp := OmniLight3D.new()
+			lamp.position = Vector3(float(lx), H - 0.6, lz)
+			lamp.light_color = Color("#FFF0CC")
+			lamp.light_energy = 0.75
+			lamp.omni_range = W * 0.55
+			lamp.shadow_enabled = false
+			root.add_child(lamp)
 	g.attach(root, Mat.vertex_colored(false))
-	for lz in [8.0, -7.0]:
-		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(0, H - 0.6, lz)
-		lamp.light_color = Color("#FFE9B0")
-		lamp.light_energy = 1.2
-		lamp.omni_range = W * 0.9
-		lamp.shadow_enabled = false
-		root.add_child(lamp)
+	underground_layer(root)
 
 	return {"spawn": Vector3(0, 0, D * 0.5 - 1.2), "platform_spawn": Vector3(0, 0, EDGE_Z + 3.0),
 		"exit": Vector3(0, 0, D * 0.5 + 0.9), "things": things, "jobs": [], "width": W, "depth": D}
+
+
+## Puts every drawn part of a station room on the underground layer (see UNDERGROUND_LAYER), so only its own lamps light it.
+static func underground_layer(root: Node3D) -> void:
+	for n in root.find_children("*", "VisualInstance3D", true, false):
+		(n as VisualInstance3D).layers = 1 << UNDERGROUND_LAYER

@@ -174,8 +174,14 @@ const CROP_TOP := 0.5          # the height the click ray is checked at, just ab
 const TOILET_SPOTS := [Vector3i(1, 2, 1), Vector3i(3, 2, 1), Vector3i(-3, 2, 1), Vector3i(0, -3, 1),
 	Vector3i(0, 5, 1), Vector3i(-3, -3, 1), Vector3i(-3, 0, 1),
 	Vector3i(1, 2, -1)]   # 0.9.39: by the Centrum (block 1, 2), on the west pavement, clear of the bus shelter
-## How far the fountain stands along the pavement from its WC, so the two never overlap
-const FOUNTAIN_OFFSET_Z := 2.7
+## How far the fountain stands along the pavement from its WC, so the two never overlap. It stands behind the WC, so the
+## WC door has the walkway in front of it (0.9.95: it was 2.7 m in front of the door, on the kerb side).
+const FOUNTAIN_OFFSET_Z := -2.4
+## The WC stands against the house line, this far from the street's centre (the pavement runs from 5 to 8 m), not on the
+## kerb (0.9.95: it stood at 5.55 m, on the kerb, with its door facing the road).
+const WC_SET_BACK := 7.2
+## and it stands this far along the block from the block's middle, where the street lamp of the pavement stands (city.gd _street_lamp)
+const WC_ALONG := 9.0
 
 
 ## Flat walkway surfaces recorded by _box_in: {rect: footprint on the ground (x, z), top: height}.
@@ -819,6 +825,7 @@ func _enter_metro(index: int, front: Vector3, at_platform: bool) -> void:
 	_inside.position = INTERIOR_BASE
 	add_child(_inside)
 	var info: Dictionary = MetroScript.build(_inside, index)
+	_set_underground(true)
 	_exit_local = info["exit"]
 	_room_depth = float(info["depth"])
 	_room_width = float(info["width"])
@@ -859,10 +866,37 @@ func inside_metro() -> int:
 	return _inside_metro
 
 
+## A station is underground (0.9.95). Its room is on its own render layer (metro.gd UNDERGROUND_LAYER), which the sun
+## leaves out, and the camera uses a dim, plain environment while you are in it, lit by the room's own lamps. Outside,
+## the camera goes back to the town's environment (a null environment on the camera means the world's).
+var _underground_env: Environment = null
+
+func _set_underground(on: bool) -> void:
+	if sun != null:
+		sun.light_cull_mask = (0xFFFFFFFF & ~(1 << MetroScript.UNDERGROUND_LAYER)) if on else 0xFFFFFFFF
+	if camera != null:
+		camera.environment = _station_environment() if on else null
+
+
+func _station_environment() -> Environment:
+	if _underground_env == null:
+		_underground_env = Environment.new()
+		_underground_env.background_mode = Environment.BG_COLOR
+		_underground_env.background_color = Color("#1E2024")
+		_underground_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		_underground_env.ambient_light_color = Color("#8A8F99")
+		_underground_env.ambient_light_energy = 0.4
+		_underground_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		_underground_env.glow_enabled = false
+		_underground_env.fog_enabled = false
+	return _underground_env
+
+
 ## Walks out again, back to the doorstep. People go back to where they stood.
 func leave_building() -> bool:
 	if _inside == null:
 		return false
+	_set_underground(false)
 	_inside_npc = null
 	_prompt = null
 	for pair in _moved_npcs:
@@ -2380,7 +2414,8 @@ func _build_street_things(plots: Array) -> void:
 	# (0.9.48: the big fountain in the centre no longer has a drink action; its water is not potable.
 	# The drinking fountains beside the public toilets below are still there.)
 	for k in TOILET_SPOTS:
-		var at := CityScript.kerb_spot(k.x, k.y, k.z)
+		var kerb_at := CityScript.kerb_spot(k.x, k.y, k.z)
+		var at := Vector3(kerb_at.x + float(k.z) * (WC_SET_BACK - CityScript.KERB_SPOT_X), kerb_at.y, kerb_at.z + WC_ALONG)
 		var id := "%d_%d_%d" % [k.x, k.y, k.z]
 		_toilet(at, float(k.z))
 		_add_street_thing("toilet", id, at, 2.6)
@@ -2417,45 +2452,46 @@ func _add_street_thing(action: String, id: String, pos: Vector3, reach: float) -
 	street_things.append({"action": action, "id": id, "pos": pos, "reach": reach})
 
 
-## A drinking fountain by the kerb, beside a WC (0.9.30): a round stone basin, a column and a bowl of water,
-## and a sign that says what it is in Swedish and English. `side` turns the sign to the walking side.
+## A drinking fountain on the pavement, beside a WC (0.9.30; 0.9.95: set back from the road, with its sign on an arm
+## fixed to the column, at the height of a person's eyes, instead of a plate floating over the basin). `side` is +1 for
+## the east pavement, -1 for the west one: the sign faces the road, so it can be read from the walkway.
 func _fountain(at: Vector3, side: float) -> void:
-	# 0.9.39: a modern fountain. A low round plinth in light concrete, a slim brushed-steel column, a steel
-	# bowl with a thin glass rim and a sheet of water on top. The sign is a clean white plate with blue type.
+	# a low round plinth in light concrete, a slim brushed-steel column, a steel bowl with a thin glass rim and water on top
 	_cyl(at + Vector3(0, 0.07, 0), 0.34, 0.14, Color("#D9DEE3"), true)
 	_cyl(at + Vector3(0, 0.16, 0), 0.3, 0.04, Color("#5FA8D3"))
 	_cyl(at + Vector3(0, 0.62, 0), 0.04, 0.9, Color("#C7CED6"), true)
 	_cyl(at + Vector3(0, 1.1, 0), 0.17, 0.07, Color("#AEB7C2"))
 	_cyl(at + Vector3(0, 1.15, 0), 0.12, 0.02, Color("#9FD3EB"))
-	# the plate sits behind the label (the label faces the walking side, so the plate is set back from it), not over it (0.9.60)
-	_box(at + Vector3(side * -0.06, 1.9, 0), Vector3(0.05, 1.0, 2.4), Color("#FFFFFF"), true)
-	var board := _label(self, "Drinking fountain\nDricksfontän", at + Vector3(0, 1.9, 0), 24, Color("#1F4E8C"), true,
+	# the sign: a white plate on a short arm from the column, so it is fixed to the fountain and stands at about 1.6 m
+	var arm_x := side * -0.2
+	_box(at + Vector3(arm_x * 0.5, 1.6, 0), Vector3(absf(arm_x), 0.03, 0.03), Color("#C7CED6"))
+	_box(at + Vector3(arm_x, 1.6, 0), Vector3(0.025, 0.3, 0.46), Color("#FFFFFF"), true)
+	var board := _label(self, "Drinking fountain\nDricksfontän", at + Vector3(arm_x - side * 0.02, 1.6, 0), 14, Color("#1F4E8C"), true,
 		"a drinking fountain: press E, or click it")
-	board.rotation.y = side * PI * 0.5
+	board.rotation.y = -side * PI * 0.5
 
 
-## A public toilet (WC) by the kerb (0.9.30): a Falu-red brick cabin with a plinth, a flat roof with an
-## overhang, a blue door and two small windows on the walking side, and a blue WC sign above the door.
-## The walls are solid, so people walk round it. `side` is +1 for the east pavement, -1 for the west one.
+## A public toilet (WC) against the house line (0.9.30; 0.9.95: its door faces along the walkway, not the road, and it stands
+## set back from the kerb). A Falu-red brick cabin with a plinth, a flat roof with an overhang, a blue door on the walkway end,
+## two small windows on the road side and a blue WC sign above the door. The walls are solid, so people walk round it.
+## `side` is +1 for the east pavement, -1 for the west one: the cabin's back is to the house, its front to the road.
 func _toilet(at: Vector3, side: float) -> void:
-	var out := side                                  # the walking side: +x on the east pavement
 	var brick := Color("#8C3B2E")
-	_box(at + Vector3(0, 0.15, 0), Vector3(1.04, 0.3, 1.84), Color("#6B7078"))            # plinth
+	_box(at + Vector3(0, 0.15, 0), Vector3(1.0, 0.3, 1.84), Color("#6B7078"))              # plinth
 	_box(at + Vector3(0, 1.45, 0), Vector3(1.0, 2.3, 1.8), brick, true)                    # walls (solid)
-	_box(at + Vector3(0, 2.68, 0), Vector3(1.14, 0.16, 1.96), Color("#3F454E"))            # flat roof with overhang
-	# The door on the walking side, in a dark frame, with a handle
-	var dx := out * 0.505
-	_box(at + Vector3(dx, 1.25, 0), Vector3(0.04, 1.96, 0.88), Color("#3B3F46"))
-	_box(at + Vector3(dx + out * 0.012, 1.25, 0), Vector3(0.03, 1.9, 0.78), Color("#2F6F9F"))
-	_box(at + Vector3(dx + out * 0.03, 1.25, -0.28), Vector3(0.03, 0.12, 0.05), Color("#E8C66A"))
-	# Two small frosted windows either side of the door
-	for z in [-0.64, 0.64]:
-		_box(at + Vector3(dx, 1.95, z), Vector3(0.03, 0.34, 0.34), Color("#BFD9E3"))
+	_box(at + Vector3(0, 2.68, 0), Vector3(1.1, 0.16, 1.9), Color("#3F454E"))              # flat roof with overhang
+	# The door on the walkway end (+z), in a dark frame, with a handle
+	var dz := 0.905
+	_box(at + Vector3(0, 1.25, dz), Vector3(0.9, 1.96, 0.04), Color("#3B3F46"))
+	_box(at + Vector3(0, 1.25, dz + 0.012), Vector3(0.78, 1.9, 0.03), Color("#2F6F9F"))
+	_box(at + Vector3(0.28, 1.25, dz + 0.035), Vector3(0.05, 0.12, 0.03), Color("#E8C66A"))
+	# Two small frosted windows on the road side, either side of the middle
+	for z in [-0.5, 0.5]:
+		_box(at + Vector3(side * 0.505, 1.95, z), Vector3(0.03, 0.34, 0.34), Color("#BFD9E3"))
 	# The WC sign above the door: a blue fascia with the letters on it
-	_box(at + Vector3(dx, 2.42, 0), Vector3(0.04, 0.3, 1.0), Color("#1F4E8C"))
-	var board := _label(self, "WC", at + Vector3(dx + out * 0.03, 2.42, 0), 40, Color("#FFFFFF"), true,
+	_box(at + Vector3(0, 2.42, dz), Vector3(0.96, 0.3, 0.04), Color("#1F4E8C"))
+	_label(self, "WC", at + Vector3(0, 2.42, dz + 0.03), 40, Color("#FFFFFF"), true,
 		"a public toilet: press E, or click it")
-	board.rotation.y = out * PI * 0.5
 
 
 ## Shows the vegetables that are still in the garden, and hides the ones picked today (0.9.44).

@@ -35,7 +35,7 @@ const FILL := {
 	"hospital": "#F4F4F4", "uni_hall": "#E4D3AE", "uni_library": "#E4D3AE", "uni_quad": "#A8D39A",
 	"uni_science": "#D5E0E6", "mall": "#C9C2B4", "dealer": "#C9CED6", "track": "#E8A07A", "creek": "#8FC9A0",
 	"forest": "#5E9A58", "office": "#B0BFCB", "church": "#D8CFB8", "memorial": "#CFC6B2",
-	"minicentrum": "#E3D6BC", "skyscraper": "#8FA5B5",
+	"minicentrum": "#E3D6BC", "skyscraper": "#8FA5B5", "parkhus": "#C7CCD4",
 }
 ## A darker footprint drawn inside the block for the bigger buildings.
 const FOOTPRINT := {
@@ -47,7 +47,7 @@ const FOOTPRINT := {
 const NAMES := {
 	"uni_hall": "Universitetet", "mall": "Köpcentrum", "dealer": "Bilhandel", "track": "Friidrottsbanan",
 	"creek": "Ån", "forest": "Skogen", "office": "Kontor", "church": "Kyrkan", "memorial": "Minnesmärket",
-	"minicentrum": "Lokal centrum", "skyscraper": "Skyskrapa",
+	"minicentrum": "Lokal centrum", "skyscraper": "Skyskrapa", "parkhus": "P-hus",
 	"hospital": "Sjukhus", "fuel": "Bensin", "charge": "Laddning",
 }
 const DISTRICT_INK := Color(0.12, 0.28, 0.14, 0.55)

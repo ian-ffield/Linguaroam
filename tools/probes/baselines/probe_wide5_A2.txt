@@ -107,8 +107,8 @@
    NPC: Ja, jag sov bra, tack!
         (Yes, I slept well, thanks!)
    You: Och du?
-   NPC: Jag? Jo, jag mår bra, tack!
-        (Me? I'm fine, thanks!)
+   NPC: Jag sov bra också, tack!
+        (I slept well too, thanks!)
 == karin
    NPC: Hej! Jag heter Karin. Vad heter du?
    You: Hej! Vad är din favoritmat?

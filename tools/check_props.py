@@ -78,6 +78,8 @@ def read_props(path):
                     item["prop"] = "vehicle"      # a road user's collision box: a motorbike (traffic.gd _moto_model) or a bicycle
                 elif sx <= 0.35:
                     item["prop"] = "trunk"        # a tree trunk (city.gd _tree, world.gd _pine)
+                elif (abs(sx - 2.1) < 0.05 and abs(sz - 1.74) < 0.05) or (abs(sx - 1.74) < 0.05 and abs(sz - 2.1) < 0.05):
+                    item["prop"] = "parked_car"   # a parked car's cabin (city.gd _parked_row), in the bike lane's row
                 else:
                     item["prop"] = "furniture"    # a stop's timetable board or shelter (transit.gd): kerb furniture
                 props.append(item)
@@ -145,7 +147,8 @@ def _city_band(x, z, lines_x, lines_z):
 # and the benches on the square's outer band are part of those places' design. The station hall's columns are
 # architecture, so they are not buildings' problems (see check).
 EXEMPT_IN_WALKWAY = {"trunk": ("the platform", "car park"), "bench": ("the square", "the platform", "forecourt"),
-                     "cyl": ("the platform",), "furniture": ("the platform", "car park")}   # the platform's litter bin; a stop's shelter
+                     "cyl": ("the platform",), "furniture": ("the platform", "car park"),   # the platform's litter bin; a stop's shelter
+                     "parked_car": ("car park",)}   # the car park's cars (world.gd _car_park), and the P-hus forecourt
 
 
 def _building_rect(name):
@@ -197,6 +200,8 @@ def check(props, solids, pitch, x_shift, z_shift):
         if band is None:
             continue
         where, street, dist = band
+        if where == "road" and kind == "parked_car" and 3.9 <= dist <= 4.5:
+            continue                          # a parked car stands in the bike lane's row, 4.2 m from the street's centre
         if where == "road" and not (kind == "furniture" and dist >= 4.9):
             problems.append((p, "on the road, " + street))   # a stop's shelter stands on the kerb strip, 4.9 m and out
         elif kind in ("lamp", "pole", "sign"):

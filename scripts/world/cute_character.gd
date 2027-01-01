@@ -278,6 +278,13 @@ func _process(delta: float) -> void:
 	_pose(delta, minf(1.0, delta * 7.0))
 
 
+## Turns the figure by `angle` radians, kept: the pose eases towards the turn it is given, so a turn made by hand (the
+## inventory's drag) is set as that target too, or the figure turns back to it (0.9.95).
+func turn_by(angle: float) -> void:
+	_target_turn += angle
+	rotation.y = _target_turn
+
+
 ## Stands the figure still in one step, with no easing. A person switched off far away (world.gd, _cull_people) keeps
 ## whatever pose they had at that moment, so a walker would freeze mid-stride: they are settled first.
 func settle() -> void:
