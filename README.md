@@ -761,6 +761,15 @@ Known limits in this version:
 - **Data:** prices, food, clothes, gym equipment, tickets and jobs are in `data/sv/life.json`;
   the state is saved with your progress.
 
+## Known issues
+
+**Coplanar faces in the town (z-fighting).** The headless scan (`tools/zfight_scan.tscn`) finds 45,040 pairs of faces that lie in one plane, face the same way, have different colours and sit under 16 mm apart. The scan does not test visibility, so the count is not the number of flickers a player sees.
+
+- 3,752 of the pairs are the undersides of the stoop steps at ground level. They face down, so a camera above cannot see them.
+- The other pairs are not classified yet. Door-step faces and kerb faces are among them; which of these a street camera can see has not been measured.
+
+`tools/test_geometry.py` checks this rule only for the houses and people it builds. The scan's output is checked by `python3 tools/test_zfight.py FILE.json`. Not fixed: a fix would change door steps and stoops on every street, so it waits for a measurement of the visible pairs in the game.
+
 ## Roadmap
 
 1. **Milestone 1 (this):** engine and Swedish slice.
