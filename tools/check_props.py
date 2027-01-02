@@ -40,6 +40,9 @@ KERB = (5.9, 7.1)            # where a lamp post stands, on the kerb
 BLOCK_LIMIT = 400.0          # the city's grid runs to about 400 m
 RIVER = (-80.0, -56.0)       # the river and its bridge approaches, where the grid has no town street
 FLOAT_LOW = 0.25             # a sign whose lowest point is this low or lower stands on the ground, not in the air
+# The fishing stool on the harbour quay (world.gd, fishing.gd SPOT_X and SPOT_Z). The quay is 3 m wide and the
+# stool stands in its middle, leaving about 2.5 m to walk past, so it is a designed place, not a blocked walkway.
+FISHING_SPOT = (-11.5, -54.5)
 
 
 def _const_table(text, name):
@@ -204,6 +207,8 @@ def check(props, solids, pitch, x_shift, z_shift):
             if kind in ("lamp", "pole", "sign"):
                 if "road" in hit:
                     problems.append((p, "on " + hit))   # a lamp post or sign may stand on a pavement, square or car park
+            elif kind == "furniture" and "pier" in hit and abs(x - FISHING_SPOT[0]) <= 0.6 and abs(z - FISHING_SPOT[1]) <= 0.6:
+                pass                  # the fishing stool (see FISHING_SPOT)
             elif not any(tag in hit for tag in EXEMPT_IN_WALKWAY.get(kind, ())):
                 problems.append((p, "on " + hit))
             continue
