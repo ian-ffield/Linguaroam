@@ -10,6 +10,8 @@ whole learning engine is in place: placement test, spaced repetition, n+1
 comprehensible input, weak-spot detection, timers, goals, levels, skill tree
 and map.
 
+![The town of Solberga at Ultra graphics: the player on the cobbles beside the fountain, with residents around](docs/screenshot-town.png)
+
 Licence: GNU General Public License, version 3 or later (see `LICENSE`). Engine: Godot 4.7 (MIT, compatible with the GPL). The project is tested with 4.7.2; older versions are untested.
 
 ---
