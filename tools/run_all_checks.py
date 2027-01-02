@@ -29,7 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMEOUT = 900
 NOT_RUN_HERE = {"test_window_title.py": "needs a display", "check_props.py": "needs a play-test report"}
-NEEDS_GODOT = {"test_daily_life.py", "test_ingame_talk.py", "test_save_file.py", "test_scene_audit.py", "test_windows.py"}
+NEEDS_GODOT = {"test_daily_life.py", "test_ingame_talk.py", "test_save_file.py", "test_scene_audit.py", "test_voice.py", "test_windows.py"}
 EXTRA_ARGS = {"validate_data.py": ["sv"]}
 KEYWORDS = ("FAIL", "MISS", "NO MEANING", "Error", "Traceback", "failed")
 

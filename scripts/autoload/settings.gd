@@ -73,6 +73,11 @@ func load_settings() -> void:
 	_autodetect_tools()
 
 
+## A volume from the settings (0 to 1) in decibels. Volume 0 is silence.
+func db(volume: float) -> float:
+	return linear_to_db(maxf(0.0001, volume))
+
+
 func get_value(key: String):
 	return values.get(key)
 
