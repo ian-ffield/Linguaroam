@@ -264,6 +264,21 @@ func _do(s: Dictionary) -> void:
 						_note("row street z=%.1f side %+.0f along x %.1f..%.1f centre %.1f block %s" % [line_z, side,
 							float(row[0]), float(row[1]), float(row[2]), str(row[3])])
 		_note("rows listed: %d" % found)
+	elif s.has("tip_en"):
+		# {"tip_en": ["English of a sentence", ...]}: test-only, sets the English lines the conversation panel keeps for its tips.
+		# The real talk fills them from the NPC's lines; this lets the "In this sentence" line be checked without opening a talk.
+		var tip_found := false
+		for c in _all(get_tree().root):
+			if c.has_method("_on_word_hover") and c.has_method("_word_tip"):
+				var cur: Variant = c.get("_tip_en")
+				if cur is PackedStringArray:
+					c.set("_tip_en", PackedStringArray(s["tip_en"]))
+				else:
+					c.set("_tip_en", s["tip_en"])
+				tip_found = true
+				break
+		if not tip_found:
+			_note("tip_en: NOT FOUND (no conversation panel)")
 	elif s.has("tip_word"):
 		# {"tip_word": "vad"}: test-only, shows the hint a learner gets when the pointer rests on this word in the open talk
 		# (the conversation panel's own hover handler, with the newest sentence's English), then the screen is shot by a later step
