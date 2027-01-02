@@ -175,6 +175,7 @@ func _boot() -> void:
 	world.area_entered.connect(_on_district)
 	world.player.arrived_at_target.connect(_on_arrived)
 	Life.look_changed.connect(world.player.apply_look)
+	world.basket_put_back.connect(func(): _toast_show("You put the things in your basket back and step outside.", 3.0))
 	Progress.notice.connect(_on_notice)
 	await _step(0.85)
 	_build_ui()
@@ -1062,10 +1063,8 @@ func _use_door() -> void:
 		return
 	if world.is_inside():
 		if world.exit_near():
-			var put_back: bool = not Life.basket.is_empty()
-			Life.basket_clear()
+			_toast_show("You step outside.", 3.0)      # before leaving: a message about the basket takes its place
 			world.leave_building()
-			_toast_show("You put the things in your basket back and step outside." if put_back else "You step outside.", 3.0)
 		else:
 			_toast_show("Walk to the door to go out, then press F.", 3.0)
 		return
@@ -1334,7 +1333,7 @@ func _help(topic: String) -> void:
 func _start_over() -> void:
 	_switch_slot(Storage.new_slot_name(), true)
 	_toast_show("Starting over in %s. Your other saves are kept." % Storage.slot_label(Storage.slot), 4.0)
-	placement.start(false)
+	character_win.start()      # as at the very first start; the placement test follows
 
 
 ## Plays a save slot (File > Save slots).
@@ -1737,7 +1736,10 @@ func _take(thing: Dictionary) -> void:
 	var p: Dictionary = thing.get("product", {})
 	if p.is_empty():
 		return
-	Life.basket_add(p)
+	var problem := Life.basket_add(p)
+	if problem != "":
+		_toast_show(problem, 4.0)
+		return
 	Sfx.play("click", 0.6)
 	var who = world.inside_npc()
 	var pay: String = ""

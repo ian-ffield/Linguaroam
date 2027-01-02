@@ -69,6 +69,7 @@ const ROUTINE_STOPS := {
 }
 const TOWNSFOLK_COLORS := ["#5DADE2", "#E58FA0", "#8FC28A", "#F0A04B", "#E8C66A", "#C77DDB", "#D9534F", "#3D5A80"]
 
+signal basket_put_back       # you left a shop with things you had not paid for
 signal district_changed(district: Dictionary)
 signal area_entered(district: Dictionary)     # for "you are entering ..." messages
 
@@ -898,6 +899,9 @@ func leave_building() -> bool:
 	if _inside == null:
 		return false
 	_set_underground(false)
+	if not Life.basket.is_empty():
+		Life.basket_clear()            # unpaid things stay in the shop, however you leave it
+		basket_put_back.emit()
 	_inside_npc = null
 	_prompt = null
 	for pair in _moved_npcs:

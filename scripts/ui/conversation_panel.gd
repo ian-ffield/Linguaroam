@@ -254,6 +254,7 @@ func _build() -> void:
 	_speak_btn = _button("Start speaking", "", _toggle_speaking)
 	_reply_row.add_child(_speak_btn)
 	_typed = LineEdit.new()
+	_typed.keep_editing_on_text_submit = true      # Enter sends the answer, and the next one can be typed at once
 	_typed.placeholder_text = "Type your answer"
 	_typed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_typed.custom_minimum_size = Vector2(240, 0)     # wide enough to type in; the row wraps below it
@@ -1556,3 +1557,17 @@ func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()
+
+
+## A letter typed anywhere in the talk goes into the answer box. Without this it would reach the menus, where M opens the
+## city map. Keys with Ctrl, Alt or Cmd, and keys that write nothing, work as usual.
+func _shortcut_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or not is_visible_in_tree() or key.unicode < 32:
+		return
+	if key.ctrl_pressed or key.meta_pressed or (key.alt_pressed and key.keycode < 128):
+		return
+	if _typed.is_visible_in_tree() and _typed.editable:
+		_typed.grab_focus()
+		_typed.insert_text_at_caret(char(key.unicode))
+	get_viewport().set_input_as_handled()

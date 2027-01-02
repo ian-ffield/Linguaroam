@@ -46,6 +46,7 @@ func _init() -> void:
 	body.add_child(_sentence)
 	var row := HBoxContainer.new()
 	_answer = LineEdit.new()
+	_answer.keep_editing_on_text_submit = true      # Enter sends the answer, and the next one can be typed at once
 	_answer.placeholder_text = "Type the missing word and press Enter"
 	_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_answer.text_submitted.connect(func(_t): _check(_answer.text, false))

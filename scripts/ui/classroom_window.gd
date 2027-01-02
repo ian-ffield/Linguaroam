@@ -96,6 +96,7 @@ func _init() -> void:
 	_answer_row = HFlowContainer.new()
 	right.add_child(_answer_row)
 	_answer = LineEdit.new()
+	_answer.keep_editing_on_text_submit = true      # Enter sends the answer, and the next one can be typed at once
 	_answer.custom_minimum_size = Vector2(320, 0)
 	_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_answer.placeholder_text = "Type in Swedish and press Enter"

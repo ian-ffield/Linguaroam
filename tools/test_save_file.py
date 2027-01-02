@@ -29,12 +29,13 @@ def no_room():
     resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_LIMIT, FILE_LIMIT))
 
 
-def run(extra, limit, zone):
+def run(script, extra, limit, zone):
+    """Runs tests/<script> headless with a folder of its own. Returns whether it passed, and its lines worth showing."""
     with tempfile.TemporaryDirectory(prefix="linguaroam-save-", ignore_cleanup_errors=True) as tmp:
         saves = os.path.join(tmp, "saves") + "/"
         os.makedirs(saves)
         env = dict(os.environ, HOME=tmp, XDG_DATA_HOME=os.path.join(tmp, "data"), TZ=zone)
-        p = subprocess.run([GODOT, "--headless", "--path", ROOT, "--script", "res://tests/save_file_test.gd", "--", "--dir=" + saves, *extra],
+        p = subprocess.run([GODOT, "--headless", "--path", ROOT, "--script", "res://tests/" + script, "--", "--dir=" + saves, *extra],
                            env=env, capture_output=True, text=True, timeout=120, preexec_fn=no_room if limit else None)
     out = p.stdout + p.stderr
     ok = p.returncode == 0 and " passed, 0 failed" in out and "SCRIPT ERROR" not in out
@@ -50,7 +51,7 @@ def main():
         if limit and os.name == "nt":
             print("skipped: %s (Windows has no file-size limit)" % what)
             continue
-        ok, lines = run(extra, limit, zone)
+        ok, lines = run("save_file_test.gd", extra, limit, zone)
         good = good and ok
         print("\n".join(["%s: %s" % (what, "OK" if ok else "FAILED")] + ["  " + l for l in lines]))
     print("save file: %s" % ("OK" if good else "FAILED"))
