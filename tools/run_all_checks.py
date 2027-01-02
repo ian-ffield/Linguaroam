@@ -24,12 +24,14 @@ import subprocess
 import sys
 import tempfile
 import difflib
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMEOUT = 900
 NOT_RUN_HERE = {"test_window_title.py": "needs a display", "check_props.py": "needs a play-test report"}
-NEEDS_GODOT = {"test_daily_life.py", "test_ingame_talk.py", "test_save_file.py", "test_scene_audit.py", "test_voice.py", "test_windows.py"}
+NEEDS_GODOT = {"test_daily_life.py", "test_ingame_talk.py", "test_play.py", "test_save_file.py", "test_scene_audit.py", "test_voice.py", "test_windows.py"}
+SLOW_FIRST = ["test_play.py", "test_ingame_talk.py", "run_tests.gd"]   # started before the others, so none of them is waited for at the end
 EXTRA_ARGS = {"validate_data.py": ["sv"]}
 KEYWORDS = ("FAIL", "MISS", "NO MEANING", "Error", "Traceback", "failed")
 
@@ -112,15 +114,22 @@ def main():
             command = [godot, "--headless", "--path", ROOT, "--script", "res://" + rel.replace(os.sep, "/")]
         else:
             command = [sys.executable, "-B", os.path.join(ROOT, rel), *EXTRA_ARGS.get(name, [])]
+        began = time.monotonic()
         status, detail, lines = run_check(command, godot)
-        return status, rel, detail, lines
+        seconds = time.monotonic() - began
+        return status, rel, detail + (" (%.0f s)" % seconds if seconds >= 5 else ""), lines
 
     def one_probe(path):
         status, detail, lines = run_probe(path)
         return status, "tools/probes/" + os.path.basename(path), detail, lines
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        results = list(pool.map(one_check, checks)) + list(pool.map(one_probe, probes))
+        def turn(rel):
+            name = os.path.basename(rel)
+            return SLOW_FIRST.index(name) if name in SLOW_FIRST else len(SLOW_FIRST) + (name not in NEEDS_GODOT)
+        running = {rel: pool.submit(one_check, rel) for rel in sorted(checks, key=turn)}
+        results = list(pool.map(one_probe, probes))
+        results = [running[rel].result() for rel in checks] + results
     for status, label, detail, _ in results:
         print("%-8s %-40s %s" % (status, label, detail))
     counts = {}

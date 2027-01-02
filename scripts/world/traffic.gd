@@ -86,6 +86,11 @@ const KID_VOICE := 1.42         # a child's voice is this much higher than the p
 const KID_SPEED := 0.9          # metres per second, running about the playground
 const KID_PAUSE := 0.3          # the chance a child stops for a moment when they reach a spot
 const SEAT_MAX := 40.0          # and this long, at most
+## How often a passer-by takes a step, by how far off they are: [closer than (metres), seconds between two steps]. Close to
+## you that is every frame.
+const WALK_STEPS := [[30.0, 0.0], [70.0, 0.066], [130.0, 0.125], [INF, 0.2]]
+const WALK_LONGEST := 0.45       # no step is longer than this (metres), so nobody steps past a pole or a wall
+const USER_FAR := 62.0           # a driver looks no further than this: LOOK_TRANSIT from a junction STOP_LINE away
 const PAVE_LO := 5.6            # a passer-by walks between these distances from the street's centre (the pavement runs 5 to 8 m)
 const PAVE_HI := 7.4
 const PASS_RANGE := 1.2         # someone this close ahead of a passer-by is passed on one side (_sidestep)
@@ -101,6 +106,8 @@ var _rng := RandomNumberGenerator.new()
 var city = null                 # the city (city.gd): its doors, for passers-by to visit
 var _doors: Dictionary = {}     # Vector3i(axis, street line, side) -> [{along, lat, front}], see _rebuild_doors
 var _door_t := 0.0
+var _since := 0.0               # the physics time since the people last walked
+var _walked_in := -1            # the drawn frame they last walked in
 var _skip: Array[RID] = []      # the player's body: passers-by do not treat it as scenery (obstacles.gd)
 
 
@@ -141,16 +148,43 @@ func _process(delta: float) -> void:
 
 ## The people (passers-by, children, bench and doorway visitors) walk in the physics step, so that each step is
 ## checked against the solid scenery (obstacles.gd) and refused if it would go into it (0.9.62).
+## They walk once for each frame that is drawn. When the computer is behind, several physics steps run for one frame:
+## walking in each of them took more time than it made up for, and the game fell to a few frames a second.
 func _physics_process(delta: float) -> void:
+	_since += delta
+	if Engine.get_process_frames() == _walked_in:
+		return
+	_walked_in = Engine.get_process_frames()
+	var passed := _since
+	_since = 0.0
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var users := _road_users()
 	_rebuild_grid()
 	for v in _vehicles:
 		if String(v["kind"]) != "person":
 			continue
+		var owed: float = float(v.get("owed", 0.0)) + passed
+		if owed < _step_time(v):
+			v["owed"] = owed
+			continue
+		v["owed"] = 0.0
 		if not _held(v):
-			_walk_person(v, delta, users, space)
+			_walk_person(v, minf(owed, WALK_LONGEST / float(v["speed"])), users, space)
 		_place(v)
+
+
+## How long a passer-by waits between two steps, by how far off they are. Their arms and legs move as often.
+func _step_time(v: Dictionary) -> float:
+	if player == null:
+		return 0.0
+	var node := v["node"] as Node3D
+	var d := player.global_position.distance_to(node.global_position)
+	for s in WALK_STEPS:
+		if d < float(s[0]):
+			var wait := minf(float(s[1]), 0.9 * WALK_LONGEST / float(v["speed"]))      # a runner steps more often
+			node.get("character").pose_every = wait
+			return wait
+	return 0.0
 
 
 ## The city people, for talking to them (world.gd and main.gd).
@@ -241,7 +275,8 @@ func _spawn(kind: String) -> void:
 		var ch = node.get("character")
 		ch.anim_speed = speed / (2.2 if runner else 1.3)
 	var v := {"node": node, "kind": kind, "axis": 0, "line": 0, "pos": 0.0, "dir": 1.0,
-		"speed": speed, "cur": speed, "off": 0.0, "wait": 0.0, "state": "walk", "cross": 0, "wait_t": 0.0, "lane": PAVEMENT}
+		"speed": speed, "cur": speed, "off": 0.0, "wait": 0.0, "state": "walk", "cross": 0, "wait_t": 0.0, "lane": PAVEMENT,
+		"owed": _rng.randf() * 0.2}      # so that those far off do not all step in the same frame
 	# Everyone starts on a pavement near you (0.9.56), a child too, not at the origin in the old town
 	_respawn(v)
 	if kid:
@@ -632,6 +667,8 @@ func _wanted_speed(v: Dictionary, users: Array, delta: float) -> float:
 		var uxz: Vector2 = u["xz"]
 		var uh: Vector2 = u["h"]
 		var rel := uxz - here
+		if absf(rel.x) > USER_FAR or absf(rel.y) > USER_FAR:
+			continue
 		var ahead := rel.dot(h)
 		var beside := absf(rel.dot(right))
 		var along := uh.dot(h)

@@ -32,7 +32,7 @@ AudioStreamOggVorbis Input InputEvent InputEventKey InputEventMouseButton InputE
 FileAccess DirAccess JSON ConfigFile ResourceLoader ResourceSaver Resource DisplayServer RenderingServer Engine OS Time WorkerThreadPool ProjectSettings
 Performance Thread Mutex Semaphore Random RandomNumberGenerator Dir Marshalls Geometry2D Geometry3D Curve Curve2D Path3D PathFollow3D
 Area3D RayCast3D ShapeCast3D Viewport SubViewport Skeleton3D SceneTree PackedScene ViewportTexture SpinBox OptionButton CheckBox
-CheckButton ButtonGroup MenuButton PopupMenu PopupPanel ItemList Tree TabContainer TabBar LinkButton HSlider VSlider HSeparator VSeparator
+CheckButton ButtonGroup MenuButton PopupMenu PopupPanel ItemList Tree TabContainer TabBar LinkButton BaseButton Slider HSlider VSlider HSeparator VSeparator
 ScrollBar FoldableContainer Container BoxContainer FlowContainer AspectRatioContainer SplitContainer GraphNode Gradient GradientTexture1D
 GradientTexture2D Control Node CanvasLayer CanvasItem Sprite2D AnimationPlayer AnimationTree Tween SceneTreeTimer Button TextureButton
 Shader ShaderMaterial Environment Sky ProceduralSkyMaterial PanoramaSkyMaterial CanvasItemMaterial ParticleProcessMaterial GPUParticles3D
