@@ -195,6 +195,7 @@ const KERB := Color("#D6D0C2")         # pavement and kerb
 const PAINT := Color("#F2F0EA")        # white road paint
 const BIKE_LANE := Color("#B83A2E")    # red bike lane
 const PAINT_Y := 0.092                 # paint sits just above the asphalt
+const BAY_LINE_LIFT := 0.02            # parking-bay lines sit 2 cm above the bike lane they overlap (past the 16 mm flicker limit)
 const RAIL := Color("#9A9AA0")
 const POLE := Color("#2F2F2F")
 const LAMP_C := Color("#FFF1C1")     # street light glass
@@ -718,12 +719,14 @@ func _street(g: Geo, a: float, b: float, fixed: float, horizontal: bool, avenue:
 
 
 ## A flat strip of paint on the road. `along` is the middle along the street,
-## `across` the position across it.
-func _paint(g: Geo, horizontal: bool, along: float, across: float, half_len: float, half_w: float, col: Color) -> void:
+## `across` the position across it. `lift` raises the strip above PAINT_Y: a strip that overlaps another
+## strip at the same height (a bay line over the end of a bike lane) flickers, so it sits a little higher.
+func _paint(g: Geo, horizontal: bool, along: float, across: float, half_len: float, half_w: float, col: Color, lift: float = 0.0) -> void:
+	var y: float = PAINT_Y + lift
 	if horizontal:
-		g.quad(Vector3(along, PAINT_Y, across), Vector3(half_len, 0, 0), Vector3(0, 0, half_w), Vector3.UP, col)
+		g.quad(Vector3(along, y, across), Vector3(half_len, 0, 0), Vector3(0, 0, half_w), Vector3.UP, col)
 	else:
-		g.quad(Vector3(across, PAINT_Y, along), Vector3(0, 0, half_len), Vector3(half_w, 0, 0), Vector3.UP, col)
+		g.quad(Vector3(across, y, along), Vector3(0, 0, half_len), Vector3(half_w, 0, 0), Vector3.UP, col)
 
 
 ## Zebra crossings: white bars across a street where it meets a cross street, on each side of the
@@ -2558,8 +2561,9 @@ func _parked_row(g: Geo, parked: Geo, plates: Array, horizontal: bool, line: int
 		return
 	var axis := 0 if horizontal else 1
 	# the white lines across the lane: at the two ends and between the two bays
+	# lifted: the lines reach 6 cm into the bike lane's ends, which sit at the same height (see _paint)
 	for k in [rs, c, re]:
-		_paint(g, horizontal, k, fixed + side * 4.25, 0.06, 0.75, PAINT)
+		_paint(g, horizontal, k, fixed + side * 4.25, 0.06, 0.75, PAINT, BAY_LINE_LIFT)
 	# the cars, nose to the kerb-side of the street (their length along the street)
 	for bay in [c - PARK_RUN * 0.25, c + PARK_RUN * 0.25]:
 		if not _bay_taken(b, axis, side, bay):
