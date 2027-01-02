@@ -300,6 +300,48 @@ func _do(s: Dictionary) -> void:
 			hw.set("day_hour", float(s["hour"]))
 			Progress.clock_hour = float(s["hour"])
 			_note("time set to %.1f" % float(s["hour"]))
+	elif s.has("clear_at"):
+		# {"clear_at": [[x, z], ...]}: test-only, for each ground point, says whether the player's body fits there (its own
+		# shape, lifted as the stuck step lifts it), so a walkway blocked by a new post or sign can be found
+		var cbody := get_tree().root.find_child("Player", true, false) as CharacterBody3D
+		var cshape: CollisionShape3D = null
+		if cbody != null:
+			for c in cbody.find_children("*", "CollisionShape3D", true, false):
+				cshape = c as CollisionShape3D
+				break
+		if cbody == null or cshape == null or cshape.shape == null:
+			_note("clear_at: NOT FOUND (no player body or shape)")
+		else:
+			var cspace := cbody.get_world_3d().direct_space_state
+			var coff := cshape.global_transform.origin.y - cbody.global_transform.origin.y
+			for pt in s["clear_at"]:
+				# the floor under this point: the first solid top below 1.0 m (a platform at 0.8 m counts, a road counts as 0)
+				var crq := PhysicsRayQueryParameters3D.create(Vector3(float(pt[0]), 1.0, float(pt[1])), Vector3(float(pt[0]), -3.0, float(pt[1])))
+				crq.exclude = [cbody.get_rid()]
+				crq.collision_mask = cbody.collision_mask
+				var crh := cspace.intersect_ray(crq)
+				var cfloor := (crh["position"] as Vector3).y if not crh.is_empty() else 0.0
+				var cq := PhysicsShapeQueryParameters3D.new()
+				cq.shape = cshape.shape
+				var cat := cshape.global_transform
+				cat.origin = Vector3(float(pt[0]), cfloor + coff + 0.15, float(pt[1]))
+				cq.transform = cat
+				cq.exclude = [cbody.get_rid()]
+				cq.collide_with_bodies = true
+				cq.collision_mask = cbody.collision_mask
+				var chits := cspace.intersect_shape(cq, 1)
+				_note("clear %.3f %.3f %s" % [float(pt[0]), float(pt[1]), "no" if chits.size() > 0 else "yes"])
+				if chits.size() > 0:
+					var chn := chits[0]["collider"] as Node
+					var chp := chn as Node3D
+					_note("  hit %s at %s" % [str(chn.get_path()) if chn else "?", str(chp.global_position) if chp else "?"])
+					if chn != null:
+						var chc := {}
+						for cc in chn.get_children():
+							if cc is CollisionShape3D and (cc as CollisionShape3D).shape != null:
+								var ck: String = (cc as CollisionShape3D).shape.get_class()
+								chc[ck] = int(chc.get(ck, 0)) + 1
+						_note("    hit shape index %d, body shapes %s" % [int(chits[0]["shape"]), str(chc)])
 	elif s.has("stuck"):
 		# {"stuck": 1}: say whether the player's body overlaps a solid thing right now (a bad spawn point)
 		var body := get_tree().root.find_child("Player", true, false) as CharacterBody3D
