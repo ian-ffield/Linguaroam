@@ -18,6 +18,7 @@ const PlayerScript := preload("res://scripts/world/player.gd")
 const PedestrianScript := preload("res://scripts/world/pedestrian.gd")
 const BirdScript := preload("res://scripts/world/bird.gd")
 const MeshBaker := preload("res://scripts/world/mesh_baker.gd")
+const TownLook := preload("res://scripts/world/town_look.gd")
 const CityScript := preload("res://scripts/world/city.gd")
 const Cottage := preload("res://scripts/world/cottage.gd")
 const InteriorScript := preload("res://scripts/world/interior.gd")
@@ -1182,8 +1183,6 @@ func _bench_box(centre: Vector3, size: Vector3, col: Color) -> void:
 
 
 func _spawn_life() -> void:
-	var skins := ["#FBE0CF", "#F3CDB0", "#E3AE88", "#C68B59", "#A0663D", "#6B4128"]
-	var hairs := ["#1F1A17", "#5B3A29", "#8B5A2B", "#D9A441", "#F2D98B", "#B5562B", "#C8C8C8"]
 	var starts := WALK_POINTS.keys()
 	var people: Array = []
 	var idx := 0
@@ -1194,10 +1193,7 @@ func _spawn_life() -> void:
 	for person in Content.world.get("townsfolk", []):
 		var p := PedestrianScript.new()
 		add_child(p)
-		var female: bool = person.get("gender", "f") == "f"
-		var look := {"skin": skins.pick_random(), "hair": hairs.pick_random(), "shirt": TOWNSFOLK_COLORS.pick_random(),
-			"hair_style": person.get("hair_style", "short"), "outfit": person.get("outfit", "shirt"), "lashes": female,
-			"build": person.get("build", "average"), "height": float(person.get("height", 1.0)), "mood": person.get("mood", "kind")}
+		var look: Dictionary = TownLook.of(person, TOWNSFOLK_COLORS)
 		var pts: Dictionary = routine["points"]
 		var links: Dictionary = routine["links"]
 		var start_key: String = starts[idx % starts.size()]

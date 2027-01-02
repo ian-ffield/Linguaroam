@@ -14,6 +14,7 @@ const LessonPicker := preload("res://scripts/core/lesson_picker.gd")
 const PlacementTest := preload("res://scripts/core/placement.gd")
 const SideTalk := preload("res://scripts/core/side_talk.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const TownLook := preload("res://scripts/world/town_look.gd")
 const Dates := preload("res://scripts/core/dates.gd")
 const City := preload("res://scripts/world/city.gd")
 
@@ -32,6 +33,7 @@ func _init() -> void:
 	_test_dialog_contrast()
 	_test_shop_signs()
 	_test_dates()
+	_test_town_looks()
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -261,3 +263,21 @@ func _test_dates() -> void:
 		var monday: String = Dates.monday_of(Dates.days_back("2027-01-03", i))
 		weeks[monday] = int(weeks.get(monday, 0)) + 1
 	check(weeks.size() == 52 and weeks.values().all(func(n: int) -> bool: return n == 7), "52 weeks of seven days")
+
+
+## A named townsperson looks the same at every start, and the nine without colours in the data do not all look alike.
+func _test_town_looks() -> void:
+	var shirts := ["#E63946", "#4D9DE0", "#90BE6D", "#F4A261", "#C77DDB"]
+	var people: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/sv/world.json"))["townsfolk"]
+	var seen := {}
+	var steady := true
+	for person in people:
+		var look: Dictionary = TownLook.of(person, shirts)
+		randomize()
+		steady = steady and look == TownLook.of(person, shirts)
+		seen["%s %s %s" % [look["skin"], look["hair"], look["shirt"]]] = true
+	check(people.size() > 0 and steady, "a townsperson looks the same each time")
+	check(seen.size() == people.size(), "%d townspeople have %d different looks" % [people.size(), seen.size()])
+	var fixed: Dictionary = TownLook.of({"id": "nils", "skin": "#123456"}, shirts)
+	var drawn: Dictionary = TownLook.of({"id": "nils"}, shirts)
+	check(fixed["skin"] == "#123456" and fixed["hair"] == drawn["hair"] and fixed["shirt"] == drawn["shirt"], "a colour in the data is used, and leaves the others alone")
