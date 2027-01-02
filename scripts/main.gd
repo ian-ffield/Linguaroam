@@ -80,6 +80,7 @@ var _shift: Dictionary = {}    # a work shift in progress: service, jobs, i (the
 var _toast: PanelContainer
 var _toast_label: Label
 var _toast_timer := 0.0
+var _toast_beside := false      # the message stands beside the conversation panel (see _place_toast)
 var _touch: Control
 var _talk_after_walk = null
 var _use_after_walk: Dictionary = {}     # a thing in a room that you clicked: used when you arrive
@@ -653,8 +654,26 @@ func _toast_show(text: String, seconds: float = 6.0) -> void:
 		return    # UI not built yet (still loading)
 	_toast_label.text = text
 	_toast.visible = true
+	_toast.move_to_front()     # the windows were added later, and hid messages behind them
 	_toast_timer = seconds
+	_place_toast()
 	Log.info("Message: " + text.replace("\n", " "))
+
+
+## A message stands at the middle of the top. During a talk it stands to the left of the conversation panel, which fills
+## the right half of the screen, so it covers neither the words nor the buttons of the talk.
+func _place_toast() -> void:
+	var beside: bool = conversation != null and conversation.visible
+	if beside == _toast_beside:
+		return
+	_toast_beside = beside
+	_toast.anchor_left = 0.0 if beside else 0.5
+	_toast.anchor_right = 0.5
+	_toast.offset_left = 240.0 if beside else -330.0      # right of the needs bars
+	_toast.offset_right = -8.0 if beside else 330.0
+	_toast.offset_bottom = 0.0                            # as high as its text needs
+	_toast_label.custom_minimum_size.x = 200.0 if beside else 540.0
+	_toast_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if beside else Control.SIZE_FILL
 
 
 # --------------------------------------------------------------- runtime
@@ -683,6 +702,7 @@ func _process(delta: float) -> void:
 		return
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
+		_place_toast()      # a talk may begin or end while the message shows
 		if _toast_timer <= 0.0:
 			_toast.visible = false
 	if _toast_timer <= 0.0 and _notices.size() > 0:
