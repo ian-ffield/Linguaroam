@@ -29,7 +29,7 @@ PrismMesh PlaneMesh QuadMesh CapsuleMesh TorusMesh TextMesh Mesh StandardMateria
 ImageTexture NoiseTexture2D FastNoiseLite Noise Font FontFile SystemFont Theme StyleBoxFlat StyleBoxEmpty StyleBoxLine StyleBoxTexture
 AudioStreamPlayer AudioStreamPlayer3D AudioStreamWAV AudioStreamGenerator AudioStreamGeneratorPlayback AudioServer AudioStream
 AudioStreamOggVorbis Input InputEvent InputEventKey InputEventMouseButton InputEventMouseMotion InputEventAction InputMap
-FileAccess DirAccess JSON ConfigFile ResourceLoader ResourceSaver Resource DisplayServer RenderingServer Engine OS Time ProjectSettings
+FileAccess DirAccess JSON ConfigFile ResourceLoader ResourceSaver Resource DisplayServer RenderingServer Engine OS Time WorkerThreadPool ProjectSettings
 Performance Thread Mutex Semaphore Random RandomNumberGenerator Dir Marshalls Geometry2D Geometry3D Curve Curve2D Path3D PathFollow3D
 Area3D RayCast3D ShapeCast3D Viewport SubViewport Skeleton3D SceneTree PackedScene ViewportTexture SpinBox OptionButton CheckBox
 CheckButton ButtonGroup MenuButton PopupMenu PopupPanel ItemList Tree TabContainer TabBar LinkButton HSlider VSlider HSeparator VSeparator
