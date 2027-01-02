@@ -763,12 +763,13 @@ Known limits in this version:
 
 ## Known issues
 
-**Coplanar faces in the town (z-fighting).** The headless scan (`tools/zfight_scan.tscn`) finds 45,040 pairs of faces that lie in one plane, face the same way, have different colours and sit under 16 mm apart. The scan does not test visibility, so the count is not the number of flickers a player sees.
+**Coplanar faces in the town (z-fighting).** The headless scan (`tools/zfight_scan.tscn`) finds 43,940 pairs of faces that lie in one plane, face the same way, have different colours and sit under 16 mm apart. Each pair is marked visible or hidden. A pair is visible when its normal points up or sideways and a ray from the face reaches 40 m unobstructed, either straight out or tilted 60 degrees from it. That leaves 7,362 visible pairs in 187 colour pairs. The largest are roof colours, about 170 pairs each.
 
-- 3,752 of the pairs are the undersides of the stoop steps at ground level. They face down, so a camera above cannot see them.
-- The other pairs are not classified yet. Door-step faces and kerb faces are among them; which of these a street camera can see has not been measured.
+- The stoop undersides face down, so they are hidden, and so are door-step faces the ray test finds blocked by a house wall.
+- Fixed in this round: the outer ends of the stone course at the foot of each house shared a plane with a face of the same kerb colour, which left 1,100 visible pairs. The course now stops 2 cm short of the house corner. The partner face is not yet traced to its builder.
+- The visibility test is an approximation checked only by the scan. It has not been checked on screen.
 
-`tools/test_geometry.py` checks this rule only for the houses and people it builds. The scan's output is checked by `python3 tools/test_zfight.py FILE.json`. Not fixed: a fix would change door steps and stoops on every street, so it waits for a measurement of the visible pairs in the game.
+`tools/test_geometry.py` checks this rule only for the houses and people it builds. The scan's output is checked by `python3 tools/test_zfight.py FILE.json`.
 
 ## Roadmap
 
