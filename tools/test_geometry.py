@@ -90,13 +90,15 @@ def _tri_overlap(p, q):
     return True
 
 
-def coplanar_overlaps(geos, report=None, lot=None, ground=None):
+def coplanar_overlaps(geos, report=None, lot=None, ground=None, seam=None):
     """Pairs of triangles that lie in one plane, face the same way, overlap and differ in colour.
     (Two faces of one colour on top of each other cannot be told apart, so they do not flicker.)
     With `lot` (a house's choices), faces nobody can see are left out: those under the pavement,
-    and the backs of parts that stand against the street wall."""
-    V, N, C = [], [], []
-    for g in geos:
+    and the backs of parts that stand against the street wall.
+    With `seam` (a point and a direction), only faces that come within half a metre of that plane are
+    compared, and only those of one mesh with those of another."""
+    V, N, C, M = [], [], [], []
+    for m, g in enumerate(geos):
         v, n, i = arrays(g)
         if len(i):
             c = np.array([(q.r, q.g, q.b) for q in g.cols], dtype=np.float64)
@@ -111,7 +113,12 @@ def coplanar_overlaps(geos, report=None, lot=None, ground=None):
             if ground is not None:
                 seen = tv[:, :, 1].max(axis=1) > ground + 1e-3      # faces lying on the ground or under it are never seen
                 tv, tn, tc = tv[seen], tn[seen], tc[seen]
+            if seam is not None:
+                off = (tv - np.array(seam[0].tuple())) @ np.array(seam[1].tuple())
+                close = (off.min(axis=1) < 0.5) & (off.max(axis=1) > -0.5)
+                tv, tn, tc = tv[close], tn[close], tc[close]
             V.append(tv)
+            M.append(np.full(len(tv), m))
             N.append(tn)
             C.append(tc)
     if not V:
@@ -119,6 +126,7 @@ def coplanar_overlaps(geos, report=None, lot=None, ground=None):
     V = np.concatenate(V)
     N = np.concatenate(N)
     C = np.concatenate(C)
+    M = np.concatenate(M)
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
     d = (V[:, 0] * N).sum(axis=1)
     groups = {}
@@ -138,6 +146,8 @@ def coplanar_overlaps(geos, report=None, lot=None, ground=None):
         boxes = [(f.min(axis=0), f.max(axis=0)) for f in flat]
         for x in range(len(tris)):
             for y in range(x + 1, len(tris)):
+                if seam is not None and M[tris[x]] == M[tris[y]]:
+                    continue
                 if np.abs(C[tris[x]] - C[tris[y]]).max() < 0.012:
                     continue
                 if (boxes[x][1] <= boxes[y][0] + 2e-3).any() or (boxes[y][1] <= boxes[x][0] + 2e-3).any():
@@ -259,6 +269,56 @@ check(means[0] < 950, "facade.gd: a house on Low stays under 950 vertices (%d)" 
 check(means[1] < 2100, "facade.gd: a house on Medium stays under 2100 vertices (%d)" % means[1])
 check(means[2] < 3200, "facade.gd: a house on High stays under 3200 vertices (%d)" % means[2])
 check(means[0] < means[1] < means[2], "facade.gd: each level of detail adds to the one below")
+
+# Two houses of one height, side by side on one street line, as the city builds them. Nothing of one may lie
+# in the plane of the other: cornices that reached 12 cm past the shared wall flickered in the two trim colours.
+for detail in (0, 1, 2):
+    overlaps = 0
+    report = []
+    for roof_a in (0, 1, 2):
+        for roof_b in (0, 1, 2):
+            for side in range(4):
+                a = random_lot(rng, detail, side, roof_a)
+                b = random_lot(rng, detail, side, roof_b)
+                b["floors"] = a["floors"]
+                places = b["floors"] * b["bays"]
+                b["flowers"] = (b["flowers"] * 2)[:places]
+                b["balconies"] = (b["balconies"] * 2)[:places]
+                b["edge"] = a["edge"] + a["t"] * ((a["w"] + b["w"]) * 0.5)
+                a["trim"], b["trim"] = Color("#F4EBDD"), Color("#493222")
+                a["open_hi"] = b["open_lo"] = False          # the wall they share faces no street
+                ga, gb = Geo.new(), Geo.new()
+                Facade.house(ga, Geo.new(), Geo.new(), a)
+                Facade.house(gb, Geo.new(), Geo.new(), b)
+                overlaps += coplanar_overlaps([ga, gb], report, a, None, (a["edge"] + a["t"] * (a["w"] * 0.5), a["t"]))
+    check(overlaps == 0, "facade.gd detail %d: two neighbours share no plane where they meet (%d pairs do)%s" % (
+        detail, overlaps, "".join("\n      %s and %s" % (r[1], r[2]) for r in report[:3])))
+
+# A corner house and the first house round the corner: the side wall of the one and the street wall of the other
+# are in one plane, and the cornices must not meet in it.
+for detail in (0, 1, 2):
+    overlaps = 0
+    report = []
+    for roof_a in (0, 1, 2):
+        for roof_b in (0, 1, 2):
+            for end in (-1.0, 1.0):
+                a = random_lot(rng, detail, 0, roof_a)
+                b = random_lot(rng, detail, 2 if end > 0 else 3, roof_b)
+                b["floors"] = a["floors"]
+                places = b["floors"] * b["bays"]
+                b["flowers"] = (b["flowers"] * 2)[:places]
+                b["balconies"] = (b["balconies"] * 2)[:places]
+                back = a["edge"] - a["n"] * a["depth"] + a["t"] * (end * a["w"] * 0.5)
+                b["edge"] = back - a["n"] * (b["w"] * 0.5)
+                a["trim"], b["trim"] = Color("#F4EBDD"), Color("#493222")
+                a["open_lo"], a["open_hi"] = end < 0, end > 0
+                b["open_lo"] = b["open_hi"] = False
+                ga, gb = Geo.new(), Geo.new()
+                Facade.house(ga, Geo.new(), Geo.new(), a)
+                Facade.house(gb, Geo.new(), Geo.new(), b)
+                overlaps += coplanar_overlaps([ga, gb], report, b, None, (back, a["n"]))
+    check(overlaps == 0, "facade.gd detail %d: a corner house shares no plane with the next house on the side street (%d pairs do)%s" % (
+        detail, overlaps, "".join("\n      %s and %s" % (r[1], r[2]) for r in report[:3])))
 
 # The same lot gives the same house every time (the city is rebuilt when the graphics level changes)
 p = random_lot(random.Random(3), 2, 0)

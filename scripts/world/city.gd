@@ -1471,7 +1471,8 @@ func _market_stall(g: Geo, rng: RandomNumberGenerator, rect: Array, kind: String
 				Color(AWNINGS[(k + shift) % AWNINGS.size()]))
 		for sx in [-1.0, 1.0]:
 			for sz in [-1.0, 1.0]:
-				g.box(Vector3(c.x + sx * h.x, 1.3, c.z + sz * h.z), Vector3(0.08, 2.6, 0.08), MARKET_POST)
+				# 3 cm shorter than the canopy is high, so the post tops do not flicker through the cloth
+				g.box(Vector3(c.x + sx * h.x, 1.285, c.z + sz * h.z), Vector3(0.08, 2.57, 0.08), MARKET_POST)
 		for k in 3:
 			g.box(Vector3(c.x - h.x * 0.6 + float(k) * h.x * 0.6, 1.05, c.z), Vector3(0.5, 0.3, 0.5),
 				Color(MARKET_PRODUCE[rng.randi() % MARKET_PRODUCE.size()]))
@@ -1497,7 +1498,7 @@ func _market_figure(g: Geo, base: Vector3, shirt: Color, guitar: bool) -> void:
 	g.box(Vector3(x, 1.72, z), Vector3(0.24, 0.07, 0.24), MARKET_HAIR)
 	if guitar:
 		g.box(Vector3(x + 0.2, 1.0, z + 0.16), Vector3(0.3, 0.42, 0.09), MARKET_GUITAR)
-		g.box(Vector3(x + 0.34, 1.42, z + 0.08), Vector3(0.06, 0.5, 0.05), MARKET_GUITAR)
+		g.box(Vector3(x + 0.31, 1.42, z + 0.08), Vector3(0.06, 0.5, 0.05), MARKET_GUITAR)      # the neck, clear of the arm's outer side
 
 
 ## Whether a lot (or lane) that starts at `a`, runs `along` metres along `t`, and goes `depth` metres inwards
@@ -2224,7 +2225,8 @@ func _hanging_sign(g: Geo, plates: Array, rng: RandomNumberGenerator, edge: Vect
 	var board := Color(String(SIGN_BOARDS[rng.randi() % SIGN_BOARDS.size()]))
 	var ink := Color("#FFFDF5") if board.get_luminance() < 0.5 else Color("#2B2B2B")
 	var face := _sign_face(n, t)
-	g.box(edge + n * 0.35 + Vector3.UP * 3.175, _wall_size(t, n, 0.05, 0.7, 0.05), FRAME, true)      # the bracket
+	# The bracket lies on top of the board (3.2 m): with its top level with the board's, the two flickered
+	g.box(edge + n * 0.35 + Vector3.UP * 3.205, _wall_size(t, n, 0.05, 0.7, 0.05), FRAME, true)
 	var hang := edge + n * 0.7 + Vector3.UP * 2.9
 	g.box(hang, _wall_size(t, n, 0.08, 1.3, 0.6), board, true)
 	var size := _fit_plate(text, font, 36, 1.1)

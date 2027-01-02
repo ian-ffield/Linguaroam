@@ -763,13 +763,13 @@ Known limits in this version:
 
 ## Known issues
 
-**Coplanar faces in the town (z-fighting).** The headless scan (`tools/zfight_scan.tscn`) finds 43,940 pairs of faces that lie in one plane, face the same way, have different colours and sit under 16 mm apart. Each pair is marked visible or hidden. A pair is visible when its normal points up or sideways and a ray from the face reaches 40 m unobstructed, either straight out or tilted 60 degrees from it. That leaves 7,362 visible pairs in 187 colour pairs. The largest are roof colours, about 170 pairs each.
+**Coplanar faces in the town (z-fighting).** The headless scan (`tools/zfight_scan.tscn`, about two minutes) finds 35,319 pairs of faces that lie in one plane, face the same way, have different colours and sit under 16 mm apart. Each pair is marked visible or hidden. A pair is visible when its normal points up or sideways and a ray from the face gets 40 m away, straight out or tilted 60 degrees, without meeting the back of a surface that would hide it from a camera there. Glass hides nothing. That leaves 90 visible pairs in 14 colour pairs. The largest group is the 32 ends of tram rails, 0.01 m² each.
 
-- The stoop undersides face down, so they are hidden, and so are door-step faces the ray test finds blocked by a house wall.
-- Fixed in this round: the outer ends of the stone course at the foot of each house shared a plane with a face of the same kerb colour, which left 1,100 visible pairs. The course now stops 2 cm short of the house corner. The partner face is not yet traced to its builder.
-- The visibility test is an approximation checked only by the scan. It has not been checked on screen.
+- An earlier version of this section gave 7,362 visible pairs. That was too many: the rays passed through walls from the inside, so faces inside houses counted. With the rays corrected, the same town had 3,653.
+- The other 3,563 are gone. Most were the cornices of neighbouring houses, which overlapped by 24 cm at the wall they share. The rest were shop signs, gutters, downpipes, balconies and market stalls.
+- The visibility test is an approximation. A shared wall, a corner and a hanging sign were compared on screen before and after; the other places were not.
 
-`tools/test_geometry.py` checks this rule only for the houses and people it builds. The scan's output is checked by `python3 tools/test_zfight.py FILE.json`.
+`tools/test_geometry.py` checks this rule for single houses, for two neighbours, for a corner house with the next house on the side street, and for people. It needs numpy, and `tools/run_all_checks.py` says so when it has to skip it. The scan's output is checked by `python3 tools/test_zfight.py FILE.json`.
 
 ## Roadmap
 

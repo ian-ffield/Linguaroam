@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run every automated check in the repository in one go.
 
-Usage, from the repository root:  python3 -B tools/run_all_checks.py
+Usage, from the repository root:  python3 -B tools/run_all_checks.py [--jobs N]
 
 Runs each tools/check_*.py and tools/test_*.py, the data validator, and a
 comparison of each tools/probes/probe_wide*.py output with its baseline.
@@ -10,6 +10,8 @@ Each line of output is one check with a status:
   FAIL     the check exited non-zero or timed out, or a probe printed a Traceback.
   SKIP     the check needs Godot or a display, or a Python module that is not installed.
   CHANGED  a probe output differs from its baseline. A person should judge it; it is not a failure.
+The checks run N at a time (half the processor's cores unless --jobs says otherwise); each works in files of its own.
+When a Python module is missing, a line under the summary names it and the checks it kept from running.
 The exit code is 1 when any check FAILs, otherwise 0.
 """
 import glob
@@ -19,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import difflib
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMEOUT = 900
@@ -77,30 +80,43 @@ def run_probe(path):
 
 
 def main():
-    results = []
+    jobs = max(1, (os.cpu_count() or 2) // 2)
+    if "--jobs" in sys.argv[1:-1]:
+        jobs = max(1, int(sys.argv[sys.argv.index("--jobs") + 1]))
     godot = shutil.which("godot") or shutil.which("godot4")
     print("INFO  godot on PATH: %s" % (godot or "no (in-game tests will be skipped)"))
     checks = [os.path.join("tools", "validate_data.py")]
     checks += [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "tools", "check_*.py")))]
     checks += [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "tools", "test_*.py")))]
-    for rel in checks:
+    probes = sorted(glob.glob(os.path.join(ROOT, "tools", "probes", "probe_wide*.py")))
+
+    def one_check(rel):
         name = os.path.basename(rel)
         if name in NEEDS_GODOT_OR_DISPLAY:
-            status, detail, lines = "SKIP", "needs Godot or a display", []
-        elif name == "test_ingame_talk.py" and not (godot or os.environ.get("GODOT")):
-            status, detail, lines = "SKIP", "needs Godot (set GODOT or put it on PATH)", []
-        else:
-            status, detail, lines = run_check(os.path.join(ROOT, rel), EXTRA_ARGS.get(name, []))
-        results.append((status, rel, detail, lines))
-    for path in sorted(glob.glob(os.path.join(ROOT, "tools", "probes", "probe_wide*.py"))):
+            return "SKIP", rel, "needs Godot or a display", []
+        if name == "test_ingame_talk.py" and not (godot or os.environ.get("GODOT")):
+            return "SKIP", rel, "needs Godot (set GODOT or put it on PATH)", []
+        status, detail, lines = run_check(os.path.join(ROOT, rel), EXTRA_ARGS.get(name, []))
+        return status, rel, detail, lines
+
+    def one_probe(path):
         status, detail, lines = run_probe(path)
-        results.append((status, "tools/probes/" + os.path.basename(path), detail, lines))
+        return status, "tools/probes/" + os.path.basename(path), detail, lines
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        results = list(pool.map(one_check, checks)) + list(pool.map(one_probe, probes))
     for status, label, detail, _ in results:
         print("%-8s %-40s %s" % (status, label, detail))
     counts = {}
     for status, *_ in results:
         counts[status] = counts.get(status, 0) + 1
     print("SUMMARY " + ", ".join("%s %d" % (k, counts[k]) for k in sorted(counts)))
+    missing = {}
+    for status, label, detail, _ in results:
+        if status == "SKIP" and detail.startswith("missing Python module "):
+            missing.setdefault(detail.rsplit(" ", 1)[1], []).append(os.path.basename(label))
+    for module in sorted(missing):
+        print("NOT RUN for want of the Python module %s: %s" % (module, ", ".join(missing[module])))
     failures = [r for r in results if r[0] == "FAIL"]
     for status, label, detail, lines in failures:
         print("\n--- FAIL %s: %s" % (label, detail))

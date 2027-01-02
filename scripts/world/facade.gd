@@ -56,6 +56,17 @@ static func _ws(t: Vector3, n: Vector3, along: float, out: float, high: float) -
 	return Vector3(absf(t.x) * along + absf(n.x) * out, high, absf(t.z) * along + absf(n.z) * out)
 
 
+## How far a long part under the roof runs past the low end (x) and the high end (y) of the street wall: `reach`
+## at an end that faces a street, or `short` of a wall shared with a neighbour.
+static func _past(p: Dictionary, reach: float, short: float) -> Vector2:
+	return Vector2(reach if bool(p["open_lo"]) else -short, reach if bool(p["open_hi"]) else -short)
+
+
+## A box along a wall of width `w`, longer or shorter at each end by `past` (see _past).
+static func _along(g, c: Vector3, t: Vector3, n: Vector3, w: float, out: float, high: float, past: Vector2, col: Color) -> void:
+	g.box(c + t * ((past.y - past.x) * 0.5), _ws(t, n, w + past.x + past.y, out, high), col)
+
+
 ## A number from 0 to 1 that is always the same for one house (`sd`, its seed) and one use (`k`).
 static func _rand(sd: int, k: int) -> float:
 	var v: int = (sd * 73 + k * 151 + 17) % 1009
@@ -153,12 +164,18 @@ static func house(g, panes, glass, p: Dictionary) -> void:
 			_contact(g, foot, n * hd, away)
 
 	# Cornice under the roof, and the band between the shop floor and the floors above
-	g.box(c + up * (h - 0.2), Vector3(absf(t.x) * w + absf(n.x) * depth + 0.24, 0.3, absf(t.z) * w + absf(n.z) * depth + 0.24), trim)
-	g.box(edge + n * 0.16 + up * (h - 0.1), _ws(t, n, w + 0.1, 0.32, 0.14), trim.darkened(0.04))
+	# They run past the house only at an end that faces a street. At a wall shared with a neighbour they stop short:
+	# two houses of one height used to push their cornices into each other, and the two trim colours flickered.
+	# The strip in front ends 2 cm further out than the cornice behind it, so their ends are not in one plane.
+	# The same goes for the back of a corner house, where the next house on the side street begins.
+	var corner: bool = bool(p["open_lo"]) or bool(p["open_hi"])
+	var rear: float = -0.03 if corner else 0.12
+	_along(g, c + n * ((0.12 - rear) * 0.5) + up * (h - 0.2), t, n, w, depth + 0.12 + rear, 0.3, _past(p, 0.12, 0.03), trim)
+	_along(g, edge + n * 0.16 + up * (h - 0.1), t, n, w, 0.32, 0.14, _past(p, 0.05, 0.01), trim.darkened(0.04))
 	if detail >= 1:
 		g.box(edge + n * 0.045 + up * (FLOOR_H - 0.02), _ws(t, n, w, 0.09, 0.16), trim)
-		# A downpipe near one end
-		g.box(edge + t * (hw - 0.55) + n * 0.11 + up * (h * 0.5), _ws(t, n, 0.09, 0.09, h - 0.5), ZINC)
+		# A downpipe near one end, between the corner pilaster and the frame of the last shop window
+		g.box(edge + t * (hw - 0.45) + n * 0.11 + up * (h * 0.5), _ws(t, n, 0.09, 0.09, h - 0.5), ZINC)
 	if detail >= 2:
 		# Pilasters frame the shop floor, and paler corner strips run up the floors above
 		for end in [-1.0, 1.0]:
@@ -194,7 +211,9 @@ static func house(g, panes, glass, p: Dictionary) -> void:
 				var lit: float = _rand(sd, slot + 20)
 				if balcony:
 					_window(g, panes, foot_p + up * 1.34, n, t, WIN_HW, 1.2, trim, style, detail, lit, true, sd)
-					_balcony(g, foot_p, n, t, minf(bay_w * 0.9, 3.0), trim, detail)
+					# In the last bay it ends clear of the downpipe
+					var wide: float = minf(bay_w * 0.9, 3.0)
+					_balcony(g, foot_p, n, t, minf(wide, bay_w - 1.2) if b == bays - 1 else wide, trim, detail)
 				else:
 					_window(g, panes, foot_p + up * WIN_Y, n, t, WIN_HW, WIN_HH, trim, style, detail, lit, false, sd)
 			if flower >= 0 and not balcony:
@@ -239,7 +258,7 @@ static func house(g, panes, glass, p: Dictionary) -> void:
 	elif roof == 1:
 		_roof_mansard(g, panes, edge, n, t, w, depth, h, facade, trim, bays, sd, detail)
 	else:
-		_roof_flat(g, edge, n, t, w, depth, h, facade, trim, sd, detail)
+		_roof_flat(g, edge, n, t, w, depth, h, facade, trim, sd, detail, _past(p, 0.04, 0.01))
 
 
 ## The shop floor: a room you can see into through its windows (floor, walls, a counter and
@@ -544,7 +563,8 @@ static func _roof_gable(g, panes, edge: Vector3, n: Vector3, t: Vector3, w: floa
 		# The gutter along the eaves
 		# The gutter top sat 2 cm above the eave, in the same plane as another surface, so the two flickered.
 		# It is raised 8 cm: the scan (tools/zfight_scan.tscn) no longer pairs them.
-		g.box(foot - o * 0.06 + up * 0.03, _ws(t, n, w, 0.14, 0.12), ZINC.darkened(0.2))
+		# It ends 2 cm inside the house: at a block corner its end lay in the plane of the next house's wall.
+		g.box(foot - o * 0.06 + up * 0.03, _ws(t, n, w - 0.04, 0.14, 0.12), ZINC.darkened(0.2))
 	# Gable walls at both ends
 	for end in [-1.0, 1.0]:
 		var e: Vector3 = t * (float(end) * hw)
@@ -595,7 +615,8 @@ static func _roof_mansard(g, panes, edge: Vector3, n: Vector3, t: Vector3, w: fl
 		var lo: Color = col.darkened(0.12)
 		var hi: Color = col.lightened(0.08)
 		g.face4(foot - t * hw, foot + t * hw, top + t * hw, top - t * hw, slope_n, lo, lo, hi, hi)
-		g.box(foot - o * 0.05 + up * -0.04, _ws(t, n, w, 0.12, 0.1), col.darkened(0.3))
+		# The edge board starts inside the wall: 3 cm clear of it, its back lay in the plane of a cornice end round the corner
+		g.box(foot - o * 0.07 + up * -0.04, _ws(t, n, w - 0.04, 0.16, 0.1), col.darkened(0.3))
 	# The low top, rising a little to a ridge so it sheds rain
 	var crown: float = 0.45
 	var ridge: Vector3 = centre + up * (h + steep + crown)
@@ -628,7 +649,7 @@ static func _roof_mansard(g, panes, edge: Vector3, n: Vector3, t: Vector3, w: fl
 
 
 ## A flat roof behind a parapet, with a stair hut and a plant unit on it.
-static func _roof_flat(g, edge: Vector3, n: Vector3, t: Vector3, w: float, depth: float, h: float, facade: Color, trim: Color, sd: int, detail: int) -> void:
+static func _roof_flat(g, edge: Vector3, n: Vector3, t: Vector3, w: float, depth: float, h: float, facade: Color, trim: Color, sd: int, detail: int, past: Vector2) -> void:
 	var up: Vector3 = Vector3(0, 1, 0)
 	var hw: float = w * 0.5
 	var hd: float = depth * 0.5
@@ -637,7 +658,7 @@ static func _roof_flat(g, edge: Vector3, n: Vector3, t: Vector3, w: float, depth
 	for dir in [1.0, -1.0]:
 		g.box2(centre + n * (float(dir) * (hd - 0.12)) + up * (h + 0.32), _ws(t, n, w, 0.24, 0.64), facade.darkened(0.12), facade)
 		g.box2(centre + t * (float(dir) * (hw - 0.12)) + up * (h + 0.32), _ws(t, n, 0.24, depth - 0.48, 0.64), facade.darkened(0.12), facade)
-	g.box(centre + n * (hd - 0.12) + up * (h + 0.67), _ws(t, n, w + 0.08, 0.32, 0.06), trim)
+	_along(g, centre + n * (hd - 0.12) + up * (h + 0.67), t, n, w, 0.32, 0.06, past, trim)
 	if detail >= 1:
 		var side: float = -1.0 if _pick(sd, 8, 2) == 0 else 1.0
 		g.box2(centre + t * (side * hw * 0.4) - n * (hd * 0.3) + up * (h + 1.2), _ws(t, n, 2.4, 2.2, 2.4), facade.darkened(0.25), facade.darkened(0.08))

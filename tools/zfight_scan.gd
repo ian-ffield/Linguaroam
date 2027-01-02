@@ -32,6 +32,7 @@ const DEPTH_STEPS := 16777216.0   # 2^24
 const VIS_LIFT := 0.02           # the visibility ray starts this far in front of the face (m), clear of its own plane
 const VIS_RANGE := 40.0          # rays that test a face reach this far (m): a room is shallower than this, a street is not
 const VIS_TILT := 0.5            # cosine of the tilt of the side rays from the normal (60 degrees)
+const CHECK_AT := Vector3(0, 2000, 0)   # where _rays_work keeps its two triangles, far from the town
 const VIS_GROUND := -0.5         # a normal pointing more down than this faces the ground: a camera above never sees it
 
 var world: Node3D
@@ -41,6 +42,7 @@ var _n := PackedVector3Array()    # intended facing normal per triangle (see _ad
 var _col := PackedInt32Array()
 var _own := PackedInt32Array()
 var _area := PackedFloat32Array()
+var _clear := PackedByteArray()   # 1 for glass: it is scanned, but it does not hide what is behind it
 var _col_names: Array = []
 var _col_lookup := {}
 var _own_names: Array = []
@@ -89,13 +91,13 @@ func _run() -> void:
 
 
 ## Marks each pair visible or hidden. A camera sees a face only from its front, so a pair is visible when its normal points
-## up or sideways and no triangle lies within VIS_RANGE in front of it. The ray is tested against every scanned triangle:
+## up or sideways and some ray from it meets no surface within VIS_RANGE. The ray is tested against every scanned triangle:
 ## the scene's own colliders are not enough, because house walls are drawn without them.
 func _classify_visibility() -> void:
 	await get_tree().physics_frame
 	var body := StaticBody3D.new()
 	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(_p)
+	shape.set_faces(_blockers())
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	body.add_child(cs)
@@ -103,6 +105,10 @@ func _classify_visibility() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var space := world.get_world_3d().direct_space_state
+	if not _rays_work(space):
+		push_error("zfight: the rays do not stop at the surfaces a camera sees; the visible flags would be wrong")
+		get_tree().quit(1)
+		return
 	for f in _pairs:
 		var n := Vector3(f["normal"][0], f["normal"][1], f["normal"][2])
 		var at := Vector3(f["x"], f["y"], f["z"])
@@ -113,6 +119,40 @@ func _classify_visibility() -> void:
 		if seen:
 			_stats["visible_pairs"] += 1
 	print("zfight: %d of %d flicker pairs are visible" % [_stats["visible_pairs"], _pairs.size()])
+
+
+## The triangles that hide things from a camera, wound for the rays. A camera sees only the front of a triangle, so a wall
+## hides what is behind it. A ray here runs the other way, from the face to the camera, and meets that wall from behind;
+## a one-sided collision triangle stops a ray only at its front. So each triangle is turned round. Glass is left out.
+## Two triangles far above the town, one facing up and one facing down, let _rays_work check this.
+func _blockers() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in _n.size():
+		if _clear[i] == 0:
+			_turned(out, _p[i * 3], _p[i * 3 + 1], _p[i * 3 + 2], _n[i])
+	for k in 2:
+		var o := CHECK_AT + Vector3(10.0 * k, 0, 0)
+		_turned(out, o + Vector3(-1, 0, -1), o + Vector3(1, 0, -1), o + Vector3(0, 0, 1), Vector3.UP if k == 0 else Vector3.DOWN)
+	return out
+
+
+## Adds a triangle whose collision front is the side away from `n`. Godot's front is clockwise.
+func _turned(out: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+	var swap := (b - a).cross(c - a).dot(n) < 0.0
+	out.append(a)
+	out.append(c if swap else b)
+	out.append(b if swap else c)
+
+
+## A surface facing up hides what is under it from a camera above, and nothing else; one facing down, the reverse.
+func _rays_work(space: PhysicsDirectSpaceState3D) -> bool:
+	for k in 2:
+		var o := CHECK_AT + Vector3(10.0 * k, 0, 0)
+		var up_free := space.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.DOWN, o + Vector3.UP)).is_empty()
+		var down_free := space.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP, o + Vector3.DOWN)).is_empty()
+		if up_free != (k == 1) or down_free != (k == 0):
+			return false
+	return true
 
 
 ## True when some ray from just in front of the face reaches VIS_RANGE unobstructed: the ray straight out, or one of eight
@@ -202,6 +242,8 @@ func _array(mi: MeshInstance3D) -> void:
 		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var indexed := not idx.is_empty()
 		var count := idx.size() if indexed else verts.size()
+		var mat := mi.get_active_material(s)
+		var clear := mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 		var t := 0
 		while t + 2 < count:
 			var ia: int = idx[t] if indexed else t
@@ -212,12 +254,12 @@ func _array(mi: MeshInstance3D) -> void:
 			if cols != null and cols.size() > ia:
 				col_c = cols[ia].linear_to_srgb()
 			var hint: Vector3 = (xf.basis * norms[ia]) if norms.size() > ia else Vector3.UP
-			_add(xf * verts[ia], xf * verts[ib], xf * verts[ic], _colour_id(col_c), own, hint)
+			_add(xf * verts[ia], xf * verts[ib], xf * verts[ic], _colour_id(col_c), own, hint, clear)
 
 
 ## Stores one triangle. Its facing is the normal the mesh intends (`hint`: the outward direction of a box face, or the
 ## vertex normal of a chunk), so a face whose winding is reversed still counts as facing where it is meant to face.
-func _add(a: Vector3, b: Vector3, c: Vector3, col: int, own: int, hint: Vector3) -> void:
+func _add(a: Vector3, b: Vector3, c: Vector3, col: int, own: int, hint: Vector3, clear: bool = false) -> void:
 	var n := (b - a).cross(c - a)
 	var len := n.length()
 	if len < 1e-10:
@@ -232,6 +274,7 @@ func _add(a: Vector3, b: Vector3, c: Vector3, col: int, own: int, hint: Vector3)
 	_col.append(col)
 	_own.append(own)
 	_area.append(0.5 * len)
+	_clear.append(1 if clear else 0)
 	_stats["triangles"] += 1
 
 
@@ -291,21 +334,29 @@ func _find_pairs() -> void:
 		if not buckets.has(key):
 			buckets[key] = []
 		buckets[key].append(t)
-	var done := 0
-	print("zfight: %d plane buckets to check" % buckets.size())
+	# a pair needs two triangles; most buckets hold one, so skip them before any work
+	var work: Array = []
 	for key in buckets:
-		var a_list: Array = buckets[key]
 		var b_list: Array = buckets.get(key + 1, [])
-		done += 1
-		if done % 2000 == 0:
-			print("zfight: %d of %d buckets checked, %d flicker pairs so far" % [done, buckets.size(), _pairs.size()])
-		# a pair needs two triangles; most buckets hold one, so skip them before any work
-		if a_list.size() + b_list.size() < 2:
-			continue
-		_check_bucket(a_list, b_list)
+		if buckets[key].size() + b_list.size() >= 2:
+			work.append([buckets[key], b_list])
+	# The buckets are shared out over the processor's cores, the largest first. Each one writes only its own result.
+	work.sort_custom(func(a, b): return a[0].size() + a[1].size() > b[0].size() + b[1].size())
+	print("zfight: %d plane buckets, %d to check" % [buckets.size(), work.size()])
+	var results: Array = []
+	results.resize(work.size())
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		var res := {"pairs": [], "same": 0}
+		_check_bucket(work[i][0], work[i][1], res)
+		results[i] = res, work.size(), -1, true)      # high priority: the others get a third of the threads
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for res in results:
+		_pairs.append_array(res["pairs"])
+		_stats["same_colour_coplanar_pairs"] += res["same"]
+	_stats["flicker_pairs"] = _pairs.size()
 
 
-func _check_bucket(a_list: Array, b_list: Array) -> void:
+func _check_bucket(a_list: Array, b_list: Array, res: Dictionary) -> void:
 	var idx: Array = a_list + b_list
 	# two triangles of one colour cannot flicker against each other, so a bucket of one colour is skipped
 	var first_col: int = _col[idx[0]]
@@ -340,7 +391,7 @@ func _check_bucket(a_list: Array, b_list: Array) -> void:
 		var cell: Array = grid[ck]
 		for i in cell.size():
 			for j in range(i + 1, cell.size()):
-				_try_pair(cell[i], cell[j], in_a, seen)
+				_try_pair(cell[i], cell[j], in_a, seen, res)
 	# a big triangle meets only the small triangles in the cells its box covers (not the whole bucket)
 	for t in big:
 		var box := _tri_box(t)
@@ -355,10 +406,10 @@ func _check_bucket(a_list: Array, b_list: Array) -> void:
 						for u in grid[ck]:
 							cand[u] = true
 		for u in cand:
-			_try_pair(t, u, in_a, seen)
+			_try_pair(t, u, in_a, seen, res)
 	for i in big.size():
 		for j in range(i + 1, big.size()):
-			_try_pair(big[i], big[j], in_a, seen)
+			_try_pair(big[i], big[j], in_a, seen, res)
 
 
 func _tri_box(t: int) -> AABB:
@@ -368,7 +419,7 @@ func _tri_box(t: int) -> AABB:
 	return box
 
 
-func _try_pair(a: int, b: int, in_a: Dictionary, seen: Dictionary) -> void:
+func _try_pair(a: int, b: int, in_a: Dictionary, seen: Dictionary, res: Dictionary) -> void:
 	if a == b or (not in_a.has(a) and not in_a.has(b)):
 		return
 	var lo := mini(a, b)
@@ -392,9 +443,9 @@ func _try_pair(a: int, b: int, in_a: Dictionary, seen: Dictionary) -> void:
 	if not _tri2_overlap(ta, tb):
 		return
 	if _col[a] == _col[b]:
-		_stats["same_colour_coplanar_pairs"] += 1
+		res["same"] += 1
 		return
-	_record(a, b, gap, cb if _area[b] <= _area[a] else ca)
+	res["pairs"].append(_record(a, b, gap, cb if _area[b] <= _area[a] else ca))
 
 
 func _drop_axis(n: Vector3) -> int:
@@ -443,7 +494,7 @@ func _tri2_overlap(a: Array, b: Array) -> bool:
 	return true
 
 
-func _record(a: int, b: int, gap: float, at: Vector3) -> void:
+func _record(a: int, b: int, gap: float, at: Vector3) -> Dictionary:
 	var d_star := sqrt(gap * NEAR * DEPTH_STEPS)
 	var zone := "near"
 	if d_star >= ZONE_FAR:
@@ -456,14 +507,13 @@ func _record(a: int, b: int, gap: float, at: Vector3) -> void:
 	var cb_name: String = _col_names[_col[b]]
 	var lo_name: String = ca_name if ca_name <= cb_name else cb_name
 	var hi_name: String = cb_name if ca_name <= cb_name else ca_name
-	_stats["flicker_pairs"] += 1
-	_pairs.append({"zone": zone, "gap_mm": snappedf(gap * 1000.0, 0.01), "d_star_m": snappedf(d_star, 0.1),
+	return {"zone": zone, "gap_mm": snappedf(gap * 1000.0, 0.01), "d_star_m": snappedf(d_star, 0.1),
 		"colour_a": lo_name, "colour_b": hi_name,
 		"owner_a": _own_names[_own[a]], "owner_b": _own_names[_own[b]],
 		"x": snappedf(at.x, 0.01), "y": snappedf(at.y, 0.001), "z": snappedf(at.z, 0.01),
 		"normal": [snappedf(_n[a].x, 0.01), snappedf(_n[a].y, 0.01), snappedf(_n[a].z, 0.01)],
 		"tri_a": a, "tri_b": b,
-		"area_m2": snappedf(minf(_area[a], _area[b]), 0.01)})
+		"area_m2": snappedf(minf(_area[a], _area[b]), 0.01)}
 
 
 ## Lists the triangles whose centre is within _probe_r of _probe: owner node, colour, normal, area and corners.
