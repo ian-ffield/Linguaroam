@@ -10,13 +10,13 @@ whole learning engine is in place: placement test, spaced repetition, n+1
 comprehensible input, weak-spot detection, timers, goals, levels, skill tree
 and map.
 
-Licence: GNU General Public License, version 3 or later (see `LICENSE`). Engine: Godot 4.4 or newer (MIT, compatible with the GPL).
+Licence: GNU General Public License, version 3 or later (see `LICENSE`). Engine: Godot 4.7 (MIT, compatible with the GPL). The project is tested with 4.7.2; older versions are untested.
 
 ---
 
 ## Run it on Ubuntu
 
-### 1. Install Godot 4.4+ (needed)
+### 1. Install Godot 4.7 (needed; tested with 4.7.2)
 
 Pick one:
 
