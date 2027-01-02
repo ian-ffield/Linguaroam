@@ -82,6 +82,10 @@ By default, progress is saved to a JSON file in the user data folder. To use
 SQLite instead, install the **godot-sqlite** add-on (MIT) from the editor's
 AssetLib tab. The app detects it automatically.
 
+The JSON save is replaced only when the new one has been written in full, so a full disk or a crash cannot damage it. A
+copy from the last time the save was opened is kept beside it (`.json.bak`). When the save cannot be read, the game opens
+that copy, says so, and keeps the damaged file as `.json.broken`.
+
 ---
 
 ## Tests
