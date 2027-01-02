@@ -401,11 +401,12 @@ func _to_metres(px: Vector2) -> Vector2:
 	return _centre + (px - _area.size * 0.5) / _scale()
 
 
-## Your position in metres, or null when there is no player yet.
+## Your position in metres, or null when there is no player yet. Inside a building it is the doorstep: the rooms lie
+## far outside the town.
 func _player_at() -> Variant:
 	if _world == null or _world.player == null:
 		return null
-	var pp: Vector3 = _world.player.position
+	var pp: Vector3 = _world.doorstep() if _world.is_inside() else _world.player.position
 	return Vector2(pp.x, pp.z)
 
 

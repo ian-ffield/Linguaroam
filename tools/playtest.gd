@@ -30,6 +30,10 @@ const Obstacles := preload("res://scripts/world/obstacles.gd")
 ##   {"stuck": 1}                          say whether the player overlaps a solid thing (a bad spawn point)
 ##   {"camera": 1}                         write the camera and player positions (debugging views)
 ##   {"leave": 1}                         step out of the building you are in (what F does at the exit)
+##   {"to_thing": "kepsen"}               inside a building, stand at the thing with this id; then {"tap": "interact"} uses it
+##   {"to_till": 1}                       inside a building, stand in front of the person who works there
+##   {"out_door": 1}                      walk out through the door of the room, without pressing a key
+##   {"life": 1}                          write the money, the basket and what you own to report.txt
 ##   {"walk_to": "viktor"}                 stand the player 1.4 m from the NPC with this id (test-only teleport)
 
 var _out := "user://playtest"
@@ -449,6 +453,17 @@ func _do(s: Dictionary) -> void:
 	elif s.has("to_door"):
 		# {"to_door": "Bageriet"}: stand at the door of the first loaded shop whose name or kind contains this (test-only teleport)
 		await _to_door(String(s["to_door"]))
+	elif s.has("to_thing"):
+		_to_thing(String(s["to_thing"]))
+	elif s.has("to_till"):
+		var till := _world_node()
+		var who: Node3D = till.inside_npc()
+		till.player.global_position = who.global_position + Vector3(0, 0.1, 1.6)
+	elif s.has("out_door"):
+		var room := _world_node()
+		room.player.global_position = room.INTERIOR_BASE + Vector3(0, 0.1, float(room.get("_room_depth")) * 0.5 - 0.2)
+	elif s.has("life"):
+		_note("life: %d kr, basket %s, owns %s, stock %s, wears %s" % [Life.kronor, Life.basket.map(func(b): return b["id"]), Life.owned_ids(), Life.stock, Life.worn])
 	elif s.has("walk_to"):
 		await _walk_to(String(s["walk_to"]))
 	elif s.has("stalls"):
@@ -811,3 +826,15 @@ func _mesh_kind(m: Mesh) -> String:
 	if m is SphereMesh:
 		return "sphere r%.2f" % (m as SphereMesh).radius
 	return m.get_class() if m != null else "none"
+
+
+## Stands at a thing in the room, where you stand to use it.
+func _to_thing(id: String) -> void:
+	var world := _world_node()
+	for thing in world.get("_inside_things"):
+		if String(thing["id"]) == id:
+			world.player.cancel_target()
+			world.player.global_position = Vector3(thing["stand"]) + Vector3(0, 0.1, 0)
+			world.player.look_at(Vector3(thing["pos"].x, world.player.global_position.y, thing["pos"].z), Vector3.UP)
+			return
+	_note("no thing called " + id + " here")

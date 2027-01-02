@@ -249,7 +249,7 @@ func _randomize() -> void:
 
 func _done() -> void:
 	look.name = _display_name()
-	Storage.put_doc("character", look)
+	Life.save_look(look)
 	Log.ok("Character saved: %s" % look.name)
 	hide()
 	saved.emit(look)
