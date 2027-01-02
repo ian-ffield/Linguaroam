@@ -18,6 +18,8 @@
 ##  * total hours vs. the FSI estimate for the language
 extends Node
 
+const Dates := preload("res://scripts/core/dates.gd")
+
 signal ticked
 
 const IDLE_LIMIT := 60.0
@@ -129,17 +131,15 @@ func add_spoken_reply() -> void:
 	data.weeks[week].spoken = int(data.weeks[week].spoken) + 1
 
 
+## The date where the player is.
 static func today() -> String:
 	return Time.get_date_string_from_system()
 
 
-## ISO-like week key: "2026-W45" (weeks start on Monday).
-static func week_key(unix: float = -1.0) -> String:
-	var t := Time.get_unix_time_from_system() if unix < 0 else unix
-	var d := Time.get_date_dict_from_unix_time(int(t))
-	var weekday: int = (int(d.weekday) + 6) % 7    # Monday = 0
-	var monday := Time.get_date_dict_from_unix_time(int(t) - weekday * 86400)
-	return "%04d-%02d-%02d" % [monday.year, monday.month, monday.day]
+## This week's key: the date of its Monday, "2026-11-02". It follows from today(), so the day and the week always change
+## together. (The week came from the UTC clock before: in America, Sunday evening counted to the week after.)
+static func week_key() -> String:
+	return Dates.monday_of(today())
 
 
 func total_seconds() -> float:
@@ -165,9 +165,9 @@ func shadowing_this_week() -> float:
 ## Average active minutes per day over the last 7 days.
 func average_minutes_7d() -> float:
 	var sum := 0.0
-	var t := Time.get_unix_time_from_system()
+	var day := today()
 	for i in 7:
-		var key := Time.get_date_string_from_unix_time(int(t) - i * 86400)
+		var key := Dates.days_back(day, i)
 		sum += float(data.get("days", {}).get(key, {}).get(Content.lang, 0.0))
 	return sum / 60.0 / 7.0
 

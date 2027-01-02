@@ -1,7 +1,8 @@
 # LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
 # Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The save file survives damage, an interrupted write and a full disk (scripts/autoload/storage.gd).
+"""The save file survives damage, an interrupted write and a full disk (scripts/autoload/storage.gd). The settings and the
+study clock (settings.gd, clock.gd) are tested in the same run, in two time zones.
 
 Usage:  GODOT=/path/to/godot python3 tools/test_save_file.py
 
@@ -28,11 +29,11 @@ def no_room():
     resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_LIMIT, FILE_LIMIT))
 
 
-def run(extra, limit):
+def run(extra, limit, zone):
     with tempfile.TemporaryDirectory(prefix="linguaroam-save-", ignore_cleanup_errors=True) as tmp:
         saves = os.path.join(tmp, "saves") + "/"
         os.makedirs(saves)
-        env = dict(os.environ, HOME=tmp, XDG_DATA_HOME=os.path.join(tmp, "data"))
+        env = dict(os.environ, HOME=tmp, XDG_DATA_HOME=os.path.join(tmp, "data"), TZ=zone)
         p = subprocess.run([GODOT, "--headless", "--path", ROOT, "--script", "res://tests/save_file_test.gd", "--", "--dir=" + saves, *extra],
                            env=env, capture_output=True, text=True, timeout=120, preexec_fn=no_room if limit else None)
     out = p.stdout + p.stderr
@@ -42,11 +43,14 @@ def run(extra, limit):
 
 def main():
     good = True
-    for what, extra, limit in (("damaged and interrupted saves", [], False), ("a full disk", ["--full-disk"], True)):
+    # At any hour the date differs from the UTC date in one of the first two places, which the study clock must not mind
+    for what, extra, limit, zone in (("saves, settings and the study clock, 12 hours behind UTC", [], False, "Etc/GMT+12"),
+                                     ("saves, settings and the study clock, 14 hours ahead of UTC", [], False, "Etc/GMT-14"),
+                                     ("a full disk", ["--full-disk"], True, "UTC")):
         if limit and os.name == "nt":
             print("skipped: %s (Windows has no file-size limit)" % what)
             continue
-        ok, lines = run(extra, limit)
+        ok, lines = run(extra, limit, zone)
         good = good and ok
         print("\n".join(["%s: %s" % (what, "OK" if ok else "FAILED")] + ["  " + l for l in lines]))
     print("save file: %s" % ("OK" if good else "FAILED"))

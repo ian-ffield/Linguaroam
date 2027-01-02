@@ -4,6 +4,8 @@
 ## User settings, saved to user://settings.cfg (a plain text file you can edit).
 extends Node
 
+const SafeFile := preload("res://scripts/core/safe_file.gd")
+
 signal changed(key: String)
 
 const PATH := "user://settings.cfg"
@@ -85,7 +87,8 @@ func save() -> void:
 	var cfg := ConfigFile.new()
 	for k in values.keys():
 		cfg.set_value("settings", k, values[k])
-	cfg.save(PATH)
+	if not SafeFile.write(PATH, cfg.encode_to_text()):
+		Log.warn("The settings could not be saved. The disk may be full.")
 
 
 ## Looks in common places for Piper (voice) and whisper.cpp (speech recognition).
