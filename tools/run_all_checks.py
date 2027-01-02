@@ -4,7 +4,9 @@
 Usage, from the repository root:  python3 -B tools/run_all_checks.py [--jobs N]
 
 Runs each tools/check_*.py and tools/test_*.py, the data validator, and a
-comparison of each tools/probes/probe_wide*.py output with its baseline.
+comparison of each tools/probes/probe_wide*.py output with its baseline. With Godot
+(the GODOT variable, or godot on the PATH) it also runs the unit tests (tests/run_tests.gd)
+and the scene audit. Every check gets a temporary home folder, so a player's save is never touched.
 Each line of output is one check with a status:
   PASS     the check exited 0 (or the probe output matches its baseline).
   FAIL     the check exited non-zero or timed out, or a probe printed a Traceback.
@@ -20,12 +22,14 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import difflib
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMEOUT = 900
-NEEDS_GODOT_OR_DISPLAY = {"test_scene_audit.py", "test_window_title.py", "check_props.py"}   # check_props reads a play-test report
+NOT_RUN_HERE = {"test_window_title.py": "needs a display", "check_props.py": "needs a play-test report"}
+NEEDS_GODOT = {"test_ingame_talk.py", "test_scene_audit.py"}
 EXTRA_ARGS = {"validate_data.py": ["sv"]}
 KEYWORDS = ("FAIL", "MISS", "NO MEANING", "Error", "Traceback", "failed")
 
@@ -40,10 +44,18 @@ def detail_lines(lines):
     return hits[:15] or [line[:200] for line in lines if line.strip()][-6:]
 
 
-def run_check(path, args):
+def run_check(command, godot):
+    """Runs one check in a home folder of its own, which is removed afterwards."""
+    with tempfile.TemporaryDirectory(prefix="linguaroam-check-", ignore_cleanup_errors=True) as home:
+        env = dict(os.environ, HOME=home, XDG_DATA_HOME=os.path.join(home, "data"), XDG_CONFIG_HOME=os.path.join(home, "config"))
+        if godot:
+            env["GODOT"] = godot
+        return run_command(command, env)
+
+
+def run_command(command, env):
     try:
-        p = subprocess.run([sys.executable, "-B", path, *args], cwd=ROOT,
-                           capture_output=True, text=True, timeout=TIMEOUT)
+        p = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, timeout=TIMEOUT)
     except subprocess.TimeoutExpired:
         return "FAIL", "timed out after %d s" % TIMEOUT, []
     lines = (p.stdout + p.stderr).splitlines()
@@ -83,20 +95,24 @@ def main():
     jobs = max(1, (os.cpu_count() or 2) // 2)
     if "--jobs" in sys.argv[1:-1]:
         jobs = max(1, int(sys.argv[sys.argv.index("--jobs") + 1]))
-    godot = shutil.which("godot") or shutil.which("godot4")
-    print("INFO  godot on PATH: %s" % (godot or "no (in-game tests will be skipped)"))
-    checks = [os.path.join("tools", "validate_data.py")]
+    godot = os.environ.get("GODOT") or shutil.which("godot") or shutil.which("godot4")
+    print("INFO  Godot: %s" % (godot or "not found (set GODOT; the unit tests and in-game tests will be skipped)"))
+    checks = [os.path.join("tests", "run_tests.gd"), os.path.join("tools", "validate_data.py")]
     checks += [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "tools", "check_*.py")))]
     checks += [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "tools", "test_*.py")))]
     probes = sorted(glob.glob(os.path.join(ROOT, "tools", "probes", "probe_wide*.py")))
 
     def one_check(rel):
         name = os.path.basename(rel)
-        if name in NEEDS_GODOT_OR_DISPLAY:
-            return "SKIP", rel, "needs Godot or a display", []
-        if name == "test_ingame_talk.py" and not (godot or os.environ.get("GODOT")):
+        if name in NOT_RUN_HERE:
+            return "SKIP", rel, NOT_RUN_HERE[name], []
+        if (name in NEEDS_GODOT or rel.endswith(".gd")) and not godot:
             return "SKIP", rel, "needs Godot (set GODOT or put it on PATH)", []
-        status, detail, lines = run_check(os.path.join(ROOT, rel), EXTRA_ARGS.get(name, []))
+        if rel.endswith(".gd"):
+            command = [godot, "--headless", "--path", ROOT, "--script", "res://" + rel.replace(os.sep, "/")]
+        else:
+            command = [sys.executable, "-B", os.path.join(ROOT, rel), *EXTRA_ARGS.get(name, [])]
+        status, detail, lines = run_check(command, godot)
         return status, rel, detail, lines
 
     def one_probe(path):

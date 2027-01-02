@@ -26,6 +26,7 @@ is never written) has the summary per CEFR band and every failed or reviewed tra
 Usage: python3 tools/test_curveball_levels.py [report.txt]     exit 0 = no failures, 1 = a failure (the report says which)."""
 import os, re, sys, tempfile, traceback
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_dialogue as td
@@ -490,26 +491,34 @@ def all_scenarios():
     return out
 
 
+def play_step(index):
+    """Plays every scenario at one step of the ladder: [(title, replies, problems, review notes, crashed)]."""
+    profile = TUTOR.profile(CEFR.label_of(index), True, False)
+    out = []
+    for title, who, steps, opts in all_scenarios():
+        try:
+            replies, problems, rev = play(steps, who, profile, opts.get("kw", {}))
+            out.append((title, replies, problems + scenario_checks(opts, replies), rev, False))
+        except Exception:
+            out.append((title, [], ["CRASH: " + traceback.format_exc().strip().split("\n")[-1]], [], True))
+    return out
+
+
 def main():
     scenarios = all_scenarios()
     stats = defaultdict(lambda: {"talks": 0, "fail_talks": 0, "review_talks": 0, "longest": 0, "replies": set(), "crash": 0})
     failures, reviews = [], []
     total = 0
+    # the steps do not depend on each other, so they are played on several cores and gathered in order
+    with ProcessPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) * 2 // 3)) as pool:
+        played = list(pool.map(play_step, range(126)))
     for index in range(126):
         label = CEFR.label_of(index)
-        band = CEFR.band_of(index)
-        profile = TUTOR.profile(label, True, False)
-        b = stats[band]
-        for title, who, steps, opts in scenarios:
+        b = stats[CEFR.band_of(index)]
+        for title, replies, problems, rev, crashed in played[index]:
             total += 1
             b["talks"] += 1
-            try:
-                replies, problems, rev = play(steps, who, profile, opts.get("kw", {}))
-                problems = problems + scenario_checks(opts, replies)
-            except Exception:
-                b["crash"] += 1
-                replies, rev = [], []
-                problems = ["CRASH: " + traceback.format_exc().strip().split("\n")[-1]]
+            b["crash"] += int(crashed)
             b["longest"] = max([b["longest"]] + [TUTOR.word_count(r) for r in replies])
             b["replies"].add(" | ".join(replies))
             if problems:

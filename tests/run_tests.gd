@@ -14,6 +14,7 @@ const LessonPicker := preload("res://scripts/core/lesson_picker.gd")
 const PlacementTest := preload("res://scripts/core/placement.gd")
 const SideTalk := preload("res://scripts/core/side_talk.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const City := preload("res://scripts/world/city.gd")
 
 var passed := 0
 var failed := 0
@@ -28,6 +29,7 @@ func _init() -> void:
 	_test_content_pack()
 	_test_side_talk()
 	_test_dialog_contrast()
+	_test_shop_signs()
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -214,3 +216,31 @@ func _luminance(c: Color) -> float:
 func _channel(v: float) -> float:
 	return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
 
+
+## Every shop name the town can make fits its sign, in each lettering: a name that runs off the board cannot be read.
+func _test_shop_signs() -> void:
+	var names: Array = []
+	for owner in City.SHOP_OWNERS:
+		names.append("Cykelbutiken " + String(owner))
+		for group in City.SHOP_KINDS:
+			for kind in City.SHOP_KINDS[group]:
+				names.append("%s %s" % [String(kind[0]), String(owner)])
+	var off: Array = []
+	for font_path in City.SIGN_FONTS:
+		var font: Font = load(font_path)
+		for name in names:
+			# the boards of the hanging sign, the valance and the fascia: largest lettering, width and height (m)
+			for board in [[36, 1.1, 0.6], [30, 2.4, 0.36], [40, 3.1, 0.72]]:
+				var fit: Array = City._fit_board(name, font_path, board[0], board[1], board[2])
+				var lines: int = String(fit[0]).split("\n").size()
+				var high: float = font.get_height(int(fit[1])) * lines * City.PLATE_PIXEL
+				if City._plate_width(font, String(fit[0]), int(fit[1])) > float(board[1]) or high > float(board[2]):
+					off.append("%s (%s, %.1f m board)" % [name, String(font_path).get_file(), board[1]])
+				if String(fit[0]).replace("\n", " ") != name:
+					off.append("%s: the text was changed" % name)
+	# The blue street plates hold one line, 1.9 m wide
+	var bold: Font = load("res://assets/fonts/FreeSerifBold.ttf")
+	for street in City.STREETS_EW + City.STREETS_NS:
+		if City._plate_width(bold, street, City._fit_plate(street, "res://assets/fonts/FreeSerifBold.ttf", 30, 1.9)) > 1.9:
+			off.append("%s (street plate)" % street)
+	check(off.is_empty(), "%d of %d shop names run off their sign, e.g. %s" % [off.size(), names.size() * City.SIGN_FONTS.size() * 3, ", ".join(off.slice(0, 3))])
