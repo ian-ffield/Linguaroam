@@ -540,7 +540,9 @@ static func _roof_gable(g, panes, edge: Vector3, n: Vector3, t: Vector3, w: floa
 		var hi: Color = col.lightened(0.05)
 		g.face4(foot - t * hw, foot + t * hw, ridge + t * hw, ridge - t * hw, slope_n, lo, lo, hi, hi)
 		# The gutter along the eaves
-		g.box(foot - o * 0.06 + up * -0.05, _ws(t, n, w, 0.14, 0.12), ZINC.darkened(0.2))
+		# The gutter top sat 2 cm above the eave, in the same plane as another surface, so the two flickered.
+		# It is raised 8 cm: the scan (tools/zfight_scan.tscn) no longer pairs them.
+		g.box(foot - o * 0.06 + up * 0.03, _ws(t, n, w, 0.14, 0.12), ZINC.darkened(0.2))
 	# Gable walls at both ends
 	for end in [-1.0, 1.0]:
 		var e: Vector3 = t * (float(end) * hw)
