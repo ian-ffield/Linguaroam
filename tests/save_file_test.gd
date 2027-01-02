@@ -30,6 +30,8 @@ func _initialize() -> void:
 		_test_damaged()
 		_test_interrupted()
 		_test_slots()
+		_test_settings()
+		_test_clock()
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -147,6 +149,35 @@ func _test_slots() -> void:
 	s.wipe()
 	check(s.get_doc("learner").is_empty() and not FileAccess.file_exists(path("default", ".bak")), "wiping a save wipes its copy")
 	s.free()
+
+
+## The settings file (in the temporary home folder that tools/test_save_file.py sets).
+func _test_settings() -> void:
+	var s: Node = load("res://scripts/autoload/settings.gd").new()
+	s.set_value("learner_name", "Åsa \"Ö\"")
+	s.set_value("daily_goal_minutes", 35)
+	s.free()
+	s = load("res://scripts/autoload/settings.gd").new()
+	s.load_settings()
+	check(s.get_value("learner_name") == "Åsa \"Ö\"" and int(s.get_value("daily_goal_minutes")) == 35, "the settings are read back as they were saved")
+	check(int(s.get_value("text_size")) == 18, "a setting nobody changed keeps its default")
+	s.free()
+
+
+## The study clock: today is always one of the days of this week, and the average covers the last seven days.
+func _test_clock() -> void:
+	var c: Node = load("res://scripts/autoload/clock.gd").new()
+	var lang: String = root.get_node("Content").lang
+	var days := {}
+	for i in 8:
+		days[c.Dates.days_back(c.today(), i)] = {lang: 600.0 if i < 7 else 99999.0}
+	c.data = {"total": {lang: 4200.0}, "days": days, "kinds": {}, "weeks": {}, "native": {}}
+	check(is_equal_approx(c.average_minutes_7d(), 10.0), "ten minutes on each of seven days is an average of ten (got %.2f)" % c.average_minutes_7d())
+	var ago := int((Time.get_unix_time_from_datetime_string(c.today()) - Time.get_unix_time_from_datetime_string(c.week_key())) / 86400)
+	check(ago >= 0 and ago <= 6, "today (%s) is in this week (%s)" % [c.today(), c.week_key()])
+	c.add_spoken_reply()
+	check(c.spoken_this_week() == 1, "a spoken reply counts to this week")
+	c.free()
 
 
 func _test_full_disk() -> void:

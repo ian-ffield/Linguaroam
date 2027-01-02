@@ -14,6 +14,7 @@ const LessonPicker := preload("res://scripts/core/lesson_picker.gd")
 const PlacementTest := preload("res://scripts/core/placement.gd")
 const SideTalk := preload("res://scripts/core/side_talk.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const Dates := preload("res://scripts/core/dates.gd")
 const City := preload("res://scripts/world/city.gd")
 
 var passed := 0
@@ -30,6 +31,7 @@ func _init() -> void:
 	_test_side_talk()
 	_test_dialog_contrast()
 	_test_shop_signs()
+	_test_dates()
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -244,3 +246,18 @@ func _test_shop_signs() -> void:
 		if City._plate_width(bold, street, City._fit_plate(street, "res://assets/fonts/FreeSerifBold.ttf", 30, 1.9)) > 1.9:
 			off.append("%s (street plate)" % street)
 	check(off.is_empty(), "%d of %d shop names run off their sign, e.g. %s" % [off.size(), names.size() * City.SIGN_FONTS.size() * 3, ", ".join(off.slice(0, 3))])
+
+
+## The study clock's weeks: Monday to Sunday, across months, years, leap days and the nights the clocks change.
+func _test_dates() -> void:
+	for case in [["2027-01-03", "2026-12-28"], ["2027-01-04", "2027-01-04"], ["2027-01-01", "2026-12-28"], ["2028-03-01", "2028-02-28"],
+			["2026-03-29", "2026-03-23"], ["2026-10-25", "2026-10-19"], ["2026-11-01", "2026-10-26"]]:
+		check(Dates.monday_of(case[0]) == case[1], "the week of %s starts on %s (got %s)" % [case[0], case[1], Dates.monday_of(case[0])])
+	check(Dates.days_back("2028-03-01", 1) == "2028-02-29" and Dates.days_back("2027-03-01", 1) == "2027-02-28", "the day before 1 March, in a leap year and not")
+	check(Dates.days_back("2027-01-03", 0) == "2027-01-03" and Dates.days_back("2027-01-03", 6) == "2026-12-28", "seven days, today included, reach back to the Monday")
+	# a whole year of days: each week has seven days, and every one of them gives the same Monday
+	var weeks := {}
+	for i in 364:
+		var monday: String = Dates.monday_of(Dates.days_back("2027-01-03", i))
+		weeks[monday] = int(weeks.get(monday, 0)) + 1
+	check(weeks.size() == 52 and weeks.values().all(func(n: int) -> bool: return n == 7), "52 weeks of seven days")

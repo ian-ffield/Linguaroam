@@ -11,6 +11,8 @@
 ## save as it was when the slot was last opened; it is used when the save itself cannot be read.
 extends Node
 
+const SafeFile := preload("res://scripts/core/safe_file.gd")
+
 signal save_failed          # a save could not be written (sent once, until a save works again)
 
 var folder := "user://"     # where the saves are; the tests use a folder of their own
@@ -57,7 +59,7 @@ func _open_json() -> void:
 	if found is Dictionary:
 		_docs = found
 		if not _docs.is_empty():
-			_write(_json_path + ".bak", JSON.stringify(_docs))
+			SafeFile.write(_json_path + ".bak", JSON.stringify(_docs), two_step_replace)
 		return
 	if there:
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(_json_path), ProjectSettings.globalize_path(_json_path + ".broken"))
@@ -197,31 +199,9 @@ func wipe() -> void:
 func _flush() -> void:
 	if _json_path == "":
 		return
-	if _write(_json_path, JSON.stringify(_docs)):
+	if SafeFile.write(_json_path, JSON.stringify(_docs), two_step_replace):
 		_failing = false
 	elif not _failing:
 		_failing = true
 		Log.error("Could not write the save file. The last good save is kept: %s" % ProjectSettings.globalize_path(_json_path))
 		save_failed.emit()
-
-
-## Writes a whole file, or leaves the one that is there alone. Returns false when it could not be written.
-func _write(path: String, text: String) -> bool:
-	var tmp := path + ".tmp"
-	var bytes := text.to_utf8_buffer()
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_buffer(bytes)
-	f.close()
-	# A full disk does not always show as an error while writing, so the finished file is measured
-	f = FileAccess.open(tmp, FileAccess.READ)
-	var whole := f != null and f.get_length() == bytes.size()
-	f = null
-	var to := ProjectSettings.globalize_path(path)
-	if not whole:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
-		return false
-	if two_step_replace and FileAccess.file_exists(path):
-		DirAccess.remove_absolute(to)
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), to) == OK
