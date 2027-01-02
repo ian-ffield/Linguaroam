@@ -68,7 +68,7 @@ func _init() -> void:
 	col.add_child(quit)
 	_click = AudioStreamPlayer.new()
 	_click.stream = Sfx.get_stream("click")
-	_click.volume_db = linear_to_db(maxf(0.01, float(Settings.get_value("sfx_volume")) * 0.6))
+	_click.volume_db = Settings.db(float(Settings.get_value("sfx_volume")) * 0.6)
 	add_child(_click)
 
 

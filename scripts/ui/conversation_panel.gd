@@ -1540,8 +1540,9 @@ func _refresh_header() -> void:
 func _close() -> void:
 	_hide_tip()
 	Voice.stop()
-	if Voice.recording:
-		Voice.stop_and_transcribe()
+	Voice.cancel_recording()
+	_speak_btn.text = "Start speaking"
+	_speak_btn.disabled = not Voice.stt_ready()
 	visible = false
 	Clock.activity = "explore"
 	Learner.save()

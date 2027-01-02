@@ -1255,7 +1255,7 @@ func _swap_music(path: String) -> void:
 ## Music volume in dB: quieter than the voices, and quieter still while
 ## someone is speaking (so you can hear every word).
 func _music_db() -> float:
-	var v := linear_to_db(maxf(0.01, float(Settings.get_value("music_volume")))) - 22.0
+	var v := Settings.db(float(Settings.get_value("music_volume"))) - 22.0
 	return v - 8.0 if Voice.speaking else v
 
 

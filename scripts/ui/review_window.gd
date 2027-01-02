@@ -78,7 +78,7 @@ func _init() -> void:
 	_buttons = HBoxContainer.new()
 	body.add_child(_buttons)
 	Voice.transcription_ready.connect(_on_transcription)
-	close_requested.connect(func(): Clock.activity = "explore")
+	visibility_changed.connect(_on_closed)
 
 
 func start(bedtime: bool = false) -> void:
@@ -203,7 +203,19 @@ func _toggle_speak() -> void:
 		_speak.text = "Stop"
 
 
-func _on_transcription(text: String, ok: bool, _msg: String) -> void:
-	if visible and ok:
-		_answer.text = text
-		_check(text, true)
+func _on_transcription(text: String, ok: bool, msg: String) -> void:
+	if not visible:
+		return
+	if not ok:
+		_feedback.text = msg
+		return
+	_answer.text = text
+	_check(text, true)
+
+
+## However the window is closed, the microphone goes off and the lesson is over.
+func _on_closed() -> void:
+	if not visible:
+		Voice.cancel_recording()
+		_speak.text = "Say it"
+		Clock.activity = "explore"
