@@ -188,6 +188,7 @@ const SOIL := Color("#5B4030")
 const ROPE := Color("#C9B37E")
 const SIGN_FONTS := ["res://assets/fonts/FreeSerifBold.ttf", "res://assets/fonts/FreeSerifItalic.ttf",
 	"res://assets/fonts/FreeMono.ttf"]
+const PLATE_PIXEL := 0.0072     # metres per pixel of lettering on signs and plates
 const GOLD_LEAF := Color("#E3B84F")     # gold lettering, as on an old shop window
 const SIGN_DARK := Color("#23262B")     # the dark fascia behind gold lettering
 const ASPHALT := Color("#4A4D55")
@@ -2215,22 +2216,17 @@ func _shop_sign(g: Geo, plates: Array, rng: RandomNumberGenerator, edge: Vector3
 	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), p + n * 0.2), ink, size, font])
 
 
-## The way a sign that hangs along the street faces: its text runs out from the wall.
-func _sign_face(n: Vector3, t: Vector3) -> Vector3:
-	return t if (t.z * n.x - t.x * n.z) > 0.0 else -t
-
-
 ## A sign hanging out from the wall on a bracket, so it can be read from along the street.
 func _hanging_sign(g: Geo, plates: Array, rng: RandomNumberGenerator, edge: Vector3, n: Vector3, t: Vector3, text: String, font: String) -> void:
 	var board := Color(String(SIGN_BOARDS[rng.randi() % SIGN_BOARDS.size()]))
 	var ink := Color("#FFFDF5") if board.get_luminance() < 0.5 else Color("#2B2B2B")
-	var face := _sign_face(n, t)
 	# The bracket lies on top of the board (3.2 m): with its top level with the board's, the two flickered
 	g.box(edge + n * 0.35 + Vector3.UP * 3.205, _wall_size(t, n, 0.05, 0.7, 0.05), FRAME, true)
 	var hang := edge + n * 0.7 + Vector3.UP * 2.9
 	g.box(hang, _wall_size(t, n, 0.08, 1.3, 0.6), board, true)
-	var size := _fit_plate(text, font, 36, 1.1)
-	plates.append([text, Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)), hang + face * 0.08), ink, size, font])
+	var fit := _fit_board(text, font, 36, 1.1, 0.56)
+	for side: Vector3 in [t, -t]:      # the name is on both sides, for people coming from either way
+		plates.append([fit[0], Transform3D(Basis(Vector3.UP, atan2(side.x, side.z)), hang + side * 0.08), ink, fit[1], font])
 
 
 ## Gold lettering on a dark fascia above the door, the way old shops are lettered.
@@ -2281,11 +2277,26 @@ static func _fit_plate(text: String, font: String, top: int, max_m: float) -> in
 	return size
 
 
+## The lettering for a sign board `max_m` wide and `max_h` high: [the text, its size]. A name that must shrink to fit on
+## one line goes on two, broken at its first space, when the letters can then be larger.
+static func _fit_board(text: String, font: String, top: int, max_m: float, max_h: float) -> Array:
+	var size := _fit_plate(text, font, top, max_m)
+	var gap := text.find(" ")
+	if size == top or gap < 0:
+		return [text, size]
+	var two := text.substr(0, gap) + "\n" + text.substr(gap + 1)
+	var f: Font = load(font)
+	var size_two := _fit_plate(two, font, top, max_m)
+	while size_two > 14 and f.get_height(size_two) * 2.0 * PLATE_PIXEL > max_h:
+		size_two -= 2
+	return [two, size_two] if size_two > size or _plate_width(f, text, size) > max_m else [text, size]
+
+
 static func _plate_width(f: Font, text: String, size: int) -> float:
 	var widest: float = 0.0
 	for line in text.split("\n"):
 		widest = maxf(widest, f.get_string_size(String(line), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
-	return widest * 0.0072
+	return widest * PLATE_PIXEL
 
 
 ## The street names on the plates, and the business names on the shop signs, as
@@ -2296,7 +2307,7 @@ func _add_plates(root: Node3D, plates: Array) -> void:
 		var label := Label3D.new()
 		label.text = String(pl[0])
 		label.font_size = int(pl[3]) if pl.size() > 3 else 30
-		label.pixel_size = 0.0072
+		label.pixel_size = PLATE_PIXEL
 		label.modulate = pl[2] if pl.size() > 2 else Color.WHITE
 		label.outline_size = 0
 		# Opaque in the depth prepass, so the lettering does not flicker against its board (0.9.52)

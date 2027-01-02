@@ -102,6 +102,15 @@ godot --headless --path . --import                        # first time only
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
+To run every automated check, those tests included (about a minute):
+
+```bash
+GODOT=/path/to/godot python3 -B tools/run_all_checks.py
+```
+
+Each check gets a temporary home folder, so your own save is not touched. `test_geometry.py` and `test_body.py` need
+numpy. Without numpy or Godot the checks that need them are skipped, and the output names them.
+
 The tests cover text matching, the spaced-repetition scheduler, the answer
 checker (spelling, en/ett, word order, missing words), the n+1 picker and the
 adaptive placement test.
