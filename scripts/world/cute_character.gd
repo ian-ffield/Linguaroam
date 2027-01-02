@@ -55,6 +55,8 @@ static var _blob_mesh: PlaneMesh = null
 static var _mesh_cache := {}    # shape and sizes -> mesh: most parts are the same from one character to the next
 
 var walking := false
+var pose_every := 0.0       # seconds between two movements of the body: 0 is every frame (traffic.gd sets more for people far off)
+var _pose_wait := 0.0
 var anim_speed := 1.0
 var mood := "kind"
 var pose := ""                  # "" = standing; see _targets() for the poses
@@ -275,7 +277,11 @@ func _walk_height() -> float:
 
 ## One frame of the pose, the limbs easing towards their targets.
 func _process(delta: float) -> void:
-	_pose(delta, minf(1.0, delta * 7.0))
+	_pose_wait += delta
+	if _pose_wait < pose_every:
+		return
+	_pose(_pose_wait, minf(1.0, _pose_wait * 7.0))
+	_pose_wait = 0.0
 
 
 ## Turns the figure by `angle` radians, kept: the pose eases towards the turn it is given, so a turn made by hand (the

@@ -1595,8 +1595,9 @@ func _bed_alive(mine: int) -> bool:
 	return pose == "tuck" or pose == "sleep"
 
 
-## Tidies up after the bed sequence: no Zzz label, and the covers lie back at the foot.
-func _bed_end(cover: MeshInstance3D, folded: Vector3) -> void:
+## Tidies up after the bed sequence: no Zzz label, and the covers lie back at the foot. The covers have no type here: they
+## are gone when you left the room in your sleep, and Godot refuses a freed object for a typed argument.
+func _bed_end(cover, folded: Vector3) -> void:
 	_clear_zzz()
 	if cover != null and is_instance_valid(cover):
 		cover.position = folded

@@ -29,17 +29,24 @@ def no_room():
     resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_LIMIT, FILE_LIMIT))
 
 
-def run(script, extra, limit, zone):
+def run(script, extra, limit, zone, seconds=120):
     """Runs tests/<script> headless with a folder of its own. Returns whether it passed, and its lines worth showing."""
     with tempfile.TemporaryDirectory(prefix="linguaroam-save-", ignore_cleanup_errors=True) as tmp:
         saves = os.path.join(tmp, "saves") + "/"
         os.makedirs(saves)
         env = dict(os.environ, HOME=tmp, XDG_DATA_HOME=os.path.join(tmp, "data"), TZ=zone)
         p = subprocess.run([GODOT, "--headless", "--path", ROOT, "--script", "res://tests/" + script, "--", "--dir=" + saves, *extra],
-                           env=env, capture_output=True, text=True, timeout=120, preexec_fn=no_room if limit else None)
+                           env=env, capture_output=True, text=True, timeout=seconds, preexec_fn=no_room if limit else None)
     out = p.stdout + p.stderr
     ok = p.returncode == 0 and " passed, 0 failed" in out and "SCRIPT ERROR" not in out
-    return ok, [l for l in out.splitlines() if l.startswith("FAIL:") or "SCRIPT ERROR" in l or " passed, " in l]
+    lines, shown = out.splitlines(), []
+    for i, l in enumerate(lines):
+        if "SCRIPT ERROR" in l:
+            step = next((s for s in reversed(lines[:i]) if s.startswith("STEP ")), "")
+            shown.append(" ".join([l, *lines[i + 1:i + 2], step]))       # the error, its place in the code, what was being done
+        elif l.startswith("FAIL:") or " passed, " in l:
+            shown.append(l)
+    return ok, shown
 
 
 def main():
