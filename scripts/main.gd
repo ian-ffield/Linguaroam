@@ -140,6 +140,8 @@ func _boot() -> void:
 	_check_gpu(first_run)
 	_console_text.get_parent().visible = Settings.get_value("show_console_on_load")
 	await _step(0.15)
+	Storage.save_failed.connect(func() -> void:
+		_toast_show("Your progress could not be saved. The disk may be full. Your last good save is kept.", 12.0))
 	Storage.open()
 	await _step(0.25)
 	if not Content.load_language(Settings.get_value("target_language")):
@@ -290,6 +292,8 @@ func _finish_loading() -> void:
 	if Progress.new_day_today and Learner.has_placement():
 		Progress.new_day_today = false
 		_toast_show("New daily missions · Nya dagliga uppdrag. Press G for Goals and missions.", 7.0)
+	if Storage.recovered != "":
+		_toast_show(Storage.recovered, 15.0)     # last, so no other message takes its place
 
 
 func _build_loading_screen() -> void:
@@ -1318,7 +1322,10 @@ func _play_slot(slot_name: String) -> void:
 	if slot_name == Storage.slot:
 		return
 	_switch_slot(slot_name, false)
-	_toast_show("Playing %s." % Storage.slot_label(slot_name), 3.0)
+	if Storage.recovered != "":
+		_toast_show(Storage.recovered, 15.0)
+	else:
+		_toast_show("Playing %s." % Storage.slot_label(slot_name), 3.0)
 
 
 ## The rows of the Save slots window: each save, and whether it is the one you are playing.

@@ -1,0 +1,57 @@
+# LinguaRoam, free software. Copyright (C) 2026 LinguaRoam contributors.
+# Licensed under the GNU General Public License, version 3 or later. See the LICENSE file.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The save file survives damage, an interrupted write and a full disk (scripts/autoload/storage.gd).
+
+Usage:  GODOT=/path/to/godot python3 tools/test_save_file.py
+
+Runs tests/save_file_test.gd headless with a temporary folder for the saves and for the home folder, so no real save is
+read or written. The full disk is a limit on how large a file may grow: a write fails partway, as it does on a disk with
+no room left. Windows has no such limit, so that part is left out there.
+Exit code 0 = all good, 1 = a check failed.
+"""
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GODOT = os.environ.get("GODOT") or shutil.which("godot") or shutil.which("godot4") or os.path.expanduser("~/Downloads/Godot_v4.7.2-stable_linux.x86_64")
+FILE_LIMIT = 8192       # bytes: more than the small saves in the test, less than the large ones
+
+
+def no_room():
+    import resource
+    signal.signal(signal.SIGXFSZ, signal.SIG_IGN)       # the write returns an error instead of ending the program
+    resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_LIMIT, FILE_LIMIT))
+
+
+def run(extra, limit):
+    with tempfile.TemporaryDirectory(prefix="linguaroam-save-", ignore_cleanup_errors=True) as tmp:
+        saves = os.path.join(tmp, "saves") + "/"
+        os.makedirs(saves)
+        env = dict(os.environ, HOME=tmp, XDG_DATA_HOME=os.path.join(tmp, "data"))
+        p = subprocess.run([GODOT, "--headless", "--path", ROOT, "--script", "res://tests/save_file_test.gd", "--", "--dir=" + saves, *extra],
+                           env=env, capture_output=True, text=True, timeout=120, preexec_fn=no_room if limit else None)
+    out = p.stdout + p.stderr
+    ok = p.returncode == 0 and " passed, 0 failed" in out and "SCRIPT ERROR" not in out
+    return ok, [l for l in out.splitlines() if l.startswith("FAIL:") or "SCRIPT ERROR" in l or " passed, " in l]
+
+
+def main():
+    good = True
+    for what, extra, limit in (("damaged and interrupted saves", [], False), ("a full disk", ["--full-disk"], True)):
+        if limit and os.name == "nt":
+            print("skipped: %s (Windows has no file-size limit)" % what)
+            continue
+        ok, lines = run(extra, limit)
+        good = good and ok
+        print("\n".join(["%s: %s" % (what, "OK" if ok else "FAILED")] + ["  " + l for l in lines]))
+    print("save file: %s" % ("OK" if good else "FAILED"))
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
