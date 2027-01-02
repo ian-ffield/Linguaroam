@@ -348,6 +348,50 @@ func _do(s: Dictionary) -> void:
 							var hcs := chs[hidx] as CollisionShape3D
 							var hsz: String = str(hcs.shape.get("size")) if hcs.shape.get("size") != null else hcs.shape.get_class()
 							_note("    hit child %s at %s size %s" % [str(hcs.name), str(hcs.global_position), hsz])
+	elif s.has("walk_past"):
+		# {"walk_past": [[x, z], ...]}: test-only. Walks the real player on foot past each point from all four sides (+z, -z, +x, -x),
+		# in five lanes across it (-0.6 to +0.6 m). A lane gets past when the body reaches 1.0 m beyond the point on the far side.
+		# A point is passable if any lane from any side gets past. "no move" means the body could not move at all from its start.
+		var wbody := get_tree().root.find_child("Player", true, false) as CharacterBody3D
+		if wbody == null:
+			_note("walk_past: NOT FOUND (no player body)")
+		else:
+			var wspace := wbody.get_world_3d().direct_space_state
+			for pt in s["walk_past"]:
+				var wx := float(pt[0])
+				var wz := float(pt[1])
+				var found_lane := ""
+				var tried := 0
+				for axis in ["z", "x"]:
+					for d in [1.0, -1.0]:
+						for off in [-0.6, -0.3, 0.0, 0.3, 0.6]:
+							tried += 1
+							var sx: float = (wx + off) if axis == "z" else (wx - 2.0 * d)
+							var sz: float = (wz - 2.0 * d) if axis == "z" else (wz + off)
+							var yaw: float = (PI if d > 0.0 else 0.0) if axis == "z" else (-PI * 0.5 if d > 0.0 else PI * 0.5)
+							var label := "%s%s" % ["+" if d > 0.0 else "-", axis]
+							var wrq := PhysicsRayQueryParameters3D.create(Vector3(sx, 1.0, sz), Vector3(sx, -3.0, sz))
+							wrq.exclude = [wbody.get_rid()]
+							wrq.collision_mask = wbody.collision_mask
+							var wrh := wspace.intersect_ray(wrq)
+							var wfloor: float = (wrh["position"] as Vector3).y if not wrh.is_empty() else 0.0
+							wbody.global_position = Vector3(sx, wfloor + 0.05, sz)
+							wbody.rotation.y = yaw
+							wbody.velocity = Vector3.ZERO
+							await get_tree().create_timer(0.4).timeout
+							var st := wbody.global_position
+							Input.action_press("move_forward")
+							await get_tree().create_timer(1.2).timeout
+							Input.action_release("move_forward")
+							await get_tree().create_timer(0.2).timeout
+							var pp := wbody.global_position
+							var got: bool = ((pp.z - wz) * d >= 1.0) if axis == "z" else ((pp.x - wx) * d >= 1.0)
+							var moved := st.distance_to(pp)
+							var status := "past" if got else ("no move" if moved < 0.05 else "stopped")
+							_note("  walk %s lane %s: %s, moved %.2f m (end %.2f %.2f)" % [label, str(off), status, moved, pp.x, pp.z])
+							if got and found_lane == "":
+								found_lane = "%s lane %s" % [label, str(off)]
+				_note("walk %.3f %.3f %s" % [wx, wz, ("passable: " + found_lane) if found_lane != "" else ("BLOCKED in all %d lanes" % tried)])
 	elif s.has("stuck"):
 		# {"stuck": 1}: say whether the player's body overlaps a solid thing right now (a bad spawn point)
 		var body := get_tree().root.find_child("Player", true, false) as CharacterBody3D
