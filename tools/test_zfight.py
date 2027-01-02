@@ -89,7 +89,31 @@ def validate(doc):
     if doc.get("stats", {}).get("flicker_pairs") != len(findings):
         problems.append("stats say %s flicker pairs, the findings list %d"
                         % (doc.get("stats", {}).get("flicker_pairs"), len(findings)))
+    if any("visible" in f for f in findings):
+        seen = [f for f in findings if f.get("visible")]
+        if doc.get("stats", {}).get("visible_pairs") != len(seen):
+            problems.append("stats say %s visible pairs, the findings have %d"
+                            % (doc.get("stats", {}).get("visible_pairs"), len(seen)))
+        vg = {}
+        for f in seen:
+            key = "%s | %s | %s" % (f["zone"], f["colour_a"], f["colour_b"])
+            vg[key] = vg.get(key, 0) + 1
+        if doc.get("visible_groups", {}) != vg:
+            problems.append("visible_groups do not match the visible findings")
     return problems
+
+
+def with_visibility(doc, flags):
+    """Sets each finding's visible flag, and the visible count and groups the scan writes."""
+    groups = {}
+    for f, v in zip(doc["findings"], flags):
+        f["visible"] = v
+        if v:
+            key = "%s | %s | %s" % (f["zone"], f["colour_a"], f["colour_b"])
+            groups[key] = groups.get(key, 0) + 1
+    doc["visible_groups"] = groups
+    doc["stats"]["visible_pairs"] = sum(1 for v in flags if v)
+    return doc
 
 
 def test_zone_rule():
@@ -117,6 +141,23 @@ def test_same_colour_is_caught():
              any("not a flicker" in p for p in validate(make_doc([finding(0.0, "#D6D0C2", "#D6D0C2")]))))]
 
 
+def test_consistent_visibility_passes():
+    doc = with_visibility(make_doc([finding(0.0), finding(1.0, "#493222", "#9D978D")]), [True, False])
+    return [("consistent visible flags and counts have no problems", validate(doc) == [])]
+
+
+def test_visible_count_mismatch_is_caught():
+    doc = with_visibility(make_doc([finding(0.0), finding(1.0, "#493222", "#9D978D")]), [True, False])
+    doc["stats"]["visible_pairs"] = 2
+    return [("a wrong visible count is caught", any("visible pairs" in p for p in validate(doc)))]
+
+
+def test_visible_group_mismatch_is_caught():
+    doc = with_visibility(make_doc([finding(0.0), finding(0.0)]), [True, False])
+    doc["visible_groups"] = {next(iter(doc["visible_groups"])): 2}
+    return [("a visible group that overcounts is caught", any("visible_groups" in p for p in validate(doc)))]
+
+
 def test_group_total_is_caught():
     doc = make_doc([finding(0.0), finding(0.0)])
     key = next(iter(doc["groups"]))
@@ -134,7 +175,8 @@ def main():
     results = []
     for test in (test_zone_rule, test_consistent_document_passes, test_wrong_zone_is_caught,
                  test_gap_over_limit_is_caught, test_same_colour_is_caught, test_group_total_is_caught,
-                 test_stats_total_is_caught):
+                 test_stats_total_is_caught, test_consistent_visibility_passes,
+                 test_visible_count_mismatch_is_caught, test_visible_group_mismatch_is_caught):
         results.extend(test())
     if len(sys.argv) > 1:
         with open(sys.argv[1], encoding="utf-8") as fh:

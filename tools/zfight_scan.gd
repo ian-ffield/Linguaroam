@@ -29,6 +29,10 @@ const ZONE_NEAR := 100.0
 const ZONE_MID := 220.0
 const ZONE_FAR := 460.0
 const DEPTH_STEPS := 16777216.0   # 2^24
+const VIS_LIFT := 0.02           # the visibility ray starts this far in front of the face (m), clear of its own plane
+const VIS_RANGE := 40.0          # rays that test a face reach this far (m): a room is shallower than this, a street is not
+const VIS_TILT := 0.5            # cosine of the tilt of the side rays from the normal (60 degrees)
+const VIS_GROUND := -0.5         # a normal pointing more down than this faces the ground: a camera above never sees it
 
 var world: Node3D
 var out_path := "zfight.json"
@@ -42,7 +46,7 @@ var _col_lookup := {}
 var _own_names: Array = []
 var _own_lookup := {}
 var _stats := {"triangles": 0, "box_meshes": 0, "array_meshes": 0, "meshes_not_scanned": 0,
-	"same_colour_coplanar_pairs": 0, "flicker_pairs": 0}
+	"same_colour_coplanar_pairs": 0, "flicker_pairs": 0, "visible_pairs": 0}
 var _pairs: Array = []
 var _probe := Vector3.ZERO
 var _probe_r := -1.0
@@ -79,8 +83,53 @@ func _run() -> void:
 	_find_pairs()
 	print("zfight: %d flicker pairs, %d same-colour coplanar pairs, in %d ms" % [_stats["flicker_pairs"],
 		_stats["same_colour_coplanar_pairs"], Time.get_ticks_msec() - t1])
+	await _classify_visibility()
 	_write()
 	get_tree().quit(0)
+
+
+## Marks each pair visible or hidden. A camera sees a face only from its front, so a pair is visible when its normal points
+## up or sideways and no triangle lies within VIS_RANGE in front of it. The ray is tested against every scanned triangle:
+## the scene's own colliders are not enough, because house walls are drawn without them.
+func _classify_visibility() -> void:
+	await get_tree().physics_frame
+	var body := StaticBody3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(_p)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	world.add_child(body)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := world.get_world_3d().direct_space_state
+	for f in _pairs:
+		var n := Vector3(f["normal"][0], f["normal"][1], f["normal"][2])
+		var at := Vector3(f["x"], f["y"], f["z"])
+		var seen := false
+		if n.y >= VIS_GROUND:
+			seen = _sees(space, at, n.normalized())
+		f["visible"] = seen
+		if seen:
+			_stats["visible_pairs"] += 1
+	print("zfight: %d of %d flicker pairs are visible" % [_stats["visible_pairs"], _pairs.size()])
+
+
+## True when some ray from just in front of the face reaches VIS_RANGE unobstructed: the ray straight out, or one of eight
+## rays tilted from it. A face at the back of a room is blocked on every side; a face on a street is not.
+func _sees(space: PhysicsDirectSpaceState3D, at: Vector3, n: Vector3) -> bool:
+	var start := at + n * VIS_LIFT
+	var t1: Vector3 = n.cross(Vector3.UP) if absf(n.y) < 0.9 else n.cross(Vector3.RIGHT)
+	t1 = t1.normalized()
+	var t2 := n.cross(t1)
+	var dirs: Array = [n]
+	for k in range(8):
+		var a := TAU * float(k) / 8.0
+		dirs.append(n * VIS_TILT + (t1 * cos(a) + t2 * sin(a)) * sqrt(1.0 - VIS_TILT * VIS_TILT))
+	for d in dirs:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + d * VIS_RANGE)).is_empty():
+			return true
+	return false
 
 
 ## Builds every chunk of the city synchronously, so the whole grid is in the scene for the scan (as in the audit).
@@ -441,9 +490,15 @@ func _write() -> void:
 			groups[key] = {"pairs": 0, "area_m2": 0.0}
 		groups[key]["pairs"] += 1
 		groups[key]["area_m2"] = snappedf(float(groups[key]["area_m2"]) + float(f["area_m2"]), 0.01)
+	var visible_groups := {}
+	for f in _pairs:
+		if not f["visible"]:
+			continue
+		var vkey: String = "%s | %s | %s" % [f["zone"], f["colour_a"], f["colour_b"]]
+		visible_groups[vkey] = int(visible_groups.get(vkey, 0)) + 1
 	var doc := {"near_m": NEAR, "max_gap_m": MAX_GAP, "zone_limits_m": [ZONE_NEAR, ZONE_MID, ZONE_FAR],
 		"graphics_quality": Settings.get_value("graphics_quality"), "stats": _stats, "groups": groups,
-		"findings": _pairs}
+		"visible_groups": visible_groups, "findings": _pairs}
 	var fh := FileAccess.open(out_path, FileAccess.WRITE)
 	fh.store_string(JSON.stringify(doc, "  "))
 	print("zfight: wrote %d flicker pairs in %d groups to %s" % [_pairs.size(), groups.size(), out_path])

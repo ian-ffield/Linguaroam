@@ -169,7 +169,9 @@ static func house(g, panes, glass, p: Dictionary) -> void:
 	if detail >= 1:
 		# The stone course at the foot of the wall, open at the door
 		var gap: float = 1.08 if stoop else 0.78
-		var run: float = hw - gap
+		# The outer end stops 2 cm short of the house corner. At the block edge it shared a plane with a face of the same
+		# kerb colour, and the scan found the pair flickering from the street (1,100 visible pairs, tools/zfight_scan.gd).
+		var run: float = hw - gap - 0.02
 		if run > 0.3:
 			for end in [-1.0, 1.0]:
 				var mid: float = float(end) * (gap + run * 0.5)
