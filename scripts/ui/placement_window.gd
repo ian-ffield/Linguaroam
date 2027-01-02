@@ -48,6 +48,7 @@ func _init() -> void:
 	_answer_row = HBoxContainer.new()
 	body.add_child(_answer_row)
 	_answer = LineEdit.new()
+	_answer.keep_editing_on_text_submit = true      # Enter sends the answer, and the next one can be typed at once
 	_answer.placeholder_text = "Type the Swedish word (or leave empty if you don't know)"
 	_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_answer.text_submitted.connect(func(_t): _submit_typed())
@@ -94,8 +95,10 @@ func start(level_test: bool = false) -> void:
 	_footer_button("Start the test", "Begin. You can stop at any time; nothing is lost.", _begin)
 	if not level_test:
 		_footer_button("I'm a complete beginner", "Skip the test and start with the most common everyday words in our starter set, used in short phrases.", _beginner)
-	if OS.is_debug_build() and not level_test:
-		_footer_button("Debug: typed 'she'", "Development build only. Starts with the question 'she' (hon) to type, to check the near-miss rule.", _debug_hon)
+	# A developer's button for checking the near-miss rule. It is off for players, even in a debug build; a developer turns it
+	# on with LINGUAROAM_DEV_TOOLS=1 in the environment (0.9.95).
+	if OS.get_environment("LINGUAROAM_DEV_TOOLS") == "1" and not level_test:
+		_footer_button("Debug: typed 'she'", "Development only. Starts with the question 'she' (hon) to type, to check the near-miss rule.", _debug_hon)
 	open()
 
 

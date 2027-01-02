@@ -51,6 +51,9 @@ var _warned_no_voice := false
 var _pending_pitch := 1.0
 var _pending_text := ""
 var _pending_rate := 1.0
+var _speech_id := 0          # goes up with each speech and each stop: what Piper made for an earlier number is not played
+var _piper_next: Array = []  # the speech Piper makes when it is done with the one it is on (the arguments of _piper_job)
+var _listen_id := 0          # the same for listening: an answer to an earlier number is not reported
 var _gain := 1.0            # how loud this speech is, 0 to 1 (an announcement from far away is quieter)
 var library_count := 0
 var _lib_cache := {}
@@ -296,7 +299,7 @@ func speak(text: String, rate: float = -1.0, voice: Dictionary = {}, opts: Dicti
 		_player.stream = lib
 		_player.pitch_scale = pitch * rate
 		_set_shift(1.0 / rate)
-		_player.volume_db = linear_to_db(maxf(0.01, volume))
+		_player.volume_db = Settings.db(volume)
 		_player.play()
 		speaking = true
 		speaking_started.emit()
@@ -307,12 +310,10 @@ func speak(text: String, rate: float = -1.0, voice: Dictionary = {}, opts: Dicti
 		var model := String(Settings.get_value("piper_model"))
 		if voice.get("gender", "f") == "f" and _female_model() != "":
 			model = _female_model()
-		if _tts_thread != null and _tts_thread.is_started():
-			_tts_thread.wait_to_finish()
 		# Render slower by `pitch`, play faster by `pitch`: same speed, clean higher/lower voice.
 		_pending_pitch = pitch
-		_tts_thread = Thread.new()
-		_tts_thread.start(_piper_job.bind(text, rate / pitch, model))
+		_piper_next = [text, rate / pitch, model, _speech_id]
+		_start_piper()
 		speaking = true
 		speaking_started.emit()
 		return
@@ -337,6 +338,8 @@ func _speak_system(text: String, rate: float, pitch: float) -> bool:
 
 
 func stop() -> void:
+	_speech_id += 1
+	_piper_next = []
 	if _player and _player.playing:
 		_player.stop()
 	if _system_voice != "" and DisplayServer.tts_is_speaking():
@@ -344,16 +347,37 @@ func stop() -> void:
 	speaking = false
 
 
-func _piper_job(text: String, rate: float, model: String) -> void:
+## Starts Piper on the speech that is waiting, unless it is still busy: then _piper_done starts it.
+func _start_piper() -> void:
+	if _piper_next.is_empty() or (_tts_thread != null and _tts_thread.is_started()):
+		return
+	_tts_thread = Thread.new()
+	_tts_thread.start(_piper_job.bindv(_piper_next))
+	_piper_next = []
+
+
+func _piper_job(text: String, rate: float, model: String, id: int) -> void:
 	var length_scale := snappedf(1.0 / clampf(rate, 0.3, 2.5), 0.01)
 	var key := ("v2|%s|%s|%.2f" % [model, text, length_scale]).md5_text()
 	var out_path := ProjectSettings.globalize_path("user://tts_cache/%s.wav" % key)
 	if not FileAccess.file_exists(out_path):
 		var r := run_piper([text], model, length_scale, [out_path])
 		if not r.ok:
-			call_deferred("_tts_failed", "Piper failed (code %d). %s" % [r.code, r.log])
+			_piper_done.call_deferred("", "Piper failed (code %d). %s" % [r.code, r.log], id)
 			return
-	call_deferred("_play_file", out_path)
+	_piper_done.call_deferred(out_path, "", id)
+
+
+## Piper is done: plays what it made, unless you have left or something else is to be said by now.
+func _piper_done(path: String, problem: String, id: int) -> void:
+	_tts_thread.wait_to_finish()
+	_start_piper()
+	if id != _speech_id:
+		return
+	if problem != "":
+		_tts_failed(problem)
+	else:
+		_play_file(path)
 
 
 ## Piper adds a vowel sound ("tacka") to words that don't end a sentence.
@@ -418,8 +442,6 @@ func _shell_diagnosis(piper: String, model: String) -> String:
 
 
 func _play_file(path: String) -> void:
-	if _tts_thread != null and _tts_thread.is_started():
-		_tts_thread.wait_to_finish()
 	var stream = AudioStreamWAV.load_from_file(path)
 	if stream == null:
 		_tts_failed("Could not read the generated voice file.")
@@ -427,7 +449,7 @@ func _play_file(path: String) -> void:
 	_set_shift(1.0)
 	_player.pitch_scale = _pending_pitch
 	_player.stream = stream
-	_player.volume_db = linear_to_db(maxf(0.01, float(Settings.get_value("voice_volume")) * _gain))
+	_player.volume_db = Settings.db(float(Settings.get_value("voice_volume")) * _gain)
 	_player.play()
 
 
@@ -477,6 +499,21 @@ func stop_and_transcribe() -> void:
 	if rec == null or rec.data.size() < 3200:
 		transcription_ready.emit("", false, "The recording was empty. Check that your microphone is connected and allowed.")
 		return
+	transcribe(rec)
+
+
+## Stops listening without an answer: you left. What is being written down by now is not reported either.
+func cancel_recording() -> void:
+	_listen_id += 1
+	if recording:
+		recording = false
+		_record_effect.set_recording_active(false)
+		_mic.stop()
+
+
+## Writes down what was said, in a thread; transcription_ready brings the text.
+func transcribe(rec: AudioStreamWAV) -> void:
+	_listen_id += 1
 	var wav := to_wav_16k_mono(rec)
 	var path := ProjectSettings.globalize_path("user://last_reply.wav")
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -485,10 +522,10 @@ func stop_and_transcribe() -> void:
 	if _stt_thread != null and _stt_thread.is_started():
 		_stt_thread.wait_to_finish()
 	_stt_thread = Thread.new()
-	_stt_thread.start(_whisper_job.bind(path))
+	_stt_thread.start(_whisper_job.bind(path, _listen_id))
 
 
-func _whisper_job(path: String) -> void:
+func _whisper_job(path: String, id: int) -> void:
 	var lang: String = Content.lang.split("-")[0]
 	var output: Array = []
 	var code := OS.execute(String(Settings.get_value("whisper_path")),
@@ -498,11 +535,13 @@ func _whisper_job(path: String) -> void:
 		text = String(output[0]).strip_edges()
 	text = text.replace("[BLANK_AUDIO]", "").strip_edges()
 	var ok := code == 0
-	call_deferred("_emit_transcription", text, ok,
-		"" if ok else "Speech recognition failed (code %d). You can type instead." % code)
+	_emit_transcription.call_deferred(text, ok,
+		"" if ok else "Speech recognition failed (code %d). You can type instead." % code, id)
 
 
-func _emit_transcription(text: String, ok: bool, msg: String) -> void:
+func _emit_transcription(text: String, ok: bool, msg: String, id: int) -> void:
+	if id != _listen_id:
+		return
 	if _stt_thread != null and _stt_thread.is_started():
 		_stt_thread.wait_to_finish()
 	transcription_ready.emit(text, ok, msg)

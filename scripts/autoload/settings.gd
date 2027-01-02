@@ -4,6 +4,8 @@
 ## User settings, saved to user://settings.cfg (a plain text file you can edit).
 extends Node
 
+const SafeFile := preload("res://scripts/core/safe_file.gd")
+
 signal changed(key: String)
 
 const PATH := "user://settings.cfg"
@@ -37,8 +39,6 @@ var values := {
 	"whisper_model": "",          # e.g. /home/you/whisper.cpp/models/ggml-base.bin
 	"target_language": "sv",
 	"learner_name": "",
-	"llm_url": "",               # optional local language model, e.g. http://localhost:11434 (Ollama). Empty = off.
-	"llm_model": "llama3.2",     # the model name the server knows
 }
 
 
@@ -73,6 +73,11 @@ func load_settings() -> void:
 	_autodetect_tools()
 
 
+## A volume from the settings (0 to 1) in decibels. Volume 0 is silence.
+func db(volume: float) -> float:
+	return linear_to_db(maxf(0.0001, volume))
+
+
 func get_value(key: String):
 	return values.get(key)
 
@@ -87,7 +92,8 @@ func save() -> void:
 	var cfg := ConfigFile.new()
 	for k in values.keys():
 		cfg.set_value("settings", k, values[k])
-	cfg.save(PATH)
+	if not SafeFile.write(PATH, cfg.encode_to_text()):
+		Log.warn("The settings could not be saved. The disk may be full.")
 
 
 ## Looks in common places for Piper (voice) and whisper.cpp (speech recognition).

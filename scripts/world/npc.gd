@@ -47,6 +47,7 @@ func setup(d: Dictionary) -> void:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	label.position.y = 1.92 * float(d.get("height", 1.0)) + (0.15 if d.get("hair_style", "") == "bun" else 0.0)
 	label.no_depth_test = false
+	label.add_to_group("name_tags")   # hidden while you talk to someone else (world.gd)
 	add_child(label)
 
 	# Face the middle of the street (towards the town centre)

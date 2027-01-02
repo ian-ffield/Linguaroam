@@ -30,6 +30,10 @@ static func build(font_size: int) -> Theme:
 
 	t.set_stylebox("panel", "PanelContainer", box(PANEL, BORDER, 1, 0, 8, 6))
 	t.set_stylebox("panel", "Panel", box(PANEL, BORDER, 1, 0, 0, 0))
+	# Dialogs made with AcceptDialog (the welcome text, the help): they had the engine's dark panel under the
+	# near-black text, so the text was hard to read. Same light panel and dark text as the other windows.
+	t.set_stylebox("panel", "AcceptDialog", box(PANEL, BORDER, 1, 0, 14, 12))
+	t.set_color("font_color", "AcceptDialog", TEXT)
 
 	for type in ["Button", "OptionButton", "MenuButton"]:
 		t.set_stylebox("normal", type, box(Color("#EAE8E1"), BORDER, 1, 2, 12, 5))

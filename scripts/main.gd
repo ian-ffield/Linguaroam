@@ -80,6 +80,7 @@ var _shift: Dictionary = {}    # a work shift in progress: service, jobs, i (the
 var _toast: PanelContainer
 var _toast_label: Label
 var _toast_timer := 0.0
+var _toast_beside := false      # the message stands beside the conversation panel (see _place_toast)
 var _touch: Control
 var _talk_after_walk = null
 var _use_after_walk: Dictionary = {}     # a thing in a room that you clicked: used when you arrive
@@ -140,6 +141,8 @@ func _boot() -> void:
 	_check_gpu(first_run)
 	_console_text.get_parent().visible = Settings.get_value("show_console_on_load")
 	await _step(0.15)
+	Storage.save_failed.connect(func() -> void:
+		_toast_show("Your progress could not be saved. The disk may be full. Your last good save is kept.", 12.0))
 	Storage.open()
 	await _step(0.25)
 	if not Content.load_language(Settings.get_value("target_language")):
@@ -172,6 +175,7 @@ func _boot() -> void:
 	world.area_entered.connect(_on_district)
 	world.player.arrived_at_target.connect(_on_arrived)
 	Life.look_changed.connect(world.player.apply_look)
+	world.basket_put_back.connect(func(): _toast_show("You put the things in your basket back and step outside.", 3.0))
 	Progress.notice.connect(_on_notice)
 	await _step(0.85)
 	_build_ui()
@@ -290,6 +294,8 @@ func _finish_loading() -> void:
 	if Progress.new_day_today and Learner.has_placement():
 		Progress.new_day_today = false
 		_toast_show("New daily missions · Nya dagliga uppdrag. Press G for Goals and missions.", 7.0)
+	if Storage.recovered != "":
+		_toast_show(Storage.recovered, 15.0)     # last, so no other message takes its place
 
 
 func _build_loading_screen() -> void:
@@ -649,8 +655,26 @@ func _toast_show(text: String, seconds: float = 6.0) -> void:
 		return    # UI not built yet (still loading)
 	_toast_label.text = text
 	_toast.visible = true
+	_toast.move_to_front()     # the windows were added later, and hid messages behind them
 	_toast_timer = seconds
+	_place_toast()
 	Log.info("Message: " + text.replace("\n", " "))
+
+
+## A message stands at the middle of the top. During a talk it stands to the left of the conversation panel, which fills
+## the right half of the screen, so it covers neither the words nor the buttons of the talk.
+func _place_toast() -> void:
+	var beside: bool = conversation != null and conversation.visible
+	if beside == _toast_beside:
+		return
+	_toast_beside = beside
+	_toast.anchor_left = 0.0 if beside else 0.5
+	_toast.anchor_right = 0.5
+	_toast.offset_left = 240.0 if beside else -330.0      # right of the needs bars
+	_toast.offset_right = -8.0 if beside else 330.0
+	_toast.offset_bottom = 0.0                            # as high as its text needs
+	_toast_label.custom_minimum_size.x = 200.0 if beside else 540.0
+	_toast_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if beside else Control.SIZE_FILL
 
 
 # --------------------------------------------------------------- runtime
@@ -679,6 +703,7 @@ func _process(delta: float) -> void:
 		return
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
+		_place_toast()      # a talk may begin or end while the message shows
 		if _toast_timer <= 0.0:
 			_toast.visible = false
 	if _toast_timer <= 0.0 and _notices.size() > 0:
@@ -840,6 +865,8 @@ func _street_thing_verb(action: String) -> String:
 		return "drink at the fountain (dricksfontän)"
 	if action == "kiosk":
 		return "buy from the kiosk (köp)"
+	if action == "market":
+		return "buy or sell at the stall (köp, sälj)"
 	if action == "square":
 		return "count your visit to this square (besök torget)"
 	if action == "find":
@@ -1036,10 +1063,8 @@ func _use_door() -> void:
 		return
 	if world.is_inside():
 		if world.exit_near():
-			var put_back: bool = not Life.basket.is_empty()
-			Life.basket_clear()
+			_toast_show("You step outside.", 3.0)      # before leaving: a message about the basket takes its place
 			world.leave_building()
-			_toast_show("You put the things in your basket back and step outside." if put_back else "You step outside.", 3.0)
 		else:
 			_toast_show("Walk to the door to go out, then press F.", 3.0)
 		return
@@ -1298,7 +1323,7 @@ func _help(topic: String) -> void:
 			"LinguaRoam build %s (version %s)\nFree software under the GNU General Public License, version 3 or later.\n\n" % [BUILD, VERSION] +
 			"Built with the Godot Engine (MIT). Fonts: GNU FreeFont, a Times-style serif and a Courier-style mono (GPL version 3 or later, with the font exception). " +
 			"Optional: Piper text-to-speech (MIT), whisper.cpp speech recognition (MIT), godot-sqlite (MIT).\n\n" +
-			"Study-time targets: US Department of State, Foreign Service Institute.\nPictures and town: made for this project."],
+						"Study-time targets: US Department of State, Foreign Service Institute.\nPictures and town: made for this project."],
 	}
 	var t: Array = texts[topic]
 	_story_dialog(t[0], t[1])
@@ -1308,7 +1333,7 @@ func _help(topic: String) -> void:
 func _start_over() -> void:
 	_switch_slot(Storage.new_slot_name(), true)
 	_toast_show("Starting over in %s. Your other saves are kept." % Storage.slot_label(Storage.slot), 4.0)
-	placement.start(false)
+	character_win.start()      # as at the very first start; the placement test follows
 
 
 ## Plays a save slot (File > Save slots).
@@ -1316,7 +1341,10 @@ func _play_slot(slot_name: String) -> void:
 	if slot_name == Storage.slot:
 		return
 	_switch_slot(slot_name, false)
-	_toast_show("Playing %s." % Storage.slot_label(slot_name), 3.0)
+	if Storage.recovered != "":
+		_toast_show(Storage.recovered, 15.0)
+	else:
+		_toast_show("Playing %s." % Storage.slot_label(slot_name), 3.0)
 
 
 ## The rows of the Save slots window: each save, and whether it is the one you are playing.
@@ -1708,7 +1736,10 @@ func _take(thing: Dictionary) -> void:
 	var p: Dictionary = thing.get("product", {})
 	if p.is_empty():
 		return
-	Life.basket_add(p)
+	var problem := Life.basket_add(p)
+	if problem != "":
+		_toast_show(problem, 4.0)
+		return
 	Sfx.play("click", 0.6)
 	var who = world.inside_npc()
 	var pay: String = ""
@@ -1925,6 +1956,49 @@ func _shop_rows(category: String) -> Array:
 	return rows
 
 
+## A stall at the bridge corners (city.gd _market_stall). The farmers' stall sells fruit by the kilo; the swap meet sells
+## clothes and buys back the ones you do not wear, at half their price.
+func _open_market(kind: String) -> void:
+	world.player.cancel_target()
+	var heading := "Torghandel · Farmers' stall" if kind == "farm" else "Loppis · Swap meet"
+	shop_win.show_list(heading, Callable(self, "_market_rows").bind(kind))
+
+
+func _market_rows(kind: String) -> Array:
+	var rows: Array = []
+	if kind == "farm":
+		for item in Life.catalog("food"):
+			if String(item.get("section", "")) != "frukt":
+				continue
+			var id := String(item.get("id", ""))
+			var text := "%s · %s · %d kr  · at home: %d" % [item.get("name", id), item.get("name_en", ""),
+				int(item.get("price", 0)), int(Life.stock.get(id, 0))]
+			rows.append({"text": text, "button": "Buy", "action": Life.buy.bind("food", id)})
+		# What you carry from the garden or bought here: the stall buys one back for half its price
+		for sid in Life.stock.keys():
+			var item: Dictionary = Life.farm_item(String(sid))
+			var count := int(Life.stock.get(sid, 0))
+			if not item.is_empty() and count > 0:
+				var back := maxi(1, int(item.get("price", 0)) / 2)
+				var text := "%s · you have %d · sell one for %d kr" % [item.get("name", sid), count, back]
+				rows.append({"text": text, "button": "Sell", "action": Life.sell_produce.bind(String(sid))})
+		return rows
+	for item in Life.catalog("clothes"):
+		var id := String(item.get("id", ""))
+		var price := int(item.get("price", 0))
+		if Life.owned_clothes.has(id):
+			if Life.worn.values().has(id):
+				rows.append({"text": "%s (%s) · you are wearing it" % [item.get("name", id), item.get("name_en", "")],
+					"button": "Worn", "disabled": true, "action": Callable()})
+			else:
+				var text := "%s (%s) · you can sell it for %d kr" % [item.get("name", id), item.get("name_en", ""), price / 2]
+				rows.append({"text": text, "button": "Sell", "action": Life.sell_clothes.bind(id)})
+		else:
+			var text := "%s (%s) · %d kr" % [item.get("name", id), item.get("name_en", ""), price]
+			rows.append({"text": text, "button": "Buy", "action": Life.buy.bind("clothes", id)})
+	return rows
+
+
 func _effects_text(item: Dictionary) -> String:
 	var parts := PackedStringArray()
 	if int(item.get("hunger", 0)) > 0:
@@ -2091,6 +2165,8 @@ func _use_street_thing(st: Dictionary) -> void:
 			_toast_show(Life.visit_square(String(st.get("id", ""))), 6.0)
 		"kiosk":
 			_toast_show(Life.buy("cafe", String(st.get("id", ""))), 4.0)
+		"market":
+			_open_market(String(st.get("id", "")))
 		"find":
 			var fid := String(st.get("id", ""))
 			_toast_show(Life.collect_find(fid), 7.0)

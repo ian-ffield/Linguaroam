@@ -96,6 +96,7 @@ func _init() -> void:
 	_answer_row = HFlowContainer.new()
 	right.add_child(_answer_row)
 	_answer = LineEdit.new()
+	_answer.keep_editing_on_text_submit = true      # Enter sends the answer, and the next one can be typed at once
 	_answer.custom_minimum_size = Vector2(320, 0)
 	_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_answer.placeholder_text = "Type in Swedish and press Enter"
@@ -130,6 +131,7 @@ func _init() -> void:
 	_nav = HFlowContainer.new()
 	right.add_child(_nav)
 	Voice.transcription_ready.connect(_on_transcription)
+	visibility_changed.connect(_on_closed)
 
 
 func start() -> void:
@@ -363,10 +365,21 @@ func _toggle_speak() -> void:
 		_speak.text = "Stop"
 
 
-func _on_transcription(text: String, ok: bool, _msg: String) -> void:
-	if visible and ok:
-		_answer.text = text
-		_check(text, true)
+func _on_transcription(text: String, ok: bool, msg: String) -> void:
+	if not visible:
+		return
+	if not ok:
+		_say(msg, "warn")
+		return
+	_answer.text = text
+	_check(text, true)
+
+
+## However the window is closed, the microphone goes off.
+func _on_closed() -> void:
+	if not visible:
+		Voice.cancel_recording()
+		_speak.text = "Speak"
 
 
 ## kind: "good", "warn", "info"; empty text hides the box.

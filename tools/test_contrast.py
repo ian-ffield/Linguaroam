@@ -93,9 +93,9 @@ block = interior[interior.index("const PLATES"):]
 block = block[:block.index("\n\n")]
 pairs = re.findall(r'"(\w+)": \[Color\("(#[0-9A-Fa-f]{6})"\), Color\("(#[0-9A-Fa-f]{6})"\)\]', block)
 COUNT[0] += 0
-if len(pairs) != 18:
-    FAILS.append("interior: found %d plate pairs, expected 18" % len(pairs))
-    print("FAIL interior: found %d plate pairs, expected 18" % len(pairs))
+if len(pairs) != 20:
+    FAILS.append("interior: found %d plate pairs, expected 20" % len(pairs))
+    print("FAIL interior: found %d plate pairs, expected 20" % len(pairs))
 for key, bg, fg in pairs:
     check("interior: plate '%s' letters" % key, hexc(fg), hexc(bg))
 

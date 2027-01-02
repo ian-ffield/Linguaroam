@@ -116,7 +116,11 @@ func submit(answer: String) -> bool:
 	results.append({"id": w.id, "kind": question.kind, "ok": ok})
 	# Debug builds only: the screen moves on at once, so the verdict is written to the log (QA cycle 2).
 	if OS.is_debug_build():
-		Log.info("Placement check (debug): answer '%s' for '%s' is %s" % [answer, w.id, "right" if ok else "wrong"])
+		# The Log autoload is looked up by name: a script run outside the game (tests/run_tests.gd) has no autoloads
+		var main_loop := Engine.get_main_loop() as SceneTree
+		var log_node = main_loop.root.get_node_or_null("Log") if main_loop != null else null
+		if log_node != null:
+			log_node.info("Placement check (debug): answer '%s' for '%s' is %s" % [answer, w.id, "right" if ok else "wrong"])
 	asked_in_band += 1
 	if ok:
 		right_in_band += 1

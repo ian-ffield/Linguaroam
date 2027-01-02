@@ -12,11 +12,13 @@ const Mat := preload("res://scripts/world/materials.gd")
 const Geo := preload("res://scripts/world/geo.gd")
 const CarModel := preload("res://scripts/world/car_model.gd")
 const NpcScript := preload("res://scripts/world/npc.gd")
+const Obstacles := preload("res://scripts/world/obstacles.gd")
 const FindsData := preload("res://scripts/core/finds.gd")
 const PlayerScript := preload("res://scripts/world/player.gd")
 const PedestrianScript := preload("res://scripts/world/pedestrian.gd")
 const BirdScript := preload("res://scripts/world/bird.gd")
 const MeshBaker := preload("res://scripts/world/mesh_baker.gd")
+const TownLook := preload("res://scripts/world/town_look.gd")
 const CityScript := preload("res://scripts/world/city.gd")
 const Cottage := preload("res://scripts/world/cottage.gd")
 const InteriorScript := preload("res://scripts/world/interior.gd")
@@ -34,6 +36,7 @@ const TOWN_SERVICE := {"station": "ticket", "cafe": "cafe", "shop": "food", "sal
 ## The people who serve you in shops that have nobody of their own.
 const CLERK_ROLES := {"food": ["Shop assistant", "Butiksbiträde"], "cafe": ["Works at the café", "Kafébiträde"],
 	"clothes": ["Shop assistant", "Butiksbiträde"], "furniture": ["Shop assistant", "Butiksbiträde"],
+	"books": ["Shop assistant", "Butiksbiträde"], "flowers": ["Shop assistant", "Butiksbiträde"],
 	"bike": ["Bicycle mechanic", "Cykelmekaniker"], "ticket": ["Ticket clerk", "Biljettförsäljare"],
 	"salon": ["Hairdresser", "Frisör"], "pharmacy": ["Pharmacist", "Farmaceut"],
 	"hospital": ["Nurse", "Sjuksköterska"], "restaurant": ["Cook", "Kock"]}
@@ -55,8 +58,18 @@ const WALK_LINKS := {
 	"e": ["d", "f", "k", "l"], "f": ["e", "g"], "g": ["f", "a", "h"], "h": ["a", "g", "i"],
 	"i": ["h", "j"], "j": ["i", "b", "c"], "k": ["e"], "l": ["e"],
 }
+## The places the townspeople go on an errand (0.9.85): the front of each door they visit, and the benches in the square.
+## Each hangs off the nearest square point (the last value). The stops are dead ends: only errands go to them.
+const ROUTINE_STOPS := {
+	"door_station": [Vector3(0, 0, 25.3), "k"], "door_cafe": [Vector3(-5.3, 0, -21.5), "a"],
+	"door_shop": [Vector3(14.8, 0, -13.0), "b"], "door_testcenter": [Vector3(8.5, 0, -18.8), "b"],
+	"door_library": [Vector3(15.0, 0, 9.8), "c"], "door_sfi": [Vector3(-7.8, 0, 21.0), "l"],
+	"door_salon": [Vector3(-23.5, 0, 10.3), "g"],
+	"bench_north": [Vector3(-10.5, 0, -11.0), "a"], "bench_west": [Vector3(-10.5, 0, -2.0), "g"], "bench_east": [Vector3(10.5, 0, -2.0), "c"],
+}
 const TOWNSFOLK_COLORS := ["#5DADE2", "#E58FA0", "#8FC28A", "#F0A04B", "#E8C66A", "#C77DDB", "#D9534F", "#3D5A80"]
 
+signal basket_put_back       # you left a shop with things you had not paid for
 signal district_changed(district: Dictionary)
 signal area_entered(district: Dictionary)     # for "you are entering ..." messages
 
@@ -130,6 +143,10 @@ var _leaf_xforms: Array = []     # the crowns of the town's trees: one shared me
 var _leaf_colors: Array = []
 var cam_distance := 7.5
 var talk_target: Node3D = null
+var _tags_for: Node = null      # whom the name tags were last set for (see _sync_name_tags)
+var _tags_set := false
+const CAM_INDOOR_MIN := 0.9       # the closest the camera comes to you indoors (see _room_reach)
+const NAME_TAG_RANGE := 14.0      # a name further off than this is not shown (see _layout_name_tags)
 var _last_announced := ""
 var _announce_cooldown := {}
 var _window_mat := StandardMaterial3D.new()
@@ -159,8 +176,14 @@ const CROP_TOP := 0.5          # the height the click ray is checked at, just ab
 const TOILET_SPOTS := [Vector3i(1, 2, 1), Vector3i(3, 2, 1), Vector3i(-3, 2, 1), Vector3i(0, -3, 1),
 	Vector3i(0, 5, 1), Vector3i(-3, -3, 1), Vector3i(-3, 0, 1),
 	Vector3i(1, 2, -1)]   # 0.9.39: by the Centrum (block 1, 2), on the west pavement, clear of the bus shelter
-## How far the fountain stands along the pavement from its WC, so the two never overlap
-const FOUNTAIN_OFFSET_Z := 2.7
+## How far the fountain stands along the pavement from its WC, so the two never overlap. It stands behind the WC, so the
+## WC door has the walkway in front of it (0.9.95: it was 2.7 m in front of the door, on the kerb side).
+const FOUNTAIN_OFFSET_Z := -2.4
+## The WC stands against the house line, this far from the street's centre (the pavement runs from 5 to 8 m), not on the
+## kerb (0.9.95: it stood at 5.55 m, on the kerb, with its door facing the road).
+const WC_SET_BACK := 7.2
+## and it stands this far along the block from the block's middle, where the street lamp of the pavement stands (city.gd _street_lamp)
+const WC_ALONG := 9.0
 
 
 ## Flat walkway surfaces recorded by _box_in: {rect: footprint on the ground (x, z), top: height}.
@@ -203,7 +226,7 @@ func build(world: Dictionary) -> void:
 		else:
 			_build_house(b)
 	for s in world.get("street_signs", []):
-		_street_sign(s.text, Vector3(s.pos[0], 0, s.pos[1]), float(s.rot), s.get("text_en", ""))
+		_street_sign(s.text, Vector3(s.pos[0], 0, s.pos[1]), float(s.rot), s.get("text_en", ""))  # grounded inside _street_sign
 	_build_square()
 	_build_station_area()
 	_build_gardens(world.get("garden_plots", []))
@@ -257,6 +280,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if player == null:
 		return
+	_sync_name_tags()
 	# Remember the last firm ground; if you fall out of the world, you are put back there
 	if player.is_on_floor() and player.global_position.y > -1.0:
 		_firm_ground = player.global_position
@@ -274,12 +298,10 @@ func _process(delta: float) -> void:
 		# First-person-ish view from your own eyes (your character is hidden),
 		# so nothing blocks the face of the person you're talking to.
 		player.character.visible = false
-		var right := player.global_basis.x
 		var back_dir := player.global_basis.z
 		var cam_pos := player.global_position + Vector3(0, 1.65, 0) + back_dir * 0.6
-		var target := talk_target.global_position + Vector3(0, 1.5, 0) + right * 1.0
 		camera.position = camera.position.lerp(cam_pos, minf(1.0, delta * 4.0))
-		camera.look_at(target, Vector3.UP)
+		camera.look_at(_talk_aim(talk_target.global_position + Vector3(0, 1.6, 0)), Vector3.UP)
 	elif transit != null and transit.is_riding():
 		# On a bus or a tram the camera sits behind and above the vehicle and looks ahead, so you
 		# can see where it is going. Your character is hidden while you ride.
@@ -292,7 +314,8 @@ func _process(delta: float) -> void:
 		# Third-person camera: behind and above the player, smoothly following.
 		_cam_yaw = lerp_angle(_cam_yaw, player.rotation.y, minf(1.0, delta * 3.0))
 		var back := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
-		var want := player.position + back * cam_distance + Vector3(0, 1.2 + cam_distance * 0.4, 0)
+		var reach := cam_distance if _inside == null else _room_reach(back)
+		var want := player.position + back * reach + Vector3(0, 1.2 + reach * 0.4, 0)
 		# Keep the camera out of walls: if something is between the player and
 		# the camera, move the camera in front of it.
 		var head := player.position + Vector3(0, 1.4, 0)
@@ -477,14 +500,15 @@ func apply_quality(q: int) -> void:
 	# road, pavements and grass sparkle while the player walks or pans (QA round 6). At 4 the shadows hold still.
 	sun.shadow_normal_bias = 4.0
 	sun.set("directional_shadow_blend_splits", q >= 2)
-	sun.set("light_angular_distance", 0.4 if q >= 3 else 0.0)
+	sun.set("light_angular_distance", 0.4 if q >= 2 else 0.0)
 	_rs("directional_soft_shadow_filter_set_quality", [[0, 2, 4, 5][q]])
 	_rs("positional_soft_shadow_filter_set_quality", [[0, 2, 3, 4][q]])
 
 	# Ambient occlusion (soft darkening in corners, under eaves and along kerbs) from Medium up
 	env.ssao_enabled = q >= 1
-	env.set("ssao_radius", 1.0 if q < 2 else 1.4)
-	env.set("ssao_intensity", 2.0 if q < 2 else 2.4)
+	# Contact shading in the corners and along the kerbs: a small radius, and a gentle strength so it reads as shade, not as dirt (0.9.94)
+	env.set("ssao_radius", 0.8 if q < 2 else 1.2)
+	env.set("ssao_intensity", 1.5 if q < 2 else 1.8)
 	_rs("environment_set_ssao_quality", [[0, 1, 3, 4][q], q < 2, 0.5, 2, 50.0, 300.0])
 	# Light bouncing off nearby surfaces, and reflections in water, windows and wet streets, from High
 	env.ssil_enabled = q >= 2
@@ -700,13 +724,13 @@ func show_prompt(t: Dictionary, text: String) -> void:
 	if _prompt == null or not is_instance_valid(_prompt):
 		_prompt = Label3D.new()
 		_prompt.font = _label_font
-		_prompt.font_size = 46
+		_prompt.font_size = 18
 		_prompt.pixel_size = 0.006
 		_prompt.outline_size = 14
 		_prompt.outline_modulate = Color("#14161A")
 		_prompt.modulate = Color("#FFE27A")
 		_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_prompt.no_depth_test = true
+		_prompt.no_depth_test = false     # behind a shelf or a counter it is hidden, not drawn over them
 		_prompt.render_priority = 5
 		_inside.add_child(_prompt)
 	_prompt.text = text
@@ -760,7 +784,7 @@ func enter_door(d: Dictionary) -> bool:
 	_inside.position = INTERIOR_BASE
 	add_child(_inside)
 	var owner := bool(d.get("owner", false))
-	var owned: Array = Life.owned_furniture if owner else []
+	var owned: Array = (Life.owned_furniture + Life.owned_books + Life.owned_flowers) if owner else []
 	var service := String(d.get("service", "none"))
 	var info: Dictionary = InteriorScript.build(_inside, String(d.get("kind", "shop")), String(d.get("name", "")),
 		String(d.get("name_en", "")), int(d.get("seed", 1)), service, owned, owner, Life.products_for_service(service))
@@ -803,6 +827,7 @@ func _enter_metro(index: int, front: Vector3, at_platform: bool) -> void:
 	_inside.position = INTERIOR_BASE
 	add_child(_inside)
 	var info: Dictionary = MetroScript.build(_inside, index)
+	_set_underground(true)
 	_exit_local = info["exit"]
 	_room_depth = float(info["depth"])
 	_room_width = float(info["width"])
@@ -843,10 +868,40 @@ func inside_metro() -> int:
 	return _inside_metro
 
 
+## A station is underground (0.9.95). Its room is on its own render layer (metro.gd UNDERGROUND_LAYER), which the sun
+## leaves out, and the camera uses a dim, plain environment while you are in it, lit by the room's own lamps. Outside,
+## the camera goes back to the town's environment (a null environment on the camera means the world's).
+var _underground_env: Environment = null
+
+func _set_underground(on: bool) -> void:
+	if sun != null:
+		sun.light_cull_mask = (0xFFFFFFFF & ~(1 << MetroScript.UNDERGROUND_LAYER)) if on else 0xFFFFFFFF
+	if camera != null:
+		camera.environment = _station_environment() if on else null
+
+
+func _station_environment() -> Environment:
+	if _underground_env == null:
+		_underground_env = Environment.new()
+		_underground_env.background_mode = Environment.BG_COLOR
+		_underground_env.background_color = Color("#1E2024")
+		_underground_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		_underground_env.ambient_light_color = Color("#8A8F99")
+		_underground_env.ambient_light_energy = 0.4
+		_underground_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		_underground_env.glow_enabled = false
+		_underground_env.fog_enabled = false
+	return _underground_env
+
+
 ## Walks out again, back to the doorstep. People go back to where they stood.
 func leave_building() -> bool:
 	if _inside == null:
 		return false
+	_set_underground(false)
+	if not Life.basket.is_empty():
+		Life.basket_clear()            # unpaid things stay in the shop, however you leave it
+		basket_put_back.emit()
 	_inside_npc = null
 	_prompt = null
 	for pair in _moved_npcs:
@@ -881,6 +936,11 @@ func _cull_people(delta: float) -> void:
 	for id in npcs:
 		var n: Node3D = npcs[id]
 		var far := n.global_position.distance_to(player.global_position) > 60.0
+		if far:
+			# Settled before they are switched off, so a walker stops in a standing pose, not mid-stride
+			var ch: Variant = n.get("character")
+			if ch != null and ch.has_method("settle"):
+				ch.settle()
 		n.process_mode = Node.PROCESS_MODE_DISABLED if far else Node.PROCESS_MODE_INHERIT
 
 
@@ -965,21 +1025,181 @@ func _spawn_students() -> void:
 
 
 ## Townspeople walking around and birds (sparrows on the square, gulls at sea).
+## Takes out of the routines' walking graph every link whose straight line runs into solid scenery (the fountain, planters,
+## a forecourt): nobody's route is then sent into it, and an errand does not stall against it (0.9.85). The test is the
+## same capsule the walkers use (obstacles.gd), sampled along each link at walking height. Walkers' own bodies are ignored.
+func _prune_walk_graph(routine: Dictionary, people_now: Array) -> void:
+	var space := get_world_3d().direct_space_state
+	var skip: Array[RID] = []
+	for p in people_now:
+		if is_instance_valid(p):
+			for co in (p as Node).find_children("*", "CollisionObject3D", true, false):
+				skip.append((co as CollisionObject3D).get_rid())
+	var pts: Dictionary = routine["points"]
+	var links: Dictionary = routine["links"]
+	# A walkway point that stands inside scenery is moved to the nearest clear spot (within 3 m), so its links can be tested
+	var moved: Array = []
+	for q in pts.keys():
+		if String(q).begins_with("door_") or String(q).begins_with("bench_"):
+			continue
+		if Obstacles.clear(space, pts[q], skip):
+			continue
+		var found := false
+		for r in [1.0, 1.5, 2.0, 2.5, 3.0]:
+			for k in 12:
+				var ang := TAU * float(k) / 12.0
+				var cand: Vector3 = (pts[q] as Vector3) + Vector3(cos(ang), 0, sin(ang)) * float(r)
+				if Obstacles.clear(space, cand, skip):
+					pts[q] = cand
+					moved.append(String(q))
+					found = true
+					break
+			if found:
+				break
+	# Each link that runs into scenery is replaced by a detour through a clear point beside it, if there is one
+	var cut: Array = []
+	for a in links.keys():
+		var kept: Array = []
+		for b in links[a]:
+			if _walk_clear(space, pts[a], pts[b], skip):
+				kept.append(b)
+			elif String(a) < String(b):
+				cut.append([String(a), String(b)])
+		links[a] = kept
+	var detours := 0
+	var lost: Array = []
+	for pair in cut:
+		var a: String = pair[0]
+		var b: String = pair[1]
+		var pa: Vector3 = pts[a]
+		var pb: Vector3 = pts[b]
+		var along := pb - pa
+		along.y = 0
+		var side := Vector3(-along.z, 0, along.x).normalized()
+		var placed := false
+		for t in [0.5, 0.35, 0.65, 0.2, 0.8]:
+			if placed:
+				break
+			for off in [1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0, 5.0, -5.0, 6.0, -6.0]:
+				var m: Vector3 = pa.lerp(pb, float(t)) + side * float(off)
+				if _walk_clear(space, pa, m, skip) and _walk_clear(space, m, pb, skip):
+					var nm := "%s~%s" % [a, b]
+					pts[nm] = m
+					links[nm] = [a, b]
+					(links[a] as Array).append(nm)
+					(links[b] as Array).append(nm)
+					detours += 1
+					placed = true
+					break
+		if not placed:
+			lost.append("%s-%s" % [a, b])
+	# A stop whose way in was lost joins the nearest walkway point it can see (within 25 m)
+	for k in ROUTINE_STOPS:
+		if (links.get(k, []) as Array).is_empty():
+			var best := ""
+			var best_d := 25.0
+			for q in pts.keys():
+				if String(q).begins_with("door_") or String(q).begins_with("bench_") or String(q) == k:
+					continue
+				var dq: float = pts[q].distance_to(pts[k])
+				if dq < best_d and _walk_clear(space, pts[k], pts[q], skip):
+					best_d = dq
+					best = String(q)
+			if best != "":
+				links[k] = [best]
+				(links[best] as Array).append(k)
+				detours += 1
+	# Which stops can still be reached from the square's centre point (a, the first of the square's points)
+	var seen := {"a": true}
+	var queue: Array = ["a"]
+	while not queue.is_empty():
+		var n: String = queue.pop_front()
+		for m in links.get(n, []):
+			if not seen.has(m):
+				seen[m] = true
+				queue.append(m)
+	var unreached: Array = []
+	for k in ROUTINE_STOPS:
+		if not seen.has(k):
+			unreached.append(k)
+	var blocked_points: Array = []
+	for q in pts.keys():
+		if not Obstacles.clear(space, pts[q], skip):
+			blocked_points.append(String(q))
+	Log.info("Routines: %d walkway links ran into scenery; %d went round it, %d were dropped %s; stops not reachable: %s; points moved out of scenery: %s, still inside: %s" % [cut.size(), detours, lost.size(), str(lost), str(unreached), str(moved), str(blocked_points)])
+
+
+static func _walk_clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, skip: Array[RID]) -> bool:
+	var length := from.distance_to(to)
+	var steps := maxi(1, int(ceil(length / 0.4)))
+	for i in range(steps + 1):
+		var at := from.lerp(to, float(i) / float(steps))
+		if not Obstacles.clear(space, at, skip):
+			return false
+	return true
+
+
+## The walking graph for the townspeople's routines: the square's points, and the stops joined to them.
+static func routine_graph() -> Dictionary:
+	var pts: Dictionary = WALK_POINTS.duplicate()
+	var links: Dictionary = {}
+	for k in WALK_LINKS:
+		links[k] = (WALK_LINKS[k] as Array).duplicate()
+	for k in ROUTINE_STOPS:
+		var stop: Array = ROUTINE_STOPS[k]
+		pts[k] = stop[0]
+		links[k] = [stop[1]]
+		(links[stop[1]] as Array).append(k)
+	return {"points": pts, "links": links}
+
+
+## A plain wooden bench (0.9.85) at `at`, facing the point `toward`: a seat at the height a sitter's hips meet, a back
+## behind it, and four legs. Nothing solid, so people can cross it; the sitter is placed on it (pedestrian.gd _sit).
+func _town_bench(at: Vector3, toward: Vector3) -> void:
+	var d := toward - at
+	var col := Color("#7A5A3A")
+	# The legs stand on the ground here, not at y 0: on the cobbles (0.06 m up) the legs had sunk into the paving (0.9.94)
+	var y0 := ground_height(Vector2(at.x, at.z))
+	if absf(d.z) >= absf(d.x):
+		var sz: float = signf(d.z)
+		_bench_box(Vector3(at.x, y0 + 0.42, at.z), Vector3(1.6, 0.1, 0.5), col)
+		_bench_box(Vector3(at.x, y0 + 0.72, at.z - sz * 0.26), Vector3(1.6, 0.5, 0.08), col)
+		for x in [-0.7, 0.7]:
+			_bench_box(Vector3(at.x + float(x), y0 + 0.21, at.z), Vector3(0.08, 0.42, 0.5), col)
+	else:
+		var sx: float = signf(d.x)
+		_bench_box(Vector3(at.x, y0 + 0.42, at.z), Vector3(0.5, 0.1, 1.6), col)
+		_bench_box(Vector3(at.x - sx * 0.26, y0 + 0.72, at.z), Vector3(0.08, 0.5, 1.6), col)
+		for z in [-0.7, 0.7]:
+			_bench_box(Vector3(at.x, y0 + 0.21, at.z + float(z)), Vector3(0.5, 0.42, 0.08), col)
+
+
+func _bench_box(centre: Vector3, size: Vector3, col: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = Mat.flat(col)
+	mi.position = centre
+	mi.name = "TownBench"     # found by the placement audit (tools/playtest.gd props)
+	mi.set_meta("town_bench", true)
+	add_child(mi)
+
+
 func _spawn_life() -> void:
-	var skins := ["#FBE0CF", "#F3CDB0", "#E3AE88", "#C68B59", "#A0663D", "#6B4128"]
-	var hairs := ["#1F1A17", "#5B3A29", "#8B5A2B", "#D9A441", "#F2D98B", "#B5562B", "#C8C8C8"]
 	var starts := WALK_POINTS.keys()
 	var people: Array = []
 	var idx := 0
+	var routine := routine_graph()
+	for k in ROUTINE_STOPS:
+		if String(k).begins_with("bench_"):
+			_town_bench(ROUTINE_STOPS[k][0], WALK_POINTS[ROUTINE_STOPS[k][1]])
 	for person in Content.world.get("townsfolk", []):
 		var p := PedestrianScript.new()
 		add_child(p)
-		var female: bool = person.get("gender", "f") == "f"
-		var look := {"skin": skins.pick_random(), "hair": hairs.pick_random(), "shirt": TOWNSFOLK_COLORS.pick_random(),
-			"hair_style": person.get("hair_style", "short"), "outfit": person.get("outfit", "shirt"), "lashes": female,
-			"build": person.get("build", "average"), "height": float(person.get("height", 1.0)), "mood": person.get("mood", "kind")}
-		var pts: Dictionary = WALK_POINTS
-		var links: Dictionary = WALK_LINKS
+		var look: Dictionary = TownLook.of(person, TOWNSFOLK_COLORS)
+		var pts: Dictionary = routine["points"]
+		var links: Dictionary = routine["links"]
 		var start_key: String = starts[idx % starts.size()]
 		if person.get("area", "") == "forest":
 			pts = {}
@@ -1000,6 +1220,8 @@ func _spawn_life() -> void:
 	for p in people:
 		if p.get_script() == PedestrianScript:
 			p.others = people
+	# A moment later, once the scenery is in the physics world, the walkways that run through solid things are cut
+	get_tree().create_timer(0.3).timeout.connect(_prune_walk_graph.bind(routine, people))
 	_spawn_students()
 	var spots: Array = []
 	for i in 14:
@@ -1033,7 +1255,7 @@ func _swap_music(path: String) -> void:
 ## Music volume in dB: quieter than the voices, and quieter still while
 ## someone is speaking (so you can hear every word).
 func _music_db() -> float:
-	var v := linear_to_db(maxf(0.01, float(Settings.get_value("music_volume")))) - 22.0
+	var v := Settings.db(float(Settings.get_value("music_volume"))) - 22.0
 	return v - 8.0 if Voice.speaking else v
 
 
@@ -1055,13 +1277,14 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.95
+	env.ambient_light_energy = 0.55   # the sky fill; the sun carries the modelling of each wall (0.9.94: was 0.95)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.adjustment_enabled = true
 	# 0.9.63: brighter, more saturated colours, as in a life sim, with a little less contrast so the
 	# painted surfaces read clean rather than dark
-	env.adjustment_saturation = 1.15
-	env.adjustment_contrast = 1.02
+	# Saturated but not neon, with a little more value contrast so the walls, roofs and lawns separate (0.9.94)
+	env.adjustment_saturation = 1.06
+	env.adjustment_contrast = 1.06
 	env.adjustment_brightness = 1.05
 	env.glow_intensity = 0.2
 	env.fog_light_color = Color("#E6EEF0")
@@ -1071,11 +1294,12 @@ func _build_environment() -> void:
 
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -35, 0)
-	sun.light_energy = 1.25
+	sun.light_energy = 1.1
 	sun.light_color = Color("#FFF2D8")
 	sun.directional_shadow_max_distance = 45
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_blur = 3.0
+	# A broad, soft sun: the shadow edges are wide and gentle rather than hard (0.9.94)
+	sun.shadow_blur = 4.0
 	add_child(sun)
 
 
@@ -1189,10 +1413,10 @@ func _build_hedges() -> void:
 	# Gaps for the three roads that cross it: the central road (x -4..4) and the two bridge roads at
 	# x ±50 (0.9.38: they ran through the hedge's bushes). Each bridge road is 10 m wide, so its gap
 	# runs from 44 to 56 (and -56 to -44), leaving the bushes 1 m clear of the kerb.
-	_wall(Vector3(-68, 0, -25), Vector3(-56, 0, -25), h)
-	_wall(Vector3(-44, 0, -25), Vector3(-4, 0, -25), h)
-	_wall(Vector3(4, 0, -25), Vector3(44, 0, -25), h)
-	_wall(Vector3(56, 0, -25), Vector3(68, 0, -25), h)
+	_wall(Vector3(-68, 0, -27.5), Vector3(-56, 0, -27.5), h)
+	_wall(Vector3(-44, 0, -27.5), Vector3(-4, 0, -27.5), h)
+	_wall(Vector3(4, 0, -27.5), Vector3(44, 0, -27.5), h)
+	_wall(Vector3(56, 0, -27.5), Vector3(68, 0, -27.5), h)
 	# No outer hedge any more: the city continues beyond the town (see city.gd)
 
 
@@ -1387,11 +1611,11 @@ func _build_square() -> void:
 	# cobble, the road or the kerb (class 6). The four town lamps at x ±30 and ±50 stood at z 3.6, in the E-W
 	# road's white line and bike lane (class 11); they now stand on the south pavement, at z 7.5, like the lamps
 	# of the streets (city.gd _street_lamp). The station-road lamp at (-4, 17) stood on the red bike lane; it is at -7.
-	for p0 in [Vector3(-6, 0, 3), Vector3(6, 0, 3), Vector3(-6, 0, -11), Vector3(6, 0, -11)]:
-		var p := _on_ground(p0)
-		_box(p + Vector3(0, 0.45, 0), Vector3(2.2, 0.12, 0.6), Color("#8B5A3C"), true)
-		_box(p + Vector3(0, 0.22, 0), Vector3(2.0, 0.44, 0.1), Color("#4A4A4A"), true)
-	for p0 in [Vector3(-11, 0, -16), Vector3(11, 0, -16), Vector3(-11, 0, 13), Vector3(11, 0, 13), Vector3(4, 0, 22),
+	# Three benches on the square's outer band, facing the fountain. They stood on the walking ring before (round 43:
+	# at (±6, 3) and (±6, -11), and the routine benches in the middle of the cobbles), so people walked into them.
+	for p0 in [Vector3(10.5, 0, 5.0), Vector3(-10.5, 0, 5.0), Vector3(10.5, 0, -11.0)]:
+		_town_bench(p0, Vector3(0, 0, -4))
+	for p0 in [Vector3(-11, 0, -16), Vector3(11, 0, -16), Vector3(-11, 0, 13), Vector3(11, 0, 8.2), Vector3(4, 0, 22),
 			Vector3(-7, 0, 17), Vector3(-30, 0, 7.5), Vector3(-50, 0, 7.5), Vector3(30, 0, 7.5), Vector3(50, 0, 7.5),
 			Vector3(3.6, 0, -32), Vector3(3.6, 0, -46)]:
 		var p := _on_ground(p0)
@@ -1452,7 +1676,8 @@ func _build_station_area() -> void:
 	dep.position = Vector3(-27.0, 2.4, 38.2)
 	dep.rotation_degrees.y = 180.0
 	add_child(dep)
-	_box_in(dep, Vector3(0, 0, 0), Vector3(5.2, 2.4, 0.1), Color("#111111"))
+	_box_in(dep, Vector3(0, 0, 0), Vector3(5.2, 2.4, 0.1), Color("#111111"), true)
+	_box_in(dep, Vector3(0, -1.8, 0), Vector3(0.12, 1.2, 0.12), Color("#3A424C"), true)    # a post from the platform up to the board
 	MeshBaker.bake_static(dep)
 	_label(dep, "AVGÅNG · DEPARTURES", Vector3(0, 0.78, 0.07), 40, Color("#FFD200"), false,
 		"Departures: the trains that leave from this platform")
@@ -1614,6 +1839,8 @@ func _build_train() -> void:
 	# Bogies (the wheel frames) under the body, sitting on the rails
 	for bx in [-11.0, -5.0, 5.0, 11.0]:
 		g.box(Vector3(bx, 0.42, 0), Vector3(1.9, 0.3, 2.3), Color("#2B2F36"))
+	# The body is solid, as the buses and trams are (it moves with the train), so the boards on its side stand on it
+	g.solids.append([Vector3(0, 1.9, 0), Vector3(29.4, 2.7, 2.9)])
 	g.attach(_train, Mat.vertex_colored(false))
 	# Destination boards above the doors on the platform side, set just off the curved side
 	for cx in [-9.5, 0.0, 9.5]:
@@ -1843,7 +2070,7 @@ func _update_sky(delta: float) -> void:
 	Sfx.set_rain_level(_rain_level)
 	Sfx.set_indoors(is_inside())
 	var cloudiness := _cloud_level
-	sun.light_energy = lerpf(0.12, 1.25, daylight) * (1.0 - 0.6 * cloudiness)
+	sun.light_energy = lerpf(0.12, 1.1, daylight) * (1.0 - 0.6 * cloudiness)
 	sun.light_color = Color("#FFF2D8").lerp(Color("#FFB070"), golden).lerp(Color("#9DB4FF"), 1.0 - daylight)
 	sun.shadow_enabled = daylight > 0.2 and int(Settings.get_value("graphics_quality")) >= 1 and cloudiness < 0.9
 	var day_top := Color("#5DB0EC").lerp(Color("#7F8C99"), cloudiness)
@@ -1853,7 +2080,8 @@ func _update_sky(delta: float) -> void:
 	_sky_mat.sky_top_color = top
 	_sky_mat.sky_horizon_color = hor
 	_sky_mat.ground_horizon_color = hor
-	env.ambient_light_energy = lerpf(0.35, 0.95, daylight) * (1.0 - 0.25 * cloudiness)
+	# The sky fill is gentler in the day, so the sun carries the modelling of the walls (0.9.94: was 0.35 to 0.95)
+	env.ambient_light_energy = lerpf(0.3, 0.55, daylight) * (1.0 - 0.25 * cloudiness)
 	# Fog: a light haze in the rain (kept thin, so you can still see far), thicker only on Ultra
 	var haze: Array = [0.0, 0.0, 0.001, 0.0016]
 	var base_fog: float = float(haze[clampi(int(Settings.get_value("graphics_quality")), 0, 3)])
@@ -2189,7 +2417,8 @@ func _build_street_things(plots: Array) -> void:
 	# (0.9.48: the big fountain in the centre no longer has a drink action; its water is not potable.
 	# The drinking fountains beside the public toilets below are still there.)
 	for k in TOILET_SPOTS:
-		var at := CityScript.kerb_spot(k.x, k.y, k.z)
+		var kerb_at := CityScript.kerb_spot(k.x, k.y, k.z)
+		var at := Vector3(kerb_at.x + float(k.z) * (WC_SET_BACK - CityScript.KERB_SPOT_X), kerb_at.y, kerb_at.z + WC_ALONG)
 		var id := "%d_%d_%d" % [k.x, k.y, k.z]
 		_toilet(at, float(k.z))
 		_add_street_thing("toilet", id, at, 2.6)
@@ -2226,45 +2455,46 @@ func _add_street_thing(action: String, id: String, pos: Vector3, reach: float) -
 	street_things.append({"action": action, "id": id, "pos": pos, "reach": reach})
 
 
-## A drinking fountain by the kerb, beside a WC (0.9.30): a round stone basin, a column and a bowl of water,
-## and a sign that says what it is in Swedish and English. `side` turns the sign to the walking side.
+## A drinking fountain on the pavement, beside a WC (0.9.30; 0.9.95: set back from the road, with its sign on an arm
+## fixed to the column, at the height of a person's eyes, instead of a plate floating over the basin). `side` is +1 for
+## the east pavement, -1 for the west one: the sign faces the road, so it can be read from the walkway.
 func _fountain(at: Vector3, side: float) -> void:
-	# 0.9.39: a modern fountain. A low round plinth in light concrete, a slim brushed-steel column, a steel
-	# bowl with a thin glass rim and a sheet of water on top. The sign is a clean white plate with blue type.
+	# a low round plinth in light concrete, a slim brushed-steel column, a steel bowl with a thin glass rim and water on top
 	_cyl(at + Vector3(0, 0.07, 0), 0.34, 0.14, Color("#D9DEE3"), true)
 	_cyl(at + Vector3(0, 0.16, 0), 0.3, 0.04, Color("#5FA8D3"))
 	_cyl(at + Vector3(0, 0.62, 0), 0.04, 0.9, Color("#C7CED6"), true)
 	_cyl(at + Vector3(0, 1.1, 0), 0.17, 0.07, Color("#AEB7C2"))
 	_cyl(at + Vector3(0, 1.15, 0), 0.12, 0.02, Color("#9FD3EB"))
-	# the plate sits behind the label (the label faces the walking side, so the plate is set back from it), not over it (0.9.60)
-	_box(at + Vector3(side * -0.06, 1.9, 0), Vector3(0.05, 1.0, 2.4), Color("#FFFFFF"), true)
-	var board := _label(self, "Drinking fountain\nDricksfontän", at + Vector3(0, 1.9, 0), 24, Color("#1F4E8C"), true,
+	# the sign: a white plate on a short arm from the column, so it is fixed to the fountain and stands at about 1.6 m
+	var arm_x := side * -0.2
+	_box(at + Vector3(arm_x * 0.5, 1.6, 0), Vector3(absf(arm_x), 0.03, 0.03), Color("#C7CED6"))
+	_box(at + Vector3(arm_x, 1.6, 0), Vector3(0.025, 0.3, 0.46), Color("#FFFFFF"), true)
+	var board := _label(self, "Drinking fountain\nDricksfontän", at + Vector3(arm_x - side * 0.02, 1.6, 0), 14, Color("#1F4E8C"), true,
 		"a drinking fountain: press E, or click it")
-	board.rotation.y = side * PI * 0.5
+	board.rotation.y = -side * PI * 0.5
 
 
-## A public toilet (WC) by the kerb (0.9.30): a Falu-red brick cabin with a plinth, a flat roof with an
-## overhang, a blue door and two small windows on the walking side, and a blue WC sign above the door.
-## The walls are solid, so people walk round it. `side` is +1 for the east pavement, -1 for the west one.
+## A public toilet (WC) against the house line (0.9.30; 0.9.95: its door faces along the walkway, not the road, and it stands
+## set back from the kerb). A Falu-red brick cabin with a plinth, a flat roof with an overhang, a blue door on the walkway end,
+## two small windows on the road side and a blue WC sign above the door. The walls are solid, so people walk round it.
+## `side` is +1 for the east pavement, -1 for the west one: the cabin's back is to the house, its front to the road.
 func _toilet(at: Vector3, side: float) -> void:
-	var out := side                                  # the walking side: +x on the east pavement
 	var brick := Color("#8C3B2E")
-	_box(at + Vector3(0, 0.15, 0), Vector3(1.04, 0.3, 1.84), Color("#6B7078"))            # plinth
+	_box(at + Vector3(0, 0.15, 0), Vector3(1.0, 0.3, 1.84), Color("#6B7078"))              # plinth
 	_box(at + Vector3(0, 1.45, 0), Vector3(1.0, 2.3, 1.8), brick, true)                    # walls (solid)
-	_box(at + Vector3(0, 2.68, 0), Vector3(1.14, 0.16, 1.96), Color("#3F454E"))            # flat roof with overhang
-	# The door on the walking side, in a dark frame, with a handle
-	var dx := out * 0.505
-	_box(at + Vector3(dx, 1.25, 0), Vector3(0.04, 1.96, 0.88), Color("#3B3F46"))
-	_box(at + Vector3(dx + out * 0.012, 1.25, 0), Vector3(0.03, 1.9, 0.78), Color("#2F6F9F"))
-	_box(at + Vector3(dx + out * 0.03, 1.25, -0.28), Vector3(0.03, 0.12, 0.05), Color("#E8C66A"))
-	# Two small frosted windows either side of the door
-	for z in [-0.64, 0.64]:
-		_box(at + Vector3(dx, 1.95, z), Vector3(0.03, 0.34, 0.34), Color("#BFD9E3"))
+	_box(at + Vector3(0, 2.68, 0), Vector3(1.1, 0.16, 1.9), Color("#3F454E"))              # flat roof with overhang
+	# The door on the walkway end (+z), in a dark frame, with a handle
+	var dz := 0.905
+	_box(at + Vector3(0, 1.25, dz), Vector3(0.9, 1.96, 0.04), Color("#3B3F46"))
+	_box(at + Vector3(0, 1.25, dz + 0.012), Vector3(0.78, 1.9, 0.03), Color("#2F6F9F"))
+	_box(at + Vector3(0.28, 1.25, dz + 0.035), Vector3(0.05, 0.12, 0.03), Color("#E8C66A"))
+	# Two small frosted windows on the road side, either side of the middle
+	for z in [-0.5, 0.5]:
+		_box(at + Vector3(side * 0.505, 1.95, z), Vector3(0.03, 0.34, 0.34), Color("#BFD9E3"))
 	# The WC sign above the door: a blue fascia with the letters on it
-	_box(at + Vector3(dx, 2.42, 0), Vector3(0.04, 0.3, 1.0), Color("#1F4E8C"))
-	var board := _label(self, "WC", at + Vector3(dx + out * 0.03, 2.42, 0), 40, Color("#FFFFFF"), true,
+	_box(at + Vector3(0, 2.42, dz), Vector3(0.96, 0.3, 0.04), Color("#1F4E8C"))
+	_label(self, "WC", at + Vector3(0, 2.42, dz + 0.03), 40, Color("#FFFFFF"), true,
 		"a public toilet: press E, or click it")
-	board.rotation.y = out * PI * 0.5
 
 
 ## Shows the vegetables that are still in the garden, and hides the ones picked today (0.9.44).
@@ -2339,13 +2569,21 @@ func crop_position(key: String) -> Vector3:
 
 
 ## The street thing (fountain, toilet or garden crate) close enough to use, or {}.
+## The street things, and the bridge-corner stalls (city.gd market_stalls), for the E prompt.
+func _all_street_things() -> Array:
+	var out: Array = street_things.duplicate()
+	if city != null:
+		out.append_array(city.market_stalls.values())
+	return out
+
+
 func nearest_street_thing() -> Dictionary:
 	if player == null or is_inside():
 		return {}
 	var best: Dictionary = {}
 	var best_d: float = 100000.0
 	var here: Vector3 = player.global_position
-	for it in street_things:
+	for it in _all_street_things():
 		var t: Dictionary = it
 		var at: Vector3 = t.pos
 		var d: float = Vector2(at.x - here.x, at.z - here.z).length()
@@ -2705,7 +2943,8 @@ func _label(parent: Node3D, text: String, pos: Vector3, font_size: int, color: C
 func _street_sign(text: String, pos: Vector3, rot: float, hint: String = "") -> void:
 	var root := Node3D.new()
 	root.name = "StreetSign " + text      # named so the audit tools can say which sign a blocked cell is
-	root.position = pos
+	# The post stands on the ground here, not at y 0: on a raised walkway or ramp a sign at y 0 sank into the paving (0.9.93)
+	root.position = _on_ground(pos)
 	root.rotation_degrees.y = rot
 	add_child(root)
 	# The post ends under the board. A post through the middle of the board hid the middle letters of the name
@@ -2714,8 +2953,130 @@ func _street_sign(text: String, pos: Vector3, rot: float, hint: String = "") -> 
 	# The blue board is as wide as the measured text, not a guess per letter (0.9.52)
 	var size: int = _fit_label(text, 40, 5.0)
 	var w: float = _text_width_m(text, size) + 0.6
-	_box_in(root, Vector3(0, 2.5, 0), Vector3(w, 0.55, 0.06), Color("#1F4E9C"))
+	# Two boards cross over the top of the post, so the name reads from all four directions, not only from the front (0.9.93).
+	# Each board carries the lettering on both faces. The lettering stands 0.06 off the board's centre: 0.03 clear of each face,
+	# so it does not flicker at a distance.
+	for turn in [0.0, 90.0]:
+		var arm := Node3D.new()
+		arm.rotation_degrees.y = turn
+		root.add_child(arm)
+		_box_in(arm, Vector3(0, 2.5, 0), Vector3(w, 0.55, 0.06), Color("#1F4E9C"))
+		_label(arm, text, Vector3(0, 2.5, 0.06), size, Color("#FFFFFF"), false, hint)
+		var back := _label(arm, text, Vector3(0, 2.5, -0.06), size, Color("#FFFFFF"), false, hint)
+		back.rotation_degrees.y = 180
 	MeshBaker.bake_static(root)
-	_label(root, text, Vector3(0, 2.5, 0.04), size, Color("#FFFFFF"), false, hint)
-	var back := _label(root, text, Vector3(0, 2.5, -0.04), size, Color("#FFFFFF"), false, hint)
-	back.rotation_degrees.y = 180
+
+
+## The point the talk camera looks at, so the face of the person you talk to sits in the free part of the window:
+## the left half, beside the talk panel, a little below the middle. A fixed aim put them at the top left, under the
+## needs panel. Whatever the window's size, the camera turns until the face is where it should be.
+func _talk_aim(head: Vector3) -> Vector3:
+	var vp := get_viewport().get_visible_rect().size
+	var goal := Vector2(vp.x * 0.25, vp.y * 0.58)
+	var focal := (vp.y * 0.5) / tan(deg_to_rad(camera.fov) * 0.5)
+	var aim := head
+	for i in 3:
+		camera.look_at(aim, Vector3.UP)
+		if camera.is_position_behind(head):
+			break
+		var err := goal - camera.unproject_position(head)
+		var k := camera.global_position.distance_to(head) / focal
+		aim += (camera.global_basis.x * (-err.x) + camera.global_basis.y * err.y) * k
+	return aim
+
+
+## The name tags of the people around you. While you talk to someone, only that person's name shows. Otherwise the
+## names are laid out every frame: a name is hidden when its person is far off, when it would be cut by the edge of
+## the window, or when it would sit on a name already shown (the nearer person keeps theirs). Names used to be big
+## over the scene, overlapping each other and covering faces.
+func _sync_name_tags() -> void:
+	var target: Node = talk_target if (talk_target != null and is_instance_valid(talk_target)) else null
+	if target != null:
+		if _tags_set and target == _tags_for:
+			return
+		_tags_set = true
+		_tags_for = target
+		for tag in get_tree().get_nodes_in_group("name_tags"):
+			(tag as Node3D).visible = tag.get_parent() == target
+		return
+	_tags_set = false
+	_tags_for = null
+	_layout_name_tags()
+
+
+func _layout_name_tags() -> void:
+	if camera == null:
+		return
+	if _inside != null:
+		# Indoors no names are drawn: at arm's length they were huge and covered the shelves and the signs. The line at
+		# the bottom of the screen names the person you are next to.
+		for node in get_tree().get_nodes_in_group("name_tags"):
+			(node as Node3D).visible = false
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var focal := (vp.y * 0.5) / tan(deg_to_rad(camera.fov) * 0.5)
+	var candidates: Array = []
+	for node in get_tree().get_nodes_in_group("name_tags"):
+		var tag := node as Label3D
+		if tag == null:
+			continue
+		tag.visible = false
+		var holder := tag.get_parent() as Node3D
+		if holder == null or not holder.is_visible_in_tree():
+			continue
+		var at := tag.global_position
+		if camera.is_position_behind(at):
+			continue
+		var dist := camera.global_position.distance_to(at)
+		if dist > NAME_TAG_RANGE:
+			continue
+		# Someone right beside you: the name would fill the screen and cover the game's text, so it is not drawn (0.9.94)
+		if dist < 2.6:
+			continue
+		var size := _tag_size_px(tag, dist, focal)
+		var p := camera.unproject_position(at)
+		# The text is bottom aligned: it grows up from the point, so its box is above it
+		var box := Rect2(p.x - size.x * 0.5, p.y - size.y, size.x, size.y)
+		if box.position.x < 0.0 or box.position.y < 0.0 or box.end.x > vp.x or box.end.y > vp.y:
+			continue
+		candidates.append({"tag": tag, "dist": dist, "box": box})
+	candidates.sort_custom(func(a, b): return float(a["dist"]) < float(b["dist"]))
+	var placed: Array = []
+	for c in candidates:
+		var box: Rect2 = c["box"]
+		var clash := false
+		for other in placed:
+			if (other as Rect2).intersects(box.grow(3.0)):
+				clash = true
+				break
+		if clash:
+			continue
+		placed.append(box)
+		(c["tag"] as Label3D).visible = true
+
+
+## Indoors the camera stays in the room. Seven and a half metres back it hung outside the shop, so the first view was
+## grass and a washed-out far wall. It comes in as close as the walls need, and never closer than CAM_INDOOR_MIN.
+func _room_reach(back: Vector3) -> float:
+	var local := player.position - INTERIOR_BASE
+	var half_w := _room_width * 0.5 - 0.3
+	var half_d := _room_depth * 0.5 - 0.3
+	var reach := cam_distance
+	while reach > CAM_INDOOR_MIN:
+		var p := local + back * reach
+		if absf(p.x) <= half_w and absf(p.z) <= half_d:
+			return reach
+		reach -= 0.2
+	return CAM_INDOOR_MIN
+
+
+## A name's size on the screen, in pixels: its widest line, and its lines, at this distance.
+func _tag_size_px(tag: Label3D, dist: float, focal: float) -> Vector2:
+	var lines := tag.text.split("\n")
+	var w := 0.0
+	if tag.font != null:
+		for line in lines:
+			w = maxf(w, tag.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, tag.font_size).x)
+	var k := tag.pixel_size * focal / maxf(dist, 0.1)
+	var line_h := float(tag.font_size) * 1.15
+	return Vector2((w + float(tag.outline_size) * 2.0) * k, (line_h * lines.size() + float(tag.outline_size)) * k)

@@ -37,6 +37,7 @@ var _action: Button
 var _says: Label
 var _dragging := false           # the left button is held on the character (0.9.39)
 var _drag_last_x := 0            # the pointer's screen x at the last frame of the drag
+var _shown_sig := ""             # what the window showed at its last refresh (see _signature)
 
 
 func _init() -> void:
@@ -183,6 +184,19 @@ func _refresh() -> void:
 	_fill_grid()
 	_fill_body()
 	_fill_details()
+	_shown_sig = _signature()
+
+
+## Everything the window shows, as one text. Life.changed comes every frame (Life.tick), and rebuilding the slots each
+## frame freed the slot a press had begun on, so its click never came (0.9.95: food and care things could not be
+## selected). The window is rebuilt only when this text changes.
+func _signature() -> String:
+	var text := "%s|%s|%s|%s|%s|%s" % [_tab, _sel_kind, _sel_id, _message, str(Life.worn), str(Life.owned_clothes)]
+	for it in _food_items():
+		text += "|f%s:%d" % [String(it.get("id", "")), int(it.get("count", 0))]
+	for it in _use_items():
+		text += "|u%s:%d" % [String(it.get("id", "")), int(it.get("count", 0))]
+	return text
 
 
 func _fill_grid() -> void:
@@ -418,7 +432,7 @@ func _on_action() -> void:
 
 
 func _on_changed() -> void:
-	if visible:
+	if visible and _signature() != _shown_sig:
 		_refresh()
 
 
@@ -441,7 +455,7 @@ func _process(_delta: float) -> void:
 	var x := DisplayServer.mouse_get_position().x
 	if _preview != null:
 		# 0.9.44: 1.5 degrees per pixel, so 180 degrees is about 120 px (a little over an inch on a 96 dpi screen).
-		_preview.rotation.y += float(x - _drag_last_x) * deg_to_rad(1.5)
+		(_preview as CuteCharacter).turn_by(float(x - _drag_last_x) * deg_to_rad(1.5))
 	_drag_last_x = x
 
 

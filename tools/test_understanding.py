@@ -836,12 +836,12 @@ def round24_regressions():
     ends on a topic word, as a noun phrase or a list does ("Söta katter!", "Katter och hundar."). Otherwise the word is asked about, and the reply is not
     understood (no friendship, no XP). With a question open, the words are read as before."""
     # Nonsense: the verb does not go with the topic, so the talk asks what «sjunger» means, and does not count it
-    r = free_reply("Katten sjunger.")
-    check("topic: 'Katten sjunger.' asks what «sjunger» means, and is not understood",
-          str(r["sv"]) == "Vad menar du med «sjunger»?" and not bool(r["understood"]), str(r["sv"]))
-    r = free_reply("Fotboll spelar mig.")
-    check("topic: 'Fotboll spelar mig.' asks about the verb, and is not understood",
-          str(r["sv"]) == "Vad menar du med «spelar»?" and not bool(r["understood"]), str(r["sv"]))
+    r = free_reply("Katten blixtsjunger.")
+    check("topic: 'Katten blixtsjunger.' asks what «blixtsjunger» means, and is not understood",
+          str(r["sv"]) == "Vad menar du med «blixtsjunger»?" and not bool(r["understood"]), str(r["sv"]))
+    r = free_reply("Fotboll blixtspelar mig.")
+    check("topic: 'Fotboll blixtspelar mig.' asks about the verb, and is not understood",
+          str(r["sv"]) == "Vad menar du med «blixtspelar»?" and not bool(r["understood"]), str(r["sv"]))
 
     # Valid: each keeps the topic's opinion, and counts as understood
     cases = [
@@ -865,7 +865,7 @@ def round24_regressions():
               opinion in str(r["sv"]) and bool(r["understood"]), str(r["sv"]))
 
     # A clause with a word the talk does not know is asked about, as the rule for unknown words says (round 24)
-    for text, word in [("Katten jagar musen.", "musen"), ("Hunden springer snabbt.", "snabbt")]:
+    for text, word in [("Katten jagar musen.", "musen"), ("Hunden springer blixtsnabbt.", "blixtsnabbt")]:
         r = free_reply(text)
         check("topic: %r asks about the unknown word «%s», and is not understood" % (text, word),
               str(r["sv"]) == "Vad menar du med «" + word + "»?" and not bool(r["understood"]), str(r["sv"]))
@@ -927,8 +927,10 @@ def round25_regressions():
         check("KNOWN leak (Decision 23): %r after %s is understood, so it earns friendship and XP" % (text, pid),
               bool(r["understood"]), str(r["sv"]))
     r = free_reply_after("Blåbär sjunger mig.", {"t": "q", "id": "d_from"})
-    check("KNOWN leak (Decision 23): a sentence is guessed as a place after «Var kommer du ifrån?», and is understood",
-          bool(r["understood"]) and "från Blåbär sjunger mig" in str(r["sv"]), str(r["sv"]))
+    # 0.9.95: the talk no longer invents an origin for it («Jaha, från …! Vad spännande.»). It asks where the place is
+    # instead, so the leak is the same (understood, so rewarded) and the reply is an honest question about an unknown place.
+    check("KNOWN leak (Decision 23): a sentence is taken for a place after «Var kommer du ifrån?», and is understood",
+          bool(r["understood"]) and "Blåbär sjunger mig" in str(r["sv"]) and "från Blåbär" not in str(r["sv"]), str(r["sv"]))
 
 
 def main():

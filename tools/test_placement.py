@@ -153,8 +153,8 @@ check("the random draw is still the default path after the forced branch",
       placement_gd.index("if not _forced.is_empty():") < placement_gd.index("var w: Dictionary = pool[rng.randi_range"))
 check("force_next is called only from the window's debug handler",
       [l for l in window_gd.split("\n") if "force_next(" in l] == ["\t\ttest.force_next(String(_debug_force[0]), String(_debug_force[1]))"])
-debug_btn = window_gd.index("OS.is_debug_build() and not level_test")
-check("the debug button is shown only in debug builds, outside the level test",
+debug_btn = window_gd.index('OS.get_environment("LINGUAROAM_DEV_TOOLS") == "1" and not level_test')
+check("the debug button is shown only with LINGUAROAM_DEV_TOOLS=1, outside the level test",
       0 < debug_btn < window_gd.index(", _debug_hon)"), "")
 check("_debug_hon is the debug button callback and its definition (plus one comment)",
       window_gd.count("_debug_hon") == 3 and window_gd.count("func _debug_hon()") == 1 and window_gd.count(", _debug_hon)") == 1)

@@ -173,6 +173,8 @@ PAVE = const_float(transit, "PAVEMENT")
 STAND = {n: const_float(transit, "STAND_" + n) for n in ("FRONT", "MID", "BACK", "DEPTH")}
 KERB_X = const_float(city, "KERB_SPOT_X")
 FOUNTAIN_DZ = const_float(world, "FOUNTAIN_OFFSET_Z")
+WC_SET_BACK = const_float(world, "WC_SET_BACK")   # 0.9.95: a WC stands this far from the street's centre, on the pavement
+WC_ALONG = const_float(world, "WC_ALONG")         # ... and this far along the block from its kerb spot, by the walkway
 AVENUE_Z = const_float(city, "AVENUE_Z")
 BODY = 0.35
 walk_lo, walk_hi = PAVE - BODY, PAVE + BODY
@@ -198,8 +200,9 @@ furniture = []
 for i, j, side in re.findall(r"Vector3i\((-?\d+), (-?\d+), (-?\d+)\)",
                              re.search(r"const TOILET_SPOTS := \[(.*?)\]\n", world, re.S).group(1)):
     i, j, side = int(i), int(j), int(side)
-    cx = line_x(i) + side * KERB_X
-    cz = (line_z(j) + line_z(j + 1)) * 0.5
+    # as world.gd places them (0.9.95): the WC set back from the street, and along the block; its fountain behind it
+    cx = line_x(i) + side * WC_SET_BACK
+    cz = (line_z(j) + line_z(j + 1)) * 0.5 + WC_ALONG
     furniture.append(("WC %d,%d" % (i, j), (cx - 0.52, cx + 0.52, cz - 0.92, cz + 0.92)))
     furniture.append(("fountain %d,%d" % (i, j), (cx - 0.5, cx + 0.5, cz + FOUNTAIN_DZ - 0.5, cz + FOUNTAIN_DZ + 0.5)))
 for kind, hx, hz in re.findall(r'"(bus|tram)": Vector2\((-?[\d.]+), (-?[\d.]+)\)', transit):

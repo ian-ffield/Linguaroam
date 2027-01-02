@@ -206,6 +206,9 @@ func _town_box(mi: MeshInstance3D) -> void:
 	if sy <= 0.3:
 		_fill_rect(c.x - sx * 0.5, c.x + sx * 0.5, c.z - sz * 0.5, c.z + sz * 0.5, c.y + sy * 0.5, col)
 	var base := c.y - sy * 0.5
+	# A bench's back rests on its seat, not on the ground: only the legs of a town bench are props to stand on the ground (0.9.94)
+	if mi.has_meta("town_bench") and base > 0.05:
+		return
 	if sy >= 0.2 and maxf(sx, sz) <= 3.0 and base > -0.5 and base < 0.5:
 		_props.append({"name": "%s" % mi.name, "kind": "box", "x": c.x, "z": c.z, "r": maxf(sx, sz) * 0.5,
 			"base": base, "node": str(mi.get_path())})

@@ -273,7 +273,27 @@ func _walk_height() -> float:
 	return float(n.ground_height(Vector2(global_position.x, global_position.z)))
 
 
+## One frame of the pose, the limbs easing towards their targets.
 func _process(delta: float) -> void:
+	_pose(delta, minf(1.0, delta * 7.0))
+
+
+## Turns the figure by `angle` radians, kept: the pose eases towards the turn it is given, so a turn made by hand (the
+## inventory's drag) is set as that target too, or the figure turns back to it (0.9.95).
+func turn_by(angle: float) -> void:
+	_target_turn += angle
+	rotation.y = _target_turn
+
+
+## Stands the figure still in one step, with no easing. A person switched off far away (world.gd, _cull_people) keeps
+## whatever pose they had at that moment, so a walker would freeze mid-stride: they are settled first.
+func settle() -> void:
+	walking = false
+	_pose(0.0, 1.0)
+
+
+## One frame of the pose. `k` is how far the limbs move towards their targets this frame (1 means all the way).
+func _pose(delta: float, k: float) -> void:
 	if _body == null or not is_instance_valid(_body):
 		return
 	_rise_t = maxf(0.0, _rise_t - delta)
@@ -286,7 +306,6 @@ func _process(delta: float) -> void:
 	_t += delta * (9.0 * anim_speed if moving else 2.0)
 	_pose_t += delta
 	var tg := _targets(moving)
-	var k := minf(1.0, delta * 7.0)
 	_body.rotation_degrees.x = lerpf(_body.rotation_degrees.x, float(tg["tilt"]), k)
 	_body.rotation.y = lerpf(_body.rotation.y, float(tg["yaw"]), k)
 	_body.rotation.z = lerpf(_body.rotation.z, float(tg["roll"]), k)

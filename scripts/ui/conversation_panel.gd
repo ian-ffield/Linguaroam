@@ -37,6 +37,7 @@ const DRILL_GOALS := {
 	"grammar_gender": "Practice goal: en and ett. Learn each noun with its article."
 }
 const Dialogue := preload("res://scripts/core/dialogue.gd")
+const Cal := preload("res://scripts/core/calendar.gd")
 const Tutor := preload("res://scripts/core/tutor.gd")
 const ContextReply := preload("res://scripts/core/context_reply.gd")
 const Cefr := preload("res://scripts/core/cefr.gd")
@@ -116,11 +117,11 @@ var _busy: bool = false            # you are in the middle of a shift
 var _products: Array = []          # what they sell (Life.products_for_service)
 var _all_products: Array = []      # everything that is sold anywhere
 var _glossary: Dictionary = {}     # Swedish word form (å ä ö folded) -> English
+var _line_sv: String = ""          # the NPC line on screen, Swedish and English (its word tips show the sentence, 0.9.95)
+var _line_en: String = ""
+var _tip_en: Array = []            # the English of each sentence a word tip may show, by the tip's id (0.9.95)
 var _en_sv: Dictionary = {}        # English word -> Swedish
 var _work_after_close: bool = false   # a shift was agreed on: it starts when the talk closes
-var _history: Array = []           # the talk so far, for the optional local model
-var _llm: HTTPRequest = null       # the optional local language model (off unless Settings.llm_url is set)
-var _llm_pending: Dictionary = {}
 
 
 func _ready() -> void:
@@ -138,10 +139,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
 	Voice.transcription_ready.connect(_on_transcription)
-	_llm = HTTPRequest.new()
-	_llm.timeout = 30.0
-	add_child(_llm)
-	_llm.request_completed.connect(_on_model_reply)
 
 
 func _build() -> void:
@@ -154,7 +151,9 @@ func _build() -> void:
 	_title = Label.new()
 	_title.add_theme_font_override("font", Fonts.load_font("res://assets/fonts/FreeSerifBold.ttf"))
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.clip_text = true                 # long names never push the buttons off screen
+	# The title wraps onto a second line when it is long, instead of being cut ("Loves baking a…"). It still
+	# keeps to the header's width, so the buttons stay on screen.
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.custom_minimum_size = Vector2(60, 0)
 	header.add_child(_title)
 	_friend = Label.new()
@@ -211,8 +210,12 @@ func _build() -> void:
 	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.z_index = 20
 	_tip.visible = false
+	# a solid panel behind the hint, so it reads clearly over the talk's text (0.9.95: it was see-through)
+	_tip.add_theme_stylebox_override("panel", UiTheme.box(Color("#FFFDF7"), UiTheme.ACCENT, 2, 8, 12, 8))
 	_tip_label = Label.new()
-	_tip_label.add_theme_font_size_override("font_size", 22)
+	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip_label.custom_minimum_size = Vector2(380, 0)
+	_tip_label.add_theme_font_size_override("font_size", 20)
 	_tip_label.add_theme_color_override("font_color", UiTheme.ACCENT)
 	_tip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.add_child(_tip_label)
@@ -251,6 +254,7 @@ func _build() -> void:
 	_speak_btn = _button("Start speaking", "", _toggle_speaking)
 	_reply_row.add_child(_speak_btn)
 	_typed = LineEdit.new()
+	_typed.keep_editing_on_text_submit = true      # Enter sends the answer, and the next one can be typed at once
 	_typed.placeholder_text = "Type your answer"
 	_typed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_typed.custom_minimum_size = Vector2(240, 0)     # wide enough to type in; the row wraps below it
@@ -367,6 +371,7 @@ func _scroll_to_end() -> void:
 ## you), "place" (their building), "hour" (the time of day), "busy" (you are on
 ## a shift) and "say" (a sentence of yours to send at once).
 func open(npc_data: Dictionary, node: Node3D, where: Dictionary = {}) -> void:
+	_tip_en = []   # the word tips of the last talk are not kept (0.9.95)
 	npc = npc_data
 	npc_node = node
 	turns_this_visit = 0
@@ -381,7 +386,6 @@ func open(npc_data: Dictionary, node: Node3D, where: Dictionary = {}) -> void:
 	_exhausted = false
 	_goodbye_said = false
 	_in_chat = false
-	_history = []
 	_work_after_close = false
 	_service = String(where.get("service", ""))
 	_at_work = bool(where.get("at_work", false))
@@ -433,6 +437,8 @@ func _open_free() -> void:
 	_refresh_header()
 	_pictures_clear()
 	var r: Dictionary = Dialogue.opening(_st, _talk_ctx())
+	_line_sv = String(r.get("sv", ""))
+	_line_en = String(r.get("en", ""))
 	_npc_text.text = "[b]%s:[/b] [color=#1F3F7A]%s[/color]" % [npc.get("name", ""), _speech(String(r.get("sv", "")), [])]
 	_english.text = "English: " + String(r.get("en", ""))
 	_english.visible = _english_btn.button_pressed
@@ -480,10 +486,11 @@ func _talk_ctx() -> Dictionary:
 	return {
 		"name": String(npc.get("name", "")), "mood": String(npc.get("mood", "kind")), "service": _service,
 		"at_work": _at_work, "place": _place, "room": _room, "products": _products, "all_products": _all_products,
+		"weekday": int(Cal.date_of(int(Progress.game_day()))["weekday"]),
 		"shop_words": Life.shop_words(_service),
 		"kronor": Life.kronor, "basket": basket, "owned": Life.owned_ids(),
 		"work": work, "work_level": int(shift.get("level", 0)), "pay": int(shift.get("pay", 0)),
-		"member_price": Life.membership_price(), "member_days": Life.membership_days,
+		"member_price": Life.membership_price(), "member_days": Life.membership_days, "haircut_price": Life.haircut_price(),
 		"profile": profiles.get(String(npc.get("profile", id)), {}), "weather": Content.weather, "hour": _hour,
 		"met": Learner.friendship(id) > 0, "you_name": _known_name(),
 		"glossary": _glossary, "en_sv": _en_sv,
@@ -572,6 +579,9 @@ func _lesson_candidates() -> Array:
 			continue
 		if knows_name and String(e.get("id", "")) == "greet_name":
 			continue
+		# "God morgon!" is the morning greeting: it is not offered after ten, and not at night (0.9.94: the talk said it at 13:20)
+		if String(e.get("id", "")) == "greet_morning" and (_hour < 5.0 or _hour >= 10.0):
+			continue
 		if _visit_used.has(String(e.get("id", ""))):
 			continue
 		# A question is not asked twice in one talk: "Läget?" is left out once "Tjena! Läget?" was said (QA cycle 4).
@@ -656,6 +666,8 @@ func _present(exchange: Dictionary, fresh: Array) -> void:
 		Progress.add_xp("new_word", first_time.size())
 
 	# The talk keeps its earlier lines, so your replies and theirs stay in view as the talk goes on (0.9.66).
+	_line_sv = line
+	_line_en = _line(ex.npc_line_en)
 	var said: String = "[b]%s:[/b] %s" % [npc.name, _speech(line, new_words)]
 	_npc_text.text = said if _npc_text.text == "" else _npc_text.text + "\n" + said
 	_english.text = "English: " + _line(ex.npc_line_en)
@@ -706,7 +718,19 @@ func _npc_voice() -> Dictionary:
 func _speech(text: String, fresh: Array) -> String:
 	var hints: bool = Settings.get_value("word_hints")
 	var out: PackedStringArray = []
-	for raw in text.split(" "):
+	# A word's tip shows the English of its own sentence (0.9.95). The English is taken now, while the line is the one on
+	# screen, and kept with the word, so a tip on an older line still shows that line's sentence.
+	var raws: Array = text.split(" ")
+	var en_of_sent: Array = _sentence_map(text)
+	var sent_of: Array = []
+	var sent_n: int = 0
+	for raw0 in raws:
+		sent_of.append(sent_n)
+		var end0: String = String(raw0).strip_edges()
+		if end0.ends_with(".") or end0.ends_with("!") or end0.ends_with("?"):
+			sent_n += 1
+	for i in range(len(raws)):
+		var raw: String = String(raws[i])
 		var parts: Array = TextUtil.split_word(raw)
 		var core: String = parts[1]
 		if core == "" or not hints:
@@ -720,8 +744,12 @@ func _speech(text: String, fresh: Array) -> String:
 				shown = "[url=%s][color=#B03A2E][b]%s[/b][/color][/url]" % [id, core]
 				is_fresh = true
 				break
-		if not is_fresh and key != "" and Content.gloss_of(key) != "":
-			shown = "[url=g:%s]%s[/url]" % [key, core]
+		if not is_fresh and key != "" and Content.senses_of(key).size() > 0:
+			# Words with a meaning are links (tap or hover). Godot draws a link in bright blue, so a whole sentence looked like
+			# a page of hyperlinks; the text keeps its own colour, and only the underline shows the link.
+			var sent_en: String = String(en_of_sent[min(int(sent_of[i]), len(en_of_sent) - 1)]) if len(en_of_sent) > 0 else ""
+			_tip_en.append(sent_en)
+			shown = "[url=g:%s:%d][color=#1B1B1B]%s[/color][/url]" % [key, _tip_en.size() - 1, core]
 		out.append(String(parts[0]) + shown + String(parts[2]))
 	return " ".join(out)
 
@@ -815,6 +843,7 @@ func _submit(text: String, spoken: bool) -> void:
 	if text.strip_edges() == "":
 		_say_feedback("[color=%s]I didn't catch anything. Try again, or type what you want to say.[/color]" % WARN_FG, "warn")
 		return
+	_typed.text = ""       # sent: the field is empty for the next answer (a lesson turn used to leave the text in it)
 	Progress.note_text(text)
 	var open_question: Dictionary = _st.get("pending", {})
 	if _in_chat or ex.is_empty() or solved or not open_question.is_empty():
@@ -1085,10 +1114,6 @@ func _free_turn(text: String, spoken: bool) -> void:
 		Clock.add_spoken_reply()
 		Progress.add_xp("spoken_bonus")
 		Progress.note("spoken")
-	_history.append({"role": "user", "content": text})
-	if not bool(r.get("understood", true)) and _model_url() != "" and not (_at_work and not _products.is_empty()):
-		_ask_model(text, r)
-		return
 	_finish_turn(text, r)
 
 
@@ -1096,9 +1121,6 @@ func _free_turn(text: String, spoken: bool) -> void:
 func _finish_turn(text: String, r: Dictionary) -> void:
 	var sv: String = String(r.get("sv", ""))
 	_log_chat(text, sv, String(r.get("en", "")))
-	_history.append({"role": "assistant", "content": sv})
-	while _history.size() > 12:
-		_history.pop_front()
 	var note: String = _apply(r)
 	if bool(r.get("understood", true)):
 		Learner.add_friendship(npc.id, 1)
@@ -1188,6 +1210,8 @@ func _respond(side_reply: Dictionary = {}, order: Dictionary = {}, reaction: Dic
 		# followup is inside side_reply (Dialogue.respond places it), so it never comes before the answer (0.9.79).
 		said = String(side_reply.get("sv", ""))
 		said_en = String(side_reply.get("en", ""))
+	_line_sv = said
+	_line_en = said_en
 	_npc_text.text += "\n[b]%s:[/b] [color=#1F3F7A]%s[/color]" % [npc.name, _speech(said, [])]
 	_english.text += "   /   " + said_en
 	if ex.has("followup_pictures"):
@@ -1325,48 +1349,9 @@ func _refresh_suggestions() -> void:
 	_chat_box.visible = _ideas_on
 
 
-## The local language model's address, from Settings (llm_url). Empty = off.
-func _model_url() -> String:
-	return String(Settings.values.get("llm_url", "")).strip_edges()
-
-
-## Sends the talk to an Ollama-style local server (POST /api/chat). If the server
-## is missing or slow, the offline answer is used instead.
-func _ask_model(you: String, rule: Dictionary) -> void:
-	while _history.size() > 12:
-		_history.pop_front()
-	var body := Dialogue.model_body(String(npc.get("name", "")), _history, String(Settings.values.get("llm_model", "")))
-	var err := _llm.request(_model_url() + "/api/chat", ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(body))
-	if err != OK:
-		_finish_turn(you, rule)
-		return
-	_llm_pending = {"you": you, "rule": rule}
-
-
-func _on_model_reply(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	var pending := _llm_pending
-	_llm_pending = {}
-	if pending.is_empty():
-		return
-	var content := ""
-	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
-		var parsed = JSON.parse_string(body.get_string_from_utf8())
-		if parsed is Dictionary:
-			var msg = parsed.get("message", {})
-			if msg is Dictionary:
-				content = String(msg.get("content", "")).strip_edges()
-	var rule: Dictionary = pending.get("rule", {})
-	if content != "":
-		rule = rule.duplicate()
-		rule["sv"] = content
-		rule["en"] = "(from the local language model, not translated)"
-		rule["understood"] = true
-		_st["last_sv"] = content
-		_st["last_en"] = String(rule["en"])
-	_finish_turn(String(pending.get("you", "")), rule)
-
-
 func _log_chat(you: String, sv: String, en: String) -> void:
+	_line_sv = sv
+	_line_en = en
 	_npc_text.text += "\n[b]You:[/b] %s\n[b]%s:[/b] [color=#1F3F7A]%s[/color]" % [you, npc.name, _speech(sv, [])]
 	_english.text += "   /   " + en
 
@@ -1471,11 +1456,62 @@ func _toggle_english() -> void:
 func _on_word_hover(meta) -> void:
 	var s := String(meta)
 	if s.begins_with("g:"):
-		_show_tip(Content.gloss_of(s.substr(2)))
+		var bits: PackedStringArray = s.split(":")
+		var key: String = String(bits[1]) if len(bits) > 1 else ""
+		var tip_id: int = int(bits[2]) if len(bits) > 2 else -1
+		_show_tip(_word_tip(key, tip_id))
 		return
 	var w: Dictionary = Content.word_by_id.get(s, {})
 	if not w.is_empty():
 		_word_info.text = "%s = %s" % [w.sv, w.en]
+
+
+## The hint for a word (0.9.95): every meaning it has, then the English of the sentence it is in. "Vad" lists what, how
+## (Vad spännande! = How exciting!) and the rest, so the meaning of the sentence is never guessed from one word.
+func _word_tip(key: String, tip_id: int) -> String:
+	var lines: PackedStringArray = []
+	var sens: Array = Content.senses_of(key)
+	if len(sens) > 1:
+		lines.append("%s — could mean:" % key)
+		for i in range(min(len(sens), 6)):
+			lines.append("•  " + String(sens[i]))
+	elif len(sens) == 1:
+		lines.append("%s = %s" % [key, String(sens[0])])
+	var en_line: String = String(_tip_en[tip_id]) if tip_id >= 0 and tip_id < len(_tip_en) else ""
+	if en_line != "":
+		lines.append("In this sentence: " + en_line)
+	return "\n".join(lines)
+
+
+## The English for each sentence of a Swedish text that is the line on screen (0.9.95). The whole English line is used when the
+## sentences do not line up; a text that is not the line on screen has no English, so no wrong sentence is shown.
+func _sentence_map(text: String) -> Array:
+	if _line_en == "" or text != _line_sv:
+		return []
+	var sv_sents: Array = _split_sentences(_line_sv)
+	var en_sents: Array = _split_sentences(_line_en)
+	var out: Array = []
+	for i in range(len(sv_sents)):
+		out.append(String(en_sents[i]) if len(en_sents) == len(sv_sents) else _line_en)
+	if len(out) == 0:
+		out.append(_line_en)
+	return out
+
+
+## The sentences of a line, each with its end mark (0.9.95).
+func _split_sentences(text: String) -> Array:
+	var out: Array = []
+	var cur: String = ""
+	for i in range(len(text)):
+		var ch: String = text.substr(i, 1)
+		cur += ch
+		if ch == "." or ch == "!" or ch == "?":
+			if i + 1 >= len(text) or text.substr(i + 1, 1) == " ":
+				out.append(cur.strip_edges())
+				cur = ""
+	if cur.strip_edges() != "":
+		out.append(cur.strip_edges())
+	return out
 
 
 ## The small tip that follows the mouse while a word is pointed at.
@@ -1485,8 +1521,8 @@ func _show_tip(text: String) -> void:
 	_tip_label.text = text
 	var pos := get_global_mouse_position() + Vector2(16, -44)
 	var view := get_viewport_rect().size
-	if pos.x + 320.0 > view.x:
-		pos.x = view.x - 320.0
+	if pos.x + 400.0 > view.x:
+		pos.x = view.x - 400.0
 	_tip.global_position = pos
 	_tip.visible = true
 
@@ -1504,8 +1540,9 @@ func _refresh_header() -> void:
 func _close() -> void:
 	_hide_tip()
 	Voice.stop()
-	if Voice.recording:
-		Voice.stop_and_transcribe()
+	Voice.cancel_recording()
+	_speak_btn.text = "Start speaking"
+	_speak_btn.disabled = not Voice.stt_ready()
 	visible = false
 	Clock.activity = "explore"
 	Learner.save()
@@ -1515,7 +1552,23 @@ func _close() -> void:
 		work_requested.emit(_service)
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
+## Esc leaves the talk. This runs before the answer field: when the field has focus (it does when the talk
+## opens) the field took the Esc, so "Leave (Esc)" did nothing until you clicked somewhere else.
+func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()
+
+
+## A letter typed anywhere in the talk goes into the answer box. Without this it would reach the menus, where M opens the
+## city map. Keys with Ctrl, Alt or Cmd, and keys that write nothing, work as usual.
+func _shortcut_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or not is_visible_in_tree() or key.unicode < 32:
+		return
+	if key.ctrl_pressed or key.meta_pressed or (key.alt_pressed and key.keycode < 128):
+		return
+	if _typed.is_visible_in_tree() and _typed.editable:
+		_typed.grab_focus()
+		_typed.insert_text_at_caret(char(key.unicode))
+	get_viewport().set_input_as_handled()

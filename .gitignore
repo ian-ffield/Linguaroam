@@ -6,3 +6,5 @@ assets/voice/*/*.wav
 assets/voice/*/*.wav.import
 assets/voice/*/*.ogg
 assets/voice/*/*.ogg.import
+
+__pycache__/

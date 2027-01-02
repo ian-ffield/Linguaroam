@@ -46,6 +46,7 @@ func _init() -> void:
 	body.add_child(_sentence)
 	var row := HBoxContainer.new()
 	_answer = LineEdit.new()
+	_answer.keep_editing_on_text_submit = true      # Enter sends the answer, and the next one can be typed at once
 	_answer.placeholder_text = "Type the missing word and press Enter"
 	_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_answer.text_submitted.connect(func(_t): _check(_answer.text, false))
@@ -77,7 +78,7 @@ func _init() -> void:
 	_buttons = HBoxContainer.new()
 	body.add_child(_buttons)
 	Voice.transcription_ready.connect(_on_transcription)
-	close_requested.connect(func(): Clock.activity = "explore")
+	visibility_changed.connect(_on_closed)
 
 
 func start(bedtime: bool = false) -> void:
@@ -202,7 +203,19 @@ func _toggle_speak() -> void:
 		_speak.text = "Stop"
 
 
-func _on_transcription(text: String, ok: bool, _msg: String) -> void:
-	if visible and ok:
-		_answer.text = text
-		_check(text, true)
+func _on_transcription(text: String, ok: bool, msg: String) -> void:
+	if not visible:
+		return
+	if not ok:
+		_feedback.text = msg
+		return
+	_answer.text = text
+	_check(text, true)
+
+
+## However the window is closed, the microphone goes off and the lesson is over.
+func _on_closed() -> void:
+	if not visible:
+		Voice.cancel_recording()
+		_speak.text = "Say it"
+		Clock.activity = "explore"

@@ -12,13 +12,13 @@ and map.
 
 ![The town of Solberga at Ultra graphics: the player on the cobbles beside the fountain, with residents around](docs/screenshot-town.png)
 
-Licence: GNU General Public License, version 3 or later (see `LICENSE`). Engine: Godot 4.4 or newer (MIT, compatible with the GPL).
+Licence: GNU General Public License, version 3 or later (see `LICENSE`). Engine: Godot 4.7 (MIT, compatible with the GPL). The project is tested with 4.7.2; older versions are untested.
 
 ---
 
 ## Run it on Ubuntu
 
-### 1. Install Godot 4.4+ (needed)
+### 1. Install Godot 4.7 (needed; tested with 4.7.2)
 
 Pick one:
 
@@ -84,6 +84,10 @@ By default, progress is saved to a JSON file in the user data folder. To use
 SQLite instead, install the **godot-sqlite** add-on (MIT) from the editor's
 AssetLib tab. The app detects it automatically.
 
+The JSON save is replaced only when the new one has been written in full, so a full disk or a crash cannot damage it. A
+copy from the last time the save was opened is kept beside it (`.json.bak`). When the save cannot be read, the game opens
+that copy, says so, and keeps the damaged file as `.json.broken`.
+
 ---
 
 ## Tests
@@ -103,6 +107,15 @@ python3 tools/preview/preview_town.py out                 # draws old-town house
 godot --headless --path . --import                        # first time only
 godot --headless --path . --script res://tests/run_tests.gd
 ```
+
+To run every automated check, those tests included (about a minute):
+
+```bash
+GODOT=/path/to/godot python3 -B tools/run_all_checks.py
+```
+
+Each check gets a temporary home folder, so your own save is not touched. `test_geometry.py` and `test_body.py` need
+numpy. Without numpy or Godot the checks that need them are skipped, and the output names them.
 
 The tests cover text matching, the spaced-repetition scheduler, the answer
 checker (spelling, en/ett, word order, missing words), the n+1 picker and the
@@ -757,16 +770,21 @@ Known limits in this version:
 - **Traffic:** trams, cars, buses, cyclists and pedestrians move on the streets and the
   pavements, near you.
 - **Weather:** rain builds up gradually. Fog thins while it rains, so you can see further.
-- **Open-ended talk (optional):** the talk engine is rule-based and works offline, so a
-  sentence it has no pattern for still gets "I didn't quite catch that" and an example. To
-  let a local language model answer those, run an Ollama-style server (for example
-  `ollama serve` with a model such as `llama3.2`) and set `llm_url` (for example
-  `http://localhost:11434`) and `llm_model` in the settings file, `user://settings.cfg`,
-  under `[settings]`. The model's answers are not checked and are not translated in the log.
+- **Talk:** the talk engine is rule-based and works offline. A sentence it has no pattern for still gets "I didn't quite catch that" and an example.
 - **Prompts:** a box in the middle of the bottom edge shows what you can do: "Press F to enter"
   at doors, "Press E" at things and people, and the job you are on during a shift.
 - **Data:** prices, food, clothes, gym equipment, tickets and jobs are in `data/sv/life.json`;
   the state is saved with your progress.
+
+## Known issues
+
+**Coplanar faces in the town (z-fighting).** The headless scan (`tools/zfight_scan.tscn`, about two minutes) finds 35,319 pairs of faces that lie in one plane, face the same way, have different colours and sit under 16 mm apart. Each pair is marked visible or hidden. A pair is visible when its normal points up or sideways and a ray from the face gets 40 m away, straight out or tilted 60 degrees, without meeting the back of a surface that would hide it from a camera there. Glass hides nothing. That leaves 90 visible pairs in 14 colour pairs. The largest group is the 32 ends of tram rails, 0.01 m² each.
+
+- An earlier version of this section gave 7,362 visible pairs. That was too many: the rays passed through walls from the inside, so faces inside houses counted. With the rays corrected, the same town had 3,653.
+- The other 3,563 are gone. Most were the cornices of neighbouring houses, which overlapped by 24 cm at the wall they share. The rest were shop signs, gutters, downpipes, balconies and market stalls.
+- The visibility test is an approximation. A shared wall, a corner and a hanging sign were compared on screen before and after; the other places were not.
+
+`tools/test_geometry.py` checks this rule for single houses, for two neighbours, for a corner house with the next house on the side street, and for people. It needs numpy, and `tools/run_all_checks.py` says so when it has to skip it. The scan's output is checked by `python3 tools/test_zfight.py FILE.json`.
 
 ## Roadmap
 

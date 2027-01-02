@@ -46,7 +46,7 @@ func play(name_: String, volume: float = 1.0) -> void:
 	for p in _players:
 		if not p.playing:
 			p.stream = _sounds[name_]
-			p.volume_db = linear_to_db(maxf(0.01, float(Settings.get_value("sfx_volume")) * volume))
+			p.volume_db = Settings.db(float(Settings.get_value("sfx_volume")) * volume)
 			p.play()
 			return
 
@@ -76,7 +76,7 @@ func set_ambience(amount: float) -> void:
 	if _birds_amount <= 0.0:
 		_bird_gap = 2.0
 	_birds_amount = amount
-	_ambience.volume_db = linear_to_db(maxf(0.01, amount * float(Settings.get_value("sfx_volume")))) - 20.0
+	_ambience.volume_db = Settings.db(amount * float(Settings.get_value("sfx_volume"))) - 20.0
 
 
 func _process(delta: float) -> void:

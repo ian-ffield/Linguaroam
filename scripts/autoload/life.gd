@@ -24,6 +24,7 @@ var fitness := 10.0          # form, 0 to 100. Grows only when you sleep (0.9.44
 # (capped at TRAINING_PER_NIGHT), so form is a night's reward rather than something that rises at the gym.
 var training_pending := 0.0
 var picked_today: Array = []   # garden vegetables picked since you last slept: keys like "2_1_3" (0.9.44)
+var used_today: Array = []     # things used again and again (the toothbrush) that have helped since you last slept
 const PICKS_PER_DAY := 3
 const TRAINING_PER_NIGHT := 15.0
 const CYCLING_PER_MIN := 0.3   # form per minute on the bike, between walking (0.1) and running (0.5)
@@ -42,6 +43,8 @@ var goal_id := ""           # ... and the item id (0.9.41). Saving is only a tar
 var stock: Dictionary = {}   # food id -> how many you have at home
 var owned_clothes: Array = []
 var owned_furniture: Array = []
+var owned_books: Array = []     # one copy of each book you bought (the bookshop)
+var owned_flowers: Array = []    # one bunch of each kind you bought (the flower shop)
 var worn: Dictionary = {}    # clothes slot -> clothes id
 var cooldowns: Dictionary = {}   # job id -> seconds until you can work it again
 var squares_seen: Array = []  # the mini centrums (squares) you have been to, by name (0.9.39)
@@ -65,9 +68,9 @@ func _ready() -> void:
 
 
 func load_state() -> void:
+	_start_values()
 	var d: Dictionary = Storage.get_doc("life")
 	if d.is_empty():
-		kronor = int(_data.get("start_kronor", 300))
 		return
 	kronor = int(d.get("kronor", kronor))
 	var saved_payments: Dictionary = d.get("payments", {})     # saves from before 0.9.75 have none: counts start at 0
@@ -79,6 +82,7 @@ func load_state() -> void:
 	fitness = float(d.get("fitness", fitness))
 	training_pending = float(d.get("training_pending", 0.0))
 	picked_today = d.get("picked_today", [])
+	used_today = d.get("used_today", [])
 	health = float(d.get("health", health))
 	membership_days = int(d.get("membership_days", 0))
 	bike = bool(d.get("bike", false))
@@ -91,6 +95,8 @@ func load_state() -> void:
 	stock = d.get("stock", {})
 	owned_clothes = d.get("owned_clothes", [])
 	owned_furniture = d.get("owned_furniture", [])
+	owned_books = d.get("owned_books", [])
+	owned_flowers = d.get("owned_flowers", [])
 	worn = d.get("worn", {})
 	cooldowns = d.get("cooldowns", {})
 	squares_seen = d.get("squares", [])
@@ -100,6 +106,13 @@ func load_state() -> void:
 
 ## Starts the everyday life again from the beginning (used by "Start over").
 func reset() -> void:
+	_start_values()
+	_changed()
+	look_changed.emit(Storage.get_doc("character"))
+
+
+## What you have at the very beginning. A save is loaded on top of this, so nothing stays from the save played before it.
+func _start_values() -> void:
 	kronor = int(_data.get("start_kronor", 300))
 	hunger = 80.0
 	thirst = 80.0
@@ -121,18 +134,21 @@ func reset() -> void:
 	stock = {}
 	owned_clothes = []
 	owned_furniture = []
+	owned_books = []
+	owned_flowers = []
 	worn = {}
 	cooldowns = {}
 	squares_seen = []
 	basket = []
-	_changed()
+	payments = {"card": 0, "cash": 0}
+	used_today = []
 
 
 func save() -> void:
 	Storage.put_doc("life", {
-		"kronor": kronor, "hunger": hunger, "thirst": thirst, "energy": energy, "toilet": toilet, "fitness": fitness, "training_pending": training_pending, "picked_today": picked_today, "health": health,
+		"kronor": kronor, "hunger": hunger, "thirst": thirst, "energy": energy, "toilet": toilet, "fitness": fitness, "training_pending": training_pending, "picked_today": picked_today, "used_today": used_today, "health": health,
 		"membership_days": membership_days, "bike": bike, "tickets": tickets, "nights": nights, "last_shower": last_shower, "found_ids": found_ids, "goal_cat": goal_cat, "goal_id": goal_id, "stock": stock,
-		"owned_clothes": owned_clothes, "owned_furniture": owned_furniture, "worn": worn,
+		"owned_clothes": owned_clothes, "owned_furniture": owned_furniture, "owned_books": owned_books, "owned_flowers": owned_flowers, "worn": worn,
 		"cooldowns": cooldowns, "squares": squares_seen, "payments": payments,
 	})
 
@@ -327,7 +343,7 @@ func gift_due(key: String) -> bool:
 ## "furniture", "gym" or "bike".
 func catalog(category: String) -> Array:
 	match category:
-		"food", "cafe", "clothes", "furniture", "gym", "ticket", "pharmacy":
+		"food", "cafe", "clothes", "furniture", "gym", "ticket", "pharmacy", "books", "flowers":
 			return _data.get(category, [])
 		"bike":
 			return [{"id": "bicycle", "name": "Cykel", "name_en": "bicycle",
@@ -340,6 +356,44 @@ func price_of(category: String, id: String) -> int:
 	return int(_find(catalog(category), id).get("price", 0))
 
 
+## Sells a piece of clothing you own back to the swap meet, at half its price. What you are wearing is not for sale.
+func sell_clothes(id: String) -> String:
+	var item := _find(catalog("clothes"), id)
+	if item.is_empty() or not owned_clothes.has(id):
+		return "You do not own that."
+	if worn.values().has(id):
+		return "You are wearing %s. Take it off first." % _both_names(item, id)
+	var back := int(item.get("price", 0)) / 2
+	owned_clothes.erase(id)
+	kronor += back
+	_changed()
+	return "Sold %s for %d kr." % [_both_names(item, id), back]
+
+
+## The goods the farmers' stall buys back: garden produce, and the fruit from the shop. {} for anything else.
+func farm_item(id: String) -> Dictionary:
+	var item := _find(_data.get("garden_produce", []), id)
+	if item.is_empty():
+		item = _find(catalog("food"), id)
+		if String(item.get("section", "")) != "frukt":
+			return {}
+	return item
+
+
+## The farmers' stall pays half of the price back for one of the goods you have at home.
+func sell_produce(id: String) -> String:
+	var item := farm_item(id)
+	if item.is_empty() or int(stock.get(id, 0)) <= 0:
+		return "You have none of that to sell."
+	var back := maxi(1, int(item.get("price", 0)) / 2)
+	stock[id] = int(stock[id]) - 1
+	if int(stock[id]) <= 0:
+		stock.erase(id)
+	kronor += back
+	_changed()
+	return "Sold %s for %d kr." % [String(item.get("name", id)), back]
+
+
 ## Buys something. Returns a line of text for the player.
 func buy(category: String, id: String) -> String:
 	var item := _find(catalog(category), id)
@@ -347,33 +401,39 @@ func buy(category: String, id: String) -> String:
 		return "That is not sold here."
 	var price := int(item.get("price", 0))
 	var shown := _both_names(item, id)
-	if category == "clothes" and owned_clothes.has(id):
-		return "You already own %s." % shown
-	if category == "furniture" and owned_furniture.has(id):
+	if _only_one(category) and owned_ids().has(id):
 		return "You already have %s." % shown
-	if category == "bike" and bike:
-		return "You already have a bicycle."
 	if kronor < price:
 		return "%s costs %d kr. You have %d kr." % [shown, price, kronor]
 	kronor -= price
-	match category:
-		"food", "pharmacy":
-			stock[id] = int(stock.get(id, 0)) + 1
-		"cafe":
-			_apply(item, 1.0)
-		"clothes":
-			owned_clothes.append(id)
-		"furniture":
-			owned_furniture.append(id)
-		"bike":
-			bike = true
-		"ticket":
-			tickets += 1
+	if category == "cafe":
+		_apply(item, 1.0)
+	else:
+		_hand_over(category, id)
 	Progress.note("buy")
 	_changed()
 	if category == "cafe":
 		return "Enjoyed %s for %d kr." % [shown, price]
 	return "Bought %s for %d kr." % [shown, price]
+
+
+## Gives you one of a thing you have paid for, where things of its kind are kept.
+func _hand_over(category: String, id: String) -> void:
+	match category:
+		"food", "pharmacy":
+			stock[id] = int(stock.get(id, 0)) + 1
+		"clothes":
+			owned_clothes.append(id)
+		"furniture":
+			owned_furniture.append(id)
+		"books":
+			owned_books.append(id)
+		"flowers":
+			owned_flowers.append(id)
+		"bike":
+			bike = true
+		"ticket":
+			tickets += 1
 
 
 ## "Mjölk (milk)": the Swedish name with its English one in brackets, the way the game labels things (0.9.54).
@@ -389,9 +449,15 @@ func eat_from_stock(id: String) -> String:
 		return "You have none of that left."
 	var item := find_food(id)
 	var care: bool = not _find(catalog("pharmacy"), id).is_empty()
-	stock[id] = int(stock[id]) - 1
-	if int(stock[id]) <= 0:
-		stock.erase(id)
+	# A toothbrush is used again and again: it stays in the cupboard (data/sv/life.json "reusable"), and helps once a day
+	if bool(item.get("reusable", false)):
+		if used_today.has(id):
+			return "You have used the %s today. It helps again when you have slept." % String(item.get("name_en", id))
+		used_today.append(id)
+	else:
+		stock[id] = int(stock[id]) - 1
+		if int(stock[id]) <= 0:
+			stock.erase(id)
 	_apply(item, 1.0)
 	_changed()
 	# Medicine and washing things are not a meal, so they do not complete "eat something" (0.9.53)
@@ -417,8 +483,8 @@ func wear(id: String) -> String:
 	if item.is_empty() or not owned_clothes.has(id):
 		return "You do not own that."
 	var slot := String(item.get("slot", "shirt"))
-	worn[slot] = id
 	_apply_slot(slot, String(item.get("color", "")))
+	worn[slot] = id
 	_changed()
 	return "You put on %s." % String(item.get("name", id))
 
@@ -434,7 +500,8 @@ func take_off(slot: String) -> String:
 	return "You take off %s." % String(item.get("name", "it"))
 
 
-## Changes the body's colour for a slot (an empty colour means the usual one) and tells the player.
+## Changes the body's colour for a slot and tells the player. An empty colour means your own, from before you put the
+## clothes on: it is kept in the look under "own" while you wear them. Call it before `worn` changes to wear something.
 func _apply_slot(slot: String, colour: String) -> void:
 	if not LOOK_KEY.has(slot):
 		return
@@ -442,12 +509,30 @@ func _apply_slot(slot: String, colour: String) -> void:
 	var look: Dictionary = Storage.get_doc("character")
 	if look.is_empty():
 		return
-	if key == "hat" and colour == "":
-		look.erase(key)                              # no hat: the body draws none
+	var own: Dictionary = look.get("own", {})
+	if colour != "":
+		if not worn.has(slot) and look.has(key):
+			own[key] = look[key]
+		look[key] = colour
 	else:
-		look[key] = colour if colour != "" else String(DEFAULT_LOOK[key])
+		look[key] = String(own.get(key, DEFAULT_LOOK.get(key, "")))
+		own.erase(key)
+		if look[key] == "":
+			look.erase(key)                          # no hat: the body draws none
+	look["own"] = own
 	Storage.put_doc("character", look)
 	look_changed.emit(look)
+
+
+## Saves the look made in the character window. A new outfit colour replaces the bought shirt you wear: the shirt goes
+## back to the wardrobe.
+func save_look(look: Dictionary) -> void:
+	if worn.has("shirt") and look.get("shirt", "") != Storage.get_doc("character").get("shirt", ""):
+		worn.erase("shirt")
+		var own: Dictionary = look.get("own", {})
+		own.erase("shirt")
+	Storage.put_doc("character", look)
+	_changed()
 
 
 ## Sleeping at home restores energy and every seventh night charges the rent.
@@ -462,6 +547,7 @@ func sleep() -> String:
 	var gained := minf(training_pending, TRAINING_PER_NIGHT)
 	training_pending = 0.0
 	picked_today = []   # the garden has grown back overnight (0.9.44)
+	used_today = []
 	fitness = minf(100.0, fitness + gained)
 	if gained >= 0.5:
 		text += " Your training shows: form +%d." % int(round(gained))
@@ -496,38 +582,6 @@ func buy_haircut() -> String:
 	kronor -= price
 	_changed()
 	return "Your haircut is done. It cost %d kr." % price
-
-
-## Works one shift at a job in a place of this kind. Pays kronor, costs energy.
-func work(service: String) -> String:
-	var jobs: Array = []
-	for j in _data.get("jobs", []):
-		if String(j.get("service", "")) == service:
-			jobs.append(j)
-	if jobs.is_empty():
-		return "There is no work to do here."
-	var job: Dictionary = jobs[0]
-	for j in jobs:
-		if Progress.level() >= int(j.get("min_level", 1)):
-			job = j
-			break
-	if Progress.level() < int(job.get("min_level", 1)):
-		return "The job %s needs level %d. Keep learning!" % [job.get("name", ""), int(job.get("min_level", 1))]
-	var id := String(job.get("id", ""))
-	var left := float(cooldowns.get(id, 0.0))
-	if left > 0.0:
-		return "You worked here recently. Come back in %d seconds." % int(ceilf(left))
-	var cost := float(job.get("energy", 12))
-	if energy < cost:
-		return "You are too tired to work. Sleep at home first."
-	var pay := int(job.get("pay", 80))
-	kronor += pay
-	energy -= cost
-	hunger = maxf(0.0, hunger - 8.0)
-	thirst = maxf(0.0, thirst - 6.0)
-	cooldowns[id] = float(_data.get("shift_cooldown_seconds", 90))
-	_changed()
-	return "Shift done as %s: +%d kr." % [job.get("name", ""), pay]
 
 
 ## The job a shift at this kind of place pays (the best one you qualify for), or {}.
@@ -624,7 +678,7 @@ func products_for_room(service: String, room: String) -> Array:
 ## (the station: tickets and the kiosk), "clothes", "furniture", "bike".
 func products_for_service(service: String) -> Array:
 	match service:
-		"food", "clothes", "furniture", "bike", "pharmacy":
+		"food", "clothes", "furniture", "bike", "pharmacy", "books", "flowers":
 			return products_for([service])
 		"cafe":
 			return _without_restaurant(products_for(["cafe"]), false)
@@ -644,7 +698,6 @@ func _without_restaurant(list: Array, want: bool) -> Array:
 	return out
 
 
-## Everything that is sold anywhere (people use it to say where a thing is sold).
 ## What a shop calls its kinds of goods, and the kinds it does not sell (life.json "shop_words"), for the talk
 ## engine (0.9.56). Empty for a place that has no such words.
 func shop_words(service: String) -> Dictionary:
@@ -653,8 +706,9 @@ func shop_words(service: String) -> Dictionary:
 	return out
 
 
+## Everything that is sold anywhere (people use it to say where a thing is sold).
 func all_products() -> Array:
-	return products_for(["food", "cafe", "ticket", "clothes", "furniture", "bike", "pharmacy"])
+	return products_for(["food", "cafe", "ticket", "clothes", "furniture", "bike", "pharmacy", "books", "flowers"])
 
 
 ## The shelves of the grocery store: section id -> {"name", "name_en", "sv", "en"}.
@@ -667,6 +721,8 @@ func owned_ids() -> Array:
 	var out: Array = []
 	out.append_array(owned_clothes)
 	out.append_array(owned_furniture)
+	out.append_array(owned_books)
+	out.append_array(owned_flowers)
 	if bike:
 		out.append("bicycle")
 	return out
@@ -699,10 +755,23 @@ func shift_state(service: String) -> Dictionary:
 	return {"state": "ok", "level": lowest, "pay": pay}
 
 
-## Takes a thing from a shelf: it goes into your basket until you pay at the till.
-func basket_add(product: Dictionary) -> void:
+## True for the kinds of things you only ever have one of each of.
+func _only_one(category: String) -> bool:
+	return category in ["clothes", "furniture", "books", "flowers", "bike"]
+
+
+## Takes a thing from a shelf: it goes into your basket until you pay at the till. Returns "" or, when it stays on the
+## shelf, the reason.
+func basket_add(product: Dictionary) -> String:
+	var id := String(product.get("id", ""))
+	if _only_one(String(product.get("cat", ""))):
+		if owned_ids().has(id):
+			return "You already have %s." % _both_names(product, id)
+		if basket.any(func(b): return String(b.get("id", "")) == id):
+			return "%s is already in your basket." % _both_names(product, id)
 	basket.append(product)
 	changed.emit()
+	return ""
 
 
 func basket_total() -> int:
@@ -730,8 +799,7 @@ func pay_basket(method: String = "card") -> String:
 		var cat: String = String(b.get("cat", "food"))
 		var id: String = String(b.get("id", ""))
 		names.append(String(b.get("name", id)))
-		if cat == "food" or cat == "pharmacy":
-			stock[id] = int(stock.get(id, 0)) + 1
+		_hand_over(cat, id)
 	kronor -= total
 	var how: String = "cash" if method == "cash" else "card"
 	payments[how] = int(payments.get(how, 0)) + 1
@@ -787,10 +855,6 @@ func hunger_speed_factor() -> float:
 ## True when you are too hungry to run: the food bar is under 10 % (0.9.39).
 func cannot_run() -> bool:
 	return hunger < 10.0
-
-
-func drink_at_home(id: String) -> String:
-	return eat_from_stock(id)
 
 
 func _apply(item: Dictionary, scale: float) -> void:
@@ -881,19 +945,7 @@ func goal_info() -> Dictionary:
 		return {}
 	var price := int(item.get("price", 0))
 	return {"name": String(item.get("name", goal_id)), "price": price, "have": kronor,
-		"need": maxi(0, price - kronor), "affordable": kronor >= price, "owned": _owns(goal_cat, goal_id)}
-
-
-## True when you already have this item (0.9.41), so a goal for it is finished.
-func _owns(category: String, id: String) -> bool:
-	match category:
-		"clothes":
-			return owned_clothes.has(id)
-		"furniture":
-			return owned_furniture.has(id)
-		"bike":
-			return bike
-	return false
+		"need": maxi(0, price - kronor), "affordable": kronor >= price, "owned": owned_ids().has(goal_id)}
 
 
 ## A shower in the bathroom at home (0.9.40). Fresh again; it helps how you look.

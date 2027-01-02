@@ -29,8 +29,9 @@ void vertex() {
 void fragment() {
 	float puddle = wet * clamp(wnor.y, 0.0, 1.0);
 	ALBEDO = albedo.rgb * COLOR.rgb * mix(1.0, 0.8, puddle);
-	ROUGHNESS = mix(0.6, 0.2, puddle);
-	SPECULAR = 0.4;
+	// Mostly matte paint, with a soft gloss only where it is wet (0.9.94: was roughness 0.6 and specular 0.4)
+	ROUGHNESS = mix(0.78, 0.2, puddle);
+	SPECULAR = 0.28;
 }
 """
 
@@ -45,7 +46,8 @@ void light() {
 	// blocked by the sun's shadow, so cast shadows stay soft.
 	float up = clamp(wnor.y * 0.5 + 0.5, 0.0, 1.0);
 	vec3 fill_col = mix(vec3(0.86, 0.80, 0.70), vec3(0.74, 0.86, 1.0), up);
-	DIFFUSE_LIGHT += lit * LIGHT_COLOR / PI + fill_col * 0.36 * (1.0 - wrap) * LIGHT_COLOR;
+	// The sun is the main light of the surface, so a sunlit wall and its shaded side differ in value (0.9.94)
+	DIFFUSE_LIGHT += lit * LIGHT_COLOR * 1.9 / PI + fill_col * 0.30 * (1.0 - wrap) * LIGHT_COLOR;
 	vec3 h = normalize(LIGHT + VIEW);
 	float sheen = pow(clamp(dot(NORMAL, h), 0.0, 1.0), 24.0) * 0.1;
 	SPECULAR_LIGHT += sheen * lit * LIGHT_COLOR / PI;
@@ -284,8 +286,9 @@ static func grass() -> Material:
 
 const GRASS_SHADER := """
 shader_type spatial;
-uniform vec4 dark_grass : source_color = vec4(0.29, 0.56, 0.22, 1.0);
-uniform vec4 light_grass : source_color = vec4(0.60, 0.85, 0.37, 1.0);
+// Lawns in a softer green: saturated, not neon (0.9.94)
+uniform vec4 dark_grass : source_color = vec4(0.30, 0.50, 0.25, 1.0);
+uniform vec4 light_grass : source_color = vec4(0.56, 0.74, 0.43, 1.0);
 varying vec3 wpos;
 varying vec3 wnor;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -451,6 +454,8 @@ void vertex() {
 	wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
+	// Far away the stones would shimmer (moire): past about 14 m the cobbles fade to their average colour and flat normal (0.9.94)
+	float far = smoothstep(6.0, 22.0, length(VERTEX));
 	vec2 p = wpos.xz / stone;
 	float row = floor(p.y);
 	p.x += mod(row, 2.0) * 0.5 + hash(vec2(row, 7.0)) * 0.3;
@@ -466,11 +471,13 @@ void fragment() {
 	vec3 base = mix(grey, warm, h);
 	base = mix(base, blue, step(0.72, hash(cell + 3.7)) * 0.8);
 	base *= 0.85 + 0.3 * hash(cell + 9.1);
-	float speck = hash(floor(wpos.xz * 90.0)) * 0.06;
+	// A faint speck only: the per-pixel speckle at this size shimmered like sparkles when the camera moved (0.9.94)
+	float speck = hash(floor(wpos.xz * 90.0)) * 0.02;
 	vec3 joint = vec3(0.07, 0.065, 0.06);
-	ALBEDO = mix(joint, base + speck, rounded);
+	ALBEDO = mix(mix(joint, base + speck, rounded), vec3(0.36, 0.33, 0.30), far);
 	vec2 c = (f - 0.5) * 2.0;
-	NORMAL_MAP = normalize(vec3(c.x * 0.6 * (1.0 - rounded * 0.6), c.y * 0.6 * (1.0 - rounded * 0.6), 1.0)) * 0.5 + 0.5;
+	// A restrained bump: the stones read as shapes, not as a sparkling texture (0.9.94)
+	NORMAL_MAP = mix(normalize(vec3(c.x * 0.25 * (1.0 - rounded * 0.6), c.y * 0.25 * (1.0 - rounded * 0.6), 1.0)) * 0.5 + 0.5, vec3(0.5, 0.5, 1.0), far);
 	ROUGHNESS = mix(1.0, 0.75, rounded);
 }
 """

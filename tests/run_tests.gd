@@ -13,6 +13,10 @@ const AnswerChecker := preload("res://scripts/core/answer_checker.gd")
 const LessonPicker := preload("res://scripts/core/lesson_picker.gd")
 const PlacementTest := preload("res://scripts/core/placement.gd")
 const SideTalk := preload("res://scripts/core/side_talk.gd")
+const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const TownLook := preload("res://scripts/world/town_look.gd")
+const Dates := preload("res://scripts/core/dates.gd")
+const City := preload("res://scripts/world/city.gd")
 
 var passed := 0
 var failed := 0
@@ -26,6 +30,10 @@ func _init() -> void:
 	_test_placement()
 	_test_content_pack()
 	_test_side_talk()
+	_test_dialog_contrast()
+	_test_shop_signs()
+	_test_dates()
+	_test_town_looks()
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -71,7 +79,7 @@ func _test_checker() -> void:
 	check(AnswerChecker.check("En kafe, tack", acc, acc[0]).verdict == "close", "small spelling slip is accepted")
 	var g := AnswerChecker.check("En te, tack", acc, acc[0])
 	check(g.verdict == "wrong" and g.error_type == "gender", "en/ett mix-up detected")
-	var wo := AnswerChecker.check("Jag kan betala med kort?", acc, acc[2])
+	var wo := AnswerChecker.check("Jag kan betala med kort?", acc, acc[2], {}, {"strict": true})
 	check(wo.verdict == "wrong" and wo.error_type == "word_order", "word order detected")
 	check(AnswerChecker.is_success(AnswerChecker.check("En kaffe", acc, acc[0])), "missing 'tack' is accepted")
 	check(AnswerChecker.check("Ja, en kaffe tack", acc, acc[0]).verdict == "correct", "polite filler words are fine")
@@ -86,7 +94,7 @@ func _test_checker() -> void:
 	check(ty.verdict == "close" and ty.message.contains("tack"), "one-letter typo is pointed out, not wrong")
 	check(AnswerChecker.check("Ja garna", ["Ja, gärna!"], "Ja, gärna!").verdict == "close", "missing å/ä/ö dots is a typo")
 	check(AnswerChecker.check("Hej jag heter Kim", ["Hej, jag heter *"], "Hej, jag heter Alex.").verdict == "correct", "wildcard reply")
-	check(AnswerChecker.check("Pizza", acc, acc[0]).error_type == "vocab", "unrelated answer is a vocab error")
+	check(AnswerChecker.check("Pizza", acc, acc[0], {}, {"strict": true}).error_type == "vocab", "unrelated answer is a vocab error")
 
 
 func _test_picker() -> void:
@@ -185,3 +193,91 @@ func _test_side_talk() -> void:
 	check(not SideTalk.is_greeting("Jag bor i Solberga och jobbar"), "long sentences are not greetings")
 	check(SideTalk.words_contain("hur mår du idag", ["Hur mår du?", "Hur är det?"]), "extra words still match a question")
 	check(not SideTalk.words_contain("tack", ["Tack!"]), "a single word variant does not match alone")
+
+
+## Dialogs (the welcome text, the help) must be readable: their text on their panel at least 4.5:1, as the rest of the
+## theme. Before 0.9.x the AcceptDialog had no panel of its own, so the engine's dark one sat under near-black text.
+func _test_dialog_contrast() -> void:
+	var t: Theme = UiTheme.build(18)
+	check(t.has_stylebox("panel", "AcceptDialog"), "dialogs have a panel style of their own")
+	var box := t.get_stylebox("panel", "AcceptDialog") as StyleBoxFlat
+	if box == null:
+		return
+	var ink: Color = t.get_color("font_color", "Label")   # the message of a dialog is a Label
+	check(_contrast(ink, box.bg_color) >= 4.5, "dialog text reads on its panel (4.5:1 or better)")
+
+
+func _contrast(a: Color, b: Color) -> float:
+	var la := _luminance(a)
+	var lb := _luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _luminance(c: Color) -> float:
+	return 0.2126 * _channel(c.r) + 0.7152 * _channel(c.g) + 0.0722 * _channel(c.b)
+
+
+func _channel(v: float) -> float:
+	return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
+
+
+## Every shop name the town can make fits its sign, in each lettering: a name that runs off the board cannot be read.
+func _test_shop_signs() -> void:
+	var names: Array = []
+	for owner in City.SHOP_OWNERS:
+		names.append("Cykelbutiken " + String(owner))
+		for group in City.SHOP_KINDS:
+			for kind in City.SHOP_KINDS[group]:
+				names.append("%s %s" % [String(kind[0]), String(owner)])
+	var off: Array = []
+	for font_path in City.SIGN_FONTS:
+		var font: Font = load(font_path)
+		for name in names:
+			# the boards of the hanging sign, the valance and the fascia: largest lettering, width and height (m)
+			for board in [[36, 1.1, 0.6], [30, 2.4, 0.36], [40, 3.1, 0.72]]:
+				var fit: Array = City._fit_board(name, font_path, board[0], board[1], board[2])
+				var lines: int = String(fit[0]).split("\n").size()
+				var high: float = font.get_height(int(fit[1])) * lines * City.PLATE_PIXEL
+				if City._plate_width(font, String(fit[0]), int(fit[1])) > float(board[1]) or high > float(board[2]):
+					off.append("%s (%s, %.1f m board)" % [name, String(font_path).get_file(), board[1]])
+				if String(fit[0]).replace("\n", " ") != name:
+					off.append("%s: the text was changed" % name)
+	# The blue street plates hold one line, 1.9 m wide
+	var bold: Font = load("res://assets/fonts/FreeSerifBold.ttf")
+	for street in City.STREETS_EW + City.STREETS_NS:
+		if City._plate_width(bold, street, City._fit_plate(street, "res://assets/fonts/FreeSerifBold.ttf", 30, 1.9)) > 1.9:
+			off.append("%s (street plate)" % street)
+	check(off.is_empty(), "%d of %d shop names run off their sign, e.g. %s" % [off.size(), names.size() * City.SIGN_FONTS.size() * 3, ", ".join(off.slice(0, 3))])
+
+
+## The study clock's weeks: Monday to Sunday, across months, years, leap days and the nights the clocks change.
+func _test_dates() -> void:
+	for case in [["2027-01-03", "2026-12-28"], ["2027-01-04", "2027-01-04"], ["2027-01-01", "2026-12-28"], ["2028-03-01", "2028-02-28"],
+			["2026-03-29", "2026-03-23"], ["2026-10-25", "2026-10-19"], ["2026-11-01", "2026-10-26"]]:
+		check(Dates.monday_of(case[0]) == case[1], "the week of %s starts on %s (got %s)" % [case[0], case[1], Dates.monday_of(case[0])])
+	check(Dates.days_back("2028-03-01", 1) == "2028-02-29" and Dates.days_back("2027-03-01", 1) == "2027-02-28", "the day before 1 March, in a leap year and not")
+	check(Dates.days_back("2027-01-03", 0) == "2027-01-03" and Dates.days_back("2027-01-03", 6) == "2026-12-28", "seven days, today included, reach back to the Monday")
+	# a whole year of days: each week has seven days, and every one of them gives the same Monday
+	var weeks := {}
+	for i in 364:
+		var monday: String = Dates.monday_of(Dates.days_back("2027-01-03", i))
+		weeks[monday] = int(weeks.get(monday, 0)) + 1
+	check(weeks.size() == 52 and weeks.values().all(func(n: int) -> bool: return n == 7), "52 weeks of seven days")
+
+
+## A named townsperson looks the same at every start, and the nine without colours in the data do not all look alike.
+func _test_town_looks() -> void:
+	var shirts := ["#E63946", "#4D9DE0", "#90BE6D", "#F4A261", "#C77DDB"]
+	var people: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/sv/world.json"))["townsfolk"]
+	var seen := {}
+	var steady := true
+	for person in people:
+		var look: Dictionary = TownLook.of(person, shirts)
+		randomize()
+		steady = steady and look == TownLook.of(person, shirts)
+		seen["%s %s %s" % [look["skin"], look["hair"], look["shirt"]]] = true
+	check(people.size() > 0 and steady, "a townsperson looks the same each time")
+	check(seen.size() == people.size(), "%d townspeople have %d different looks" % [people.size(), seen.size()])
+	var fixed: Dictionary = TownLook.of({"id": "nils", "skin": "#123456"}, shirts)
+	var drawn: Dictionary = TownLook.of({"id": "nils"}, shirts)
+	check(fixed["skin"] == "#123456" and fixed["hair"] == drawn["hair"] and fixed["shirt"] == drawn["shirt"], "a colour in the data is used, and leaves the others alone")

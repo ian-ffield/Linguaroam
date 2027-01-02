@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = INTERVAL
-		volume_db = linear_to_db(maxf(0.01, float(Settings.get_value("sfx_volume"))))
+		volume_db = Settings.db(float(Settings.get_value("sfx_volume")))
 		play()
 
 

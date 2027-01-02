@@ -35,7 +35,7 @@ const FILL := {
 	"hospital": "#F4F4F4", "uni_hall": "#E4D3AE", "uni_library": "#E4D3AE", "uni_quad": "#A8D39A",
 	"uni_science": "#D5E0E6", "mall": "#C9C2B4", "dealer": "#C9CED6", "track": "#E8A07A", "creek": "#8FC9A0",
 	"forest": "#5E9A58", "office": "#B0BFCB", "church": "#D8CFB8", "memorial": "#CFC6B2",
-	"minicentrum": "#E3D6BC", "skyscraper": "#8FA5B5",
+	"minicentrum": "#E3D6BC", "skyscraper": "#8FA5B5", "parkhus": "#C7CCD4",
 }
 ## A darker footprint drawn inside the block for the bigger buildings.
 const FOOTPRINT := {
@@ -47,7 +47,7 @@ const FOOTPRINT := {
 const NAMES := {
 	"uni_hall": "Universitetet", "mall": "Köpcentrum", "dealer": "Bilhandel", "track": "Friidrottsbanan",
 	"creek": "Ån", "forest": "Skogen", "office": "Kontor", "church": "Kyrkan", "memorial": "Minnesmärket",
-	"minicentrum": "Lokal centrum", "skyscraper": "Skyskrapa",
+	"minicentrum": "Lokal centrum", "skyscraper": "Skyskrapa", "parkhus": "P-hus",
 	"hospital": "Sjukhus", "fuel": "Bensin", "charge": "Laddning",
 }
 const DISTRICT_INK := Color(0.12, 0.28, 0.14, 0.55)
@@ -110,14 +110,24 @@ static func draw(ci: CanvasItem, font: Font, to_px: Callable, view: Rect2, label
 	var a: Vector2 = to_px.call(town.position)
 	var b: Vector2 = to_px.call(town.end)
 	ci.draw_rect(Rect2(a, b - a), GTA_TOWN_EDGE if gta else COL_TOWN_EDGE, false, 1.5)
+	if labels and font != null:
+		draw_names(ci, font, to_px, view, districts, gta)
+
+
+
+## The names of the town, the districts and the blocks. A caller that puts its icons on top (the big map)
+## calls this after them, so the icons do not cover the names.
+static func draw_names(ci: CanvasItem, font: Font, to_px: Callable, view: Rect2, districts: Array, gta: bool = false) -> void:
+	var town: Rect2 = City.TOWN
 	var ink: Color = GTA_INK if gta else INK
 	var halo: Color = GTA_HALO if gta else HALO
-	if labels and font != null:
-		_label(ci, font, to_px.call(town.get_center()), "Gamla stan", 13, ink, halo)
+	var taken: Array = []   # the boxes of the names already drawn: a name that would sit on one is left out
+	if font != null:
+		_fit_label(ci, font, to_px.call(town.get_center()), "Gamla stan", 13, ink, halo, taken)
 		for d in districts:
 			var r: Array = d.rect
 			var c: Vector2 = to_px.call(Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5))
-			_label(ci, font, c, String(d.get("name", "")), 19, GTA_INK if gta else DISTRICT_INK, halo)
+			_fit_label(ci, font, c, String(d.get("name", "")), 19, GTA_INK if gta else DISTRICT_INK, halo, taken)
 		for i in range(-City.LIMIT, City.LIMIT):
 			for j in range(-City.LIMIT, City.LIMIT):
 				var block_k := City.block_kind(i, j)
@@ -133,7 +143,7 @@ static func draw(ci: CanvasItem, font: Font, to_px: Callable, view: Rect2, label
 					continue
 				var centre := City.block_rect(i, j).get_center()
 				if view.has_point(centre):
-					_label(ci, font, to_px.call(centre), text, 12, ink, halo)
+					_fit_label(ci, font, to_px.call(centre), text, 12, ink, halo, taken)
 
 
 ## A world rectangle from two corners, in pixels.
@@ -144,6 +154,18 @@ static func _rect(to_px: Callable, p0: Vector2, p1: Vector2) -> Rect2:
 
 
 ## Text with a halo (white on the normal map, dark on the big map), so it reads over the streets.
+## A name, unless it would sit on a name already drawn (the boxes are kept in `taken`). Town and district names
+## come first, so the small block names are the ones left out when they crowd.
+static func _fit_label(ci: CanvasItem, font: Font, at: Vector2, text: String, size: int, col: Color, halo_col: Color, taken: Array) -> void:
+	var w: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, size)
+	var box := Rect2(at.x - w.x * 0.5 - 3.0, at.y - w.y * 0.8 - 3.0, w.x + 6.0, w.y + 6.0)
+	for t in taken:
+		if (t as Rect2).intersects(box):
+			return
+	taken.append(box)
+	_label(ci, font, at, text, size, col, halo_col)
+
+
 static func _label(ci: CanvasItem, font: Font, at: Vector2, text: String, size: int, col: Color, halo_col: Color = HALO) -> void:
 	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 		ci.draw_string(font, at + d, text, HORIZONTAL_ALIGNMENT_CENTER, -1, size, halo_col)
