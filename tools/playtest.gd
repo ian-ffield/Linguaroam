@@ -342,6 +342,12 @@ func _do(s: Dictionary) -> void:
 								var ck: String = (cc as CollisionShape3D).shape.get_class()
 								chc[ck] = int(chc.get(ck, 0)) + 1
 						_note("    hit shape index %d, body shapes %s" % [int(chits[0]["shape"]), str(chc)])
+						var chs := chn.find_children("*", "CollisionShape3D", false, false)
+						var hidx := int(chits[0]["shape"])
+						if hidx < chs.size() and (chs[hidx] as CollisionShape3D).shape != null:
+							var hcs := chs[hidx] as CollisionShape3D
+							var hsz: String = str(hcs.shape.get("size")) if hcs.shape.get("size") != null else hcs.shape.get_class()
+							_note("    hit child %s at %s size %s" % [str(hcs.name), str(hcs.global_position), hsz])
 	elif s.has("stuck"):
 		# {"stuck": 1}: say whether the player's body overlaps a solid thing right now (a bad spawn point)
 		var body := get_tree().root.find_child("Player", true, false) as CharacterBody3D
